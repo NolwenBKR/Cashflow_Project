@@ -1,4 +1,4 @@
-#include "boursepage.h"
+#include "BoursePage.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>

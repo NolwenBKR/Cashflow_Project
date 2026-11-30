@@ -1,4 +1,4 @@
-#include "recurrencespage.h"
+#include "RecurrencesPage.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
