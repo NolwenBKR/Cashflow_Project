@@ -4,7 +4,7 @@
 #include "../Comptes/ComptesPage.h"
 #include "../../dialogs/ResetDialog.h"
 #include "../ImportExport/ImportExportPage.h"
-
+#include "../TableauDeBord/TableauDeBordPage.h"
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -98,7 +98,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *pages = new QStackedWidget(racine);
     pages->setObjectName("stackedPages");
 
-    pages->addWidget(pageAVenir(tr("Tableau de bord"), pages));          // 0
+    pages->addWidget(new TableauDeBordPage(pages));                     // 0
     pages->addWidget(pageAVenir(tr("Transactions"), pages));            // 1
     pages->addWidget(new ComptesPage(pages));                           // 2
     pages->addWidget(pageAVenir(tr("Catégories & étiquettes"), pages));  // 3
