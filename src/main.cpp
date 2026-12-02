@@ -1,6 +1,6 @@
 #include "ui/views/MainWindow/mainwindow.h"
 #include "database/DatabaseManager.h"
-
+#include "ui/utils/theme.h"
 #include <QApplication>
 #include <QDir>
 #include <QMessageBox>
@@ -10,7 +10,7 @@ int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
     a.setApplicationName("Cashflood");
-
+    a.setOrganizationName("Cashflood");
     // Dossier de données de l'application (ex. ~/.local/share/Cashflood sous Linux)
     const QString dossier = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dossier);
@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
                                   + DatabaseManager::instance().lastError());
         return 1;
     }
-
+    Theme::appliquer(Theme::courant());
     MainWindow w;
     w.show();
     return a.exec();

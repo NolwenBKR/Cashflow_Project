@@ -12,7 +12,8 @@
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QVBoxLayout>
-
+#include <QComboBox>
+#include "../../utils/theme.h"
 namespace {
 
 // Page vide en attendant la vraie page du membre concerné
@@ -114,6 +115,16 @@ MainWindow::MainWindow(QWidget *parent)
         ResetDialog::demanderEtReinitialiser(this);
     });
     auto *dispositionParametres = new QVBoxLayout(parametres);
+    auto *choixTheme = new QComboBox(parametres);
+    choixTheme->addItem(tr("Clair"));
+    choixTheme->addItem(tr("Sombre"));
+    choixTheme->setCurrentIndex(Theme::courant() == Theme::Mode::Sombre ? 1 : 0);
+    connect(choixTheme, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
+            this, [](int index) {
+        Theme::appliquer(index == 1 ? Theme::Mode::Sombre : Theme::Mode::Clair);
+    });
+    dispositionParametres->addWidget(new QLabel(tr("Apparence"), parametres));
+    dispositionParametres->addWidget(choixTheme);
     dispositionParametres->addWidget(new QLabel(tr("Zone de danger"), parametres));
     dispositionParametres->addWidget(boutonReinitialiser);
     dispositionParametres->addStretch();

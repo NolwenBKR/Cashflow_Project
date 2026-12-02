@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/new/prefix1"/>
+    <qresource prefix="/themes">
+        <file>clair.qss</file>
+        <file>sombre.qss</file>
+    </qresource>
+</RCC>

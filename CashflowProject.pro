@@ -24,6 +24,7 @@ SOURCES += \
     src/ui/dialogs/CompteDialog.cpp \
     src/ui/dialogs/ResetDialog.cpp \
     src/ui/utils/Formatage.cpp \
+    src/ui/utils/theme.cpp \
     src/ui/views/Comptes/ComptesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/MainWindow/mainwindow.cpp \
@@ -49,6 +50,7 @@ HEADERS += \
     src/ui/dialogs/CompteDialog.h \
     src/ui/dialogs/ResetDialog.h \
     src/ui/utils/Formatage.h \
+    src/ui/utils/theme.h \
     src/ui/views/Comptes/ComptesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/MainWindow/mainwindow.h \
@@ -61,3 +63,6 @@ FORMS += \
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
+
+RESOURCES += \
+    src/ui/themes/themes.qrc

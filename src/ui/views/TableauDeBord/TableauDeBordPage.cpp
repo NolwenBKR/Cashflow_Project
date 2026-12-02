@@ -27,15 +27,13 @@ QFrame *creerCarte(QWidget *parent, const QString &titre, QLabel **valeur)
 {
     auto *cadre = new QFrame(parent);
     cadre->setObjectName(QStringLiteral("carteTdb"));
-    cadre->setStyleSheet(QStringLiteral(
-        "QFrame#carteTdb { background: #FFFFFF; border: 1px solid #E2E8E7; border-radius: 12px; }"));
 
     auto *disposition = new QVBoxLayout(cadre);
     disposition->setContentsMargins(16, 12, 16, 12);
     disposition->setSpacing(4);
 
     auto *legende = new QLabel(titre, cadre);
-    legende->setStyleSheet(QStringLiteral("color: #5B6B6A; font-size: 13px;"));
+    legende->setObjectName(QStringLiteral("legendeTdb"));
     *valeur = new QLabel(QStringLiteral("—"), cadre);
     (*valeur)->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700;"));
 
