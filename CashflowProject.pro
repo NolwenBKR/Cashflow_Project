@@ -25,6 +25,8 @@ SOURCES += \
     src/ui/dialogs/ResetDialog.cpp \
     src/ui/utils/Formatage.cpp \
     src/ui/views/Comptes/ComptesPage.cpp \
+    src/ui/views/Bourse/BoursePage.cpp \
+    src/ui/views/Recurrences/RecurrencesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/MainWindow/mainwindow.cpp
 
@@ -49,6 +51,8 @@ HEADERS += \
     src/ui/dialogs/ResetDialog.h \
     src/ui/utils/Formatage.h \
     src/ui/views/Comptes/ComptesPage.h \
+    src/ui/views/Bourse/BoursePage.h \
+    src/ui/views/Recurrences/RecurrencesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/MainWindow/mainwindow.h
 
