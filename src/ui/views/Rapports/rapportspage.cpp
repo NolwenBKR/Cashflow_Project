@@ -1,4 +1,4 @@
-#include "RapportsPage.h"
+#include "rapportspage.h"
 
 #include "../../utils/Formatage.h"
 #include "../../utils/theme.h"

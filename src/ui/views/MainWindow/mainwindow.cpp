@@ -1,6 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-#include "../Rapports/Rapports/rapportspage.h"
+#include "../Rapports/rapportspage.h"
 #include "../Comptes/ComptesPage.h"
 #include "../../dialogs/ResetDialog.h"
 #include "../ImportExport/ImportExportPage.h"
