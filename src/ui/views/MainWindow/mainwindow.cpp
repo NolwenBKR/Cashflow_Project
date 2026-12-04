@@ -33,6 +33,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(&AppRouter::instance(), &AppRouter::routeChanged,
             this, &MainWindow::displayPage);
+
+    AppRouter::instance().navigateTo("dashboard");
 }
 
 MainWindow::~MainWindow()

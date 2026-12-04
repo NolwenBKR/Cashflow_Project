@@ -46,7 +46,6 @@ Route makeRoute(const QString &name, const QString &label, const QString &iconNa
 
 QList<Route> buildAppRoutes() {
     return {
-        makeRoute(QStringLiteral("home"),          QStringLiteral("Accueil"),                 QStringLiteral("go-home")),
         makeRoute(QStringLiteral("dashboard"),     QStringLiteral("Tableau de bord"),         QStringLiteral("view-statistics")),
         makeRoute(QStringLiteral("transactions"),  QStringLiteral("Transactions"),            QStringLiteral("view-history")),
         makeRoute(QStringLiteral("accounts"),      QStringLiteral("Comptes"),                 QStringLiteral("wallet-open")),
