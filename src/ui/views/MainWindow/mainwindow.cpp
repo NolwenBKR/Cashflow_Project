@@ -1,6 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
-
+#include "../Rapports/RapportsPage.h"
 #include "../Comptes/ComptesPage.h"
 #include "../../dialogs/ResetDialog.h"
 #include "../ImportExport/ImportExportPage.h"
@@ -105,7 +105,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(pageAVenir(tr("Catégories & étiquettes"), pages));  // 3
     pages->addWidget(pageAVenir(tr("Budgets"), pages));                 // 4
     pages->addWidget(pageAVenir(tr("Récurrences"), pages));             // 5
-    pages->addWidget(pageAVenir(tr("Rapports"), pages));                // 6
+    pages->addWidget(new RapportsPage(pages));                          // 6
     pages->addWidget(pageAVenir(tr("Bourse"), pages));                  // 7
     pages->addWidget(new ImportExportPage(pages));                      // 8
 

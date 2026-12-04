@@ -28,6 +28,7 @@ SOURCES += \
     src/ui/views/Comptes/ComptesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/MainWindow/mainwindow.cpp \
+    src/ui/views/Rapports/rapportspage.cpp \
     src/ui/views/TableauDeBord/TableauDeBordPage.cpp
 
 HEADERS += \
@@ -54,6 +55,7 @@ HEADERS += \
     src/ui/views/Comptes/ComptesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/MainWindow/mainwindow.h \
+    src/ui/views/Rapports/rapportspage.h \
     src/ui/views/TableauDeBord/TableauDeBordPage.h
 
 FORMS += \
@@ -66,3 +68,4 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 RESOURCES += \
     src/ui/themes/themes.qrc
+QT += charts
