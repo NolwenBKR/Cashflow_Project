@@ -15,12 +15,16 @@ SOURCES += \
     src/core/models/Category.cpp \
     src/core/models/Compte.cpp \
     src/core/models/Transaction.cpp \
+    src/core/router/AppRouter.cpp \
+    src/core/router/Route.cpp \
     src/database/DatabaseManager.cpp \
     src/database/repositories/AccountRepository.cpp \
     src/database/repositories/BudgetRepository.cpp \
     src/database/repositories/CategoryRepository.cpp \
     src/database/repositories/TransactionRepository.cpp \
     src/main.cpp \
+    src/resources/routes/routes.cpp \
+    src/ui/views/MainWindow/mainwindow.cpp
     src/ui/dialogs/CategoryTagDialog.cpp \
     src/ui/dialogs/CompteDialog.cpp \
     src/ui/dialogs/ResetDialog.cpp \
@@ -45,11 +49,15 @@ HEADERS += \
     src/core/models/Category.h \
     src/core/models/Compte.h \
     src/core/models/Transaction.h \
+    src/core/router/AppRouter.h \
+    src/core/router/Route.h \
     src/database/DatabaseManager.h \
     src/database/repositories/AccountRepository.h \
     src/database/repositories/BudgetRepository.h \
     src/database/repositories/CategoryRepository.h \
     src/database/repositories/TransactionRepository.h \
+    src/resources/routes/routes.h \
+    src/ui/views/MainWindow/mainwindow.h
     src/ui/dialogs/CategoryTagDialog.h \
     src/ui/dialogs/CompteDialog.h \
     src/ui/dialogs/ResetDialog.h \
@@ -70,6 +78,12 @@ qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
 
+
 RESOURCES += \
+    src/resources/ressources.qrc \
     src/ui/themes/themes.qrc
+
+DISTFILES += \
+    src/resources/styles/light.qss
+
 QT += charts
