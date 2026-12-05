@@ -21,10 +21,12 @@ SOURCES += \
     src/database/repositories/CategoryRepository.cpp \
     src/database/repositories/TransactionRepository.cpp \
     src/main.cpp \
+    src/ui/dialogs/CategoryTagDialog.cpp \
     src/ui/dialogs/CompteDialog.cpp \
     src/ui/dialogs/ResetDialog.cpp \
     src/ui/utils/Formatage.cpp \
     src/ui/utils/theme.cpp \
+    src/ui/views/Categories/CategoriesPage.cpp \
     src/ui/views/Comptes/ComptesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/MainWindow/mainwindow.cpp \
@@ -48,10 +50,12 @@ HEADERS += \
     src/database/repositories/BudgetRepository.h \
     src/database/repositories/CategoryRepository.h \
     src/database/repositories/TransactionRepository.h \
+    src/ui/dialogs/CategoryTagDialog.h \
     src/ui/dialogs/CompteDialog.h \
     src/ui/dialogs/ResetDialog.h \
     src/ui/utils/Formatage.h \
     src/ui/utils/theme.h \
+    src/ui/views/Categories/CategoriesPage.h \
     src/ui/views/Comptes/ComptesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/MainWindow/mainwindow.h \
