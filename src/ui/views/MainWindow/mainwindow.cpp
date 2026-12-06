@@ -44,11 +44,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->centralwidget->layout()->setContentsMargins(0, 0, 0, 0);
     ui->centralwidget->layout()->setSpacing(0);
-    auto *sideLayout = qobject_cast<QVBoxLayout *>(ui->sidebar->layout());
-    if (sideLayout) {
-        sideLayout->removeWidget(ui->sidebarSeparator);
-        sideLayout->insertWidget(sideLayout->indexOf(ui->btnSettings), ui->sidebarSeparator);
-    }
+
+    updateThemeButtonText();
 
     setRoutes(AppRouter::instance().routes());
 
@@ -61,6 +58,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(&AppRouter::instance(), &AppRouter::routeChanged,
             this, &MainWindow::displayPage);
+
+    connect(ui->btnTheme, &QPushButton::clicked, this, &MainWindow::onToggleTheme);
 
     AppRouter::instance().navigateTo("dashboard");
 /*
@@ -191,6 +190,7 @@ MainWindow::~MainWindow()
 void MainWindow::setRoutes(const QList<Route> &routes) {
     ui->navList->clear();
     for (const Route &route : routes) {
+        if (!route.onSidebar()) continue;
         auto *item = new QListWidgetItem(route.icon(), route.label(), ui->navList);
         item->setData(RouteNameRole, route.name());
     }
@@ -230,4 +230,14 @@ void MainWindow::onItemClicked(QListWidgetItem *item) {
     if (!routeName.isEmpty()) {
         AppRouter::instance().navigateTo(routeName);
     }
+}
+
+void MainWindow::onToggleTheme() {
+    Theme::appliquer((Theme::courant() == Theme::Mode::Sombre) ? Theme::Mode::Clair : Theme::Mode::Sombre);
+    updateThemeButtonText();
+}
+
+
+void MainWindow::updateThemeButtonText() {
+    ui->btnTheme->setText(Theme::courant() == Theme::Mode::Sombre ? QObject::tr("Thème : Sombre") : QObject::tr("Thème : Clair"));
 }

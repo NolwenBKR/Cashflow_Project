@@ -1,13 +1,286 @@
-QWidget { font-family: "Inter"; font-size: 14px; }
-QStackedWidget#stackedPages { background: #F4F6F6; }
-QFrame#sidebar { background: #0E1C1B; }
-QLabel#lblLogoIcon { background: #2DD4BF; color: #0E1C1B; border-radius: 8px; font-family: "Space Grotesk"; font-weight: 700; }
-QLabel#lblAppName { color: #FFFFFF; font-family: "Space Grotesk"; font-size: 18px; font-weight: 700; }
-QListWidget#navList { background: transparent; border: none; outline: none; color: #D5DEDD; }
-QListWidget#navList::item { padding: 8px 12px; border-radius: 8px; }
-QListWidget#navList::item:hover { background: #16302D; }
-QListWidget#navList::item:selected { background: #1B3A36; color: #FFFFFF; }
-QFrame#sidebarSeparator { background: #1E3330; border: none; max-height: 1px; }
-QPushButton#btnSettings { background: transparent; color: #D5DEDD; text-align: left; border: none; border-radius: 8px; padding: 10px 12px; }
-QPushButton#btnSettings:checked { background: #1B3A36; color: #FFFFFF; }
-QPushButton#btnTheme { background: transparent; color: #9FB0AE; text-align: left; border: none; padding: 8px 12px; }
+/* Base & barre latérale (layout principal) */
+QWidget {
+    font-family: "Inter";
+    font-size: 14px;
+}
+
+QMainWindow, QDialog {
+    background: #F4F6F6;
+}
+
+QStackedWidget,
+QStackedWidget#stackedPages {
+    background: #F4F6F6;
+}
+
+QFrame#sidebar {
+    background: #0E1C1B;
+}
+
+QLabel#lblLogoIcon {
+    background: #2DD4BF;
+    color: #0E1C1B;
+    border-radius: 8px;
+    font-family: "Space Grotesk";
+    font-weight: 700;
+}
+
+QLabel#lblAppName {
+    color: #FFFFFF;
+    font-family: "Space Grotesk";
+    font-size: 18px;
+    font-weight: 700;
+}
+
+QListWidget#navList {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #D5DEDD;
+}
+
+QListWidget#navList::item {
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+
+QListWidget#navList::item:hover {
+    background: #16302D;
+}
+
+QListWidget#navList::item:selected {
+    background: #1B3A36;
+    color: #FFFFFF;
+}
+
+QFrame#sidebarSeparator {
+    background: #1E3330;
+    border: none;
+    max-height: 1px;
+}
+
+QPushButton#btnSettings {
+    background: transparent;
+    color: #D5DEDD;
+    text-align: left;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+QPushButton#btnSettings:checked {
+    background: #1B3A36;
+    color: #FFFFFF;
+}
+
+QPushButton#btnTheme {
+    background: transparent;
+    color: #9FB0AE;
+    text-align: left;
+    border: none;
+    padding: 8px 12px;
+}
+
+/* Contrôles, formulaires et listes (palette claire) */
+QLabel, QCheckBox, QRadioButton {
+    color: #13201F;
+    background: transparent;
+}
+
+QGroupBox {
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 10px;
+    margin-top: 14px;
+    padding: 12px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+}
+
+QListWidget, QTableWidget, QTreeWidget, QTextEdit, QPlainTextEdit {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+}
+
+QListWidget::item:selected, QTableWidget::item:selected {
+    background: #0F766E;
+    color: #FFFFFF;
+}
+
+QHeaderView::section {
+    background: #FFFFFF;
+    color: #5B6B6A;
+    border: none;
+    padding: 6px;
+}
+
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+    padding: 6px 8px;
+}
+
+QComboBox QAbstractItemView {
+    background: #FFFFFF;
+    color: #13201F;
+    selection-background-color: #0F766E;
+    selection-color: #FFFFFF;
+}
+
+QPushButton {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+
+QPushButton:hover {
+    background: #E8F1F0;
+}
+
+QPushButton:disabled {
+    color: #9AA8A7;
+}
+
+QProgressBar {
+    background: #E2E8E7;
+    border: none;
+    border-radius: 6px;
+    text-align: center;
+    color: #13201F;
+}
+
+QProgressBar::chunk {
+    background: #0F766E;
+    border-radius: 6px;
+}
+
+/* Cartes et sections partagées */
+QFrame#carteTdb,
+QFrame[role="card"] {
+    background: #FFFFFF;
+    border: 1px solid #E2E8E7;
+    border-radius: 12px;
+}
+
+QFrame[role="card"] {
+    padding: 16px;
+}
+
+QLabel#legendeTdb {
+    color: #5B6B6A;
+    font-size: 13px;
+}
+
+/* Boutons partagés */
+QPushButton[variant="primary"] {
+    background: #0F766E;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+}
+
+QPushButton[variant="primary"]:hover {
+    background: #115E59;
+}
+
+QPushButton[variant="primary"]:disabled {
+    background: #CBE3E0;
+    color: #9AA8A7;
+}
+
+QPushButton[variant="secondary"] {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 500;
+}
+
+QPushButton[variant="secondary"]:hover {
+    background: #E8F1F0;
+}
+
+QPushButton[variant="secondary"]:disabled {
+    color: #9AA8A7;
+}
+
+/* Table classique (avec en-tête visible) et HeadlessTable (sans en-tête) */
+QTableWidget[role="table"] {
+    border: none;
+    gridline-color: transparent;
+}
+
+QTableWidget[role="headless-table"] {
+    border: none;
+    gridline-color: transparent;
+}
+
+QTableWidget[role="headless-table"] QHeaderView::section {
+    max-height: 0px;
+    padding: 0px;
+    border: none;
+}
+
+/* Réaffirmation des styles spécifiques de la sidebar en fin de fichier */
+QLabel#lblLogoIcon {
+    background: #2DD4BF;
+    color: #0E1C1B;
+}
+
+QLabel#lblAppName {
+    color: #FFFFFF;
+}
+
+QListWidget#navList {
+    background: transparent;
+    color: #D5DEDD;
+}
+
+QListWidget#navList::item:selected {
+    background: #1B3A36;
+    color: #FFFFFF;
+}
+
+QPushButton#btnSettings {
+    background: transparent;
+    color: #D5DEDD;
+}
+
+QPushButton#btnSettings:checked {
+    background: #1B3A36;
+    color: #FFFFFF;
+}
+
+QPushButton#btnTheme {
+    background: transparent;
+    color: #9FB0AE;
+}
+
+/* En-tête de table */
+QTableWidget[role="table"] QHeaderView::section {
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+
+QTableWidget[role="table"]::item {
+    padding: 10px 12px;
+    border-bottom: 1px solid #F3F4F6;
+}

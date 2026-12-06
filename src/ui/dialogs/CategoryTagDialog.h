@@ -2,14 +2,14 @@
 #define CATEGORYTAGDIALOG_H
 
 #include <QDialog>
+#include <QList>
 #include <QString>
 
 class QButtonGroup;
-class QLabel;
 class QLineEdit;
 class QPushButton;
-class QStackedWidget;
 class QWidget;
+class QLabel;
 
 class CategoryTagDialog : public QDialog {
     Q_OBJECT
@@ -42,16 +42,17 @@ private slots:
     void onKindChanged(int id);
     void onSwatchClicked();
     void onCustomColorClicked();
+    void onAcceptClicked();
 
 private:
     void buildUi();
     void applyColorSelection(const QString &hexColor);
+    void updateWindowSizeToContent();
 
     Mode m_mode = Mode::Category;
     TransactionKind m_kind = TransactionKind::Expense;
-    QString m_selectedColor = QStringLiteral("#0F766E");
+    QString m_selectedColor = QStringLiteral("#D97706");
 
-    QLabel *m_titleLabel = nullptr;
     QButtonGroup *m_modeGroup = nullptr;
     QPushButton *m_tabCategoryBtn = nullptr;
     QPushButton *m_tabTagBtn = nullptr;
@@ -62,6 +63,11 @@ private:
     QPushButton *m_expenseBtn = nullptr;
     QPushButton *m_incomeBtn = nullptr;
     QWidget *m_swatchesContainer = nullptr;
+    QList<QPushButton *> m_swatchButtons;
+    QPushButton *m_submitBtn = nullptr;
+
+    QLabel *m_customColorPreview = nullptr;
+    QLabel *m_customColorHexLabel = nullptr;
 };
 
 #endif // CATEGORYTAGDIALOG_H

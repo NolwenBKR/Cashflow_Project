@@ -25,8 +25,10 @@ public slots:
     void displayPage(const QString &routeName, QWidget *page);
 private slots:
     void onItemClicked(QListWidgetItem *item);
+    void onToggleTheme();
 
 private:
+    void updateThemeButtonText();
     Ui::MainWindow *ui;
 };
 #endif // MAINWINDOW_H

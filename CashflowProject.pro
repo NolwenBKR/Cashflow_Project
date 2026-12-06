@@ -1,6 +1,4 @@
-QT       += core gui sql
-
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+QT += core gui sql widgets charts
 
 CONFIG += c++11
 
@@ -24,7 +22,8 @@ SOURCES += \
     src/database/repositories/TransactionRepository.cpp \
     src/main.cpp \
     src/resources/routes/routes.cpp \
-    src/ui/views/MainWindow/mainwindow.cpp
+    src/ui/components/table.cpp \
+    src/ui/views/MainWindow/mainwindow.cpp \
     src/ui/dialogs/CategoryTagDialog.cpp \
     src/ui/dialogs/CompteDialog.cpp \
     src/ui/dialogs/ResetDialog.cpp \
@@ -33,7 +32,6 @@ SOURCES += \
     src/ui/views/Categories/CategoriesPage.cpp \
     src/ui/views/Comptes/ComptesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
-    src/ui/views/MainWindow/mainwindow.cpp \
     src/ui/views/Rapports/rapportspage.cpp \
     src/ui/views/TableauDeBord/TableauDeBordPage.cpp
 
@@ -57,7 +55,8 @@ HEADERS += \
     src/database/repositories/CategoryRepository.h \
     src/database/repositories/TransactionRepository.h \
     src/resources/routes/routes.h \
-    src/ui/views/MainWindow/mainwindow.h
+    src/ui/components/table.h \
+    src/ui/views/MainWindow/mainwindow.h \
     src/ui/dialogs/CategoryTagDialog.h \
     src/ui/dialogs/CompteDialog.h \
     src/ui/dialogs/ResetDialog.h \
@@ -66,7 +65,6 @@ HEADERS += \
     src/ui/views/Categories/CategoriesPage.h \
     src/ui/views/Comptes/ComptesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
-    src/ui/views/MainWindow/mainwindow.h \
     src/ui/views/Rapports/rapportspage.h \
     src/ui/views/TableauDeBord/TableauDeBordPage.h
 
@@ -78,12 +76,9 @@ qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
 
-
 RESOURCES += \
     src/resources/ressources.qrc \
     src/ui/themes/themes.qrc
 
 DISTFILES += \
     src/resources/styles/light.qss
-
-QT += charts

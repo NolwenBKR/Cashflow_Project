@@ -8,6 +8,13 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+
+#include "../../ui/views/Rapports/rapportspage.h"
+#include "../../ui/views/Comptes/ComptesPage.h"
+#include "../../ui/views/Categories/CategoriesPage.h"
+#include "../../ui/views/ImportExport/ImportExportPage.h"
+#include "../../ui/views/TableauDeBord/TableauDeBordPage.h"
+
 namespace {
 
 QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
@@ -18,27 +25,41 @@ QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
 
     auto *titleLabel = new QLabel(title, page);
     titleLabel->setObjectName(QStringLiteral("pageTitle"));
+    titleLabel->setAlignment(Qt::AlignCenter);
+
+    auto *statusLabel = new QLabel(QStringLiteral("Page à venir"), page);
+    statusLabel->setObjectName(QStringLiteral("placeholderSubtitle"));
+    statusLabel->setAlignment(Qt::AlignCenter);
+
+    layout->addStretch();
     layout->addWidget(titleLabel);
+    layout->addWidget(statusLabel);
 
     if (!params.isEmpty()) {
-        layout->addWidget(new QLabel(
-            QStringLiteral("Params : %1").arg(params.value(QStringLiteral("id")).toString()),
-            page
-        ));
+        const QString idText = params.value(QStringLiteral("id")).toString();
+        const QString paramsText = idText.isEmpty()
+            ? QStringLiteral("Paramètres : %1").arg(params.size())
+            : QStringLiteral("Params : %1").arg(idText);
+
+        auto *paramsLabel = new QLabel(paramsText, page);
+        paramsLabel->setObjectName(QStringLiteral("placeholderParams"));
+        paramsLabel->setAlignment(Qt::AlignCenter);
+        layout->addWidget(paramsLabel);
     }
 
     layout->addStretch();
     return page;
 }
 
-Route makeRoute(const QString &name, const QString &label, const QString &iconName) {
+Route makeRoute(const QString &name, const QString &label, const QString &iconName, bool onSidebar = true) {
     return Route(
         name,
         label,
         QIcon::fromTheme(iconName),
         [label](const QVariantMap &params) -> QWidget* {
             return createSimplePage(label, params);
-        }
+        },
+        onSidebar
     );
 }
 
@@ -46,14 +67,55 @@ Route makeRoute(const QString &name, const QString &label, const QString &iconNa
 
 QList<Route> buildAppRoutes() {
     return {
-        makeRoute(QStringLiteral("dashboard"),     QStringLiteral("Tableau de bord"),         QStringLiteral("view-statistics")),
-        makeRoute(QStringLiteral("transactions"),  QStringLiteral("Transactions"),            QStringLiteral("view-history")),
-        makeRoute(QStringLiteral("accounts"),      QStringLiteral("Comptes"),                 QStringLiteral("wallet-open")),
-        makeRoute(QStringLiteral("categories"),    QStringLiteral("Catégories & étiquettes"), QStringLiteral("tag")),
-        makeRoute(QStringLiteral("budgets"),       QStringLiteral("Budgets"),                 QStringLiteral("view-calendar-timeline")),
-        makeRoute(QStringLiteral("recurrences"),   QStringLiteral("Récurrences"),             QStringLiteral("view-refresh")),
-        makeRoute(QStringLiteral("reports"),       QStringLiteral("Rapports"),                QStringLiteral("document-properties")),
-        makeRoute(QStringLiteral("stock_market"),  QStringLiteral("Bourse"),                  QStringLiteral("office-chart-line")),
-        makeRoute(QStringLiteral("import_export"), QStringLiteral("Import / Export"),         QStringLiteral("document-swap")),
+        // Dashboard
+        Route(
+            QStringLiteral("dashboard"),
+            QObject::tr("Tableau de bord"),
+            QIcon::fromTheme(QStringLiteral("view-statistics")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new TableauDeBordPage();
+            }
+        ),
+        makeRoute(QStringLiteral("transactions"),  QObject::tr("Transactions"),            QStringLiteral("view-history")),
+        // Comptes
+        Route(
+            QStringLiteral("accounts"),
+            QObject::tr("Comptes"),
+            QIcon::fromTheme(QStringLiteral("wallet-open")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new ComptesPage();
+            }
+        ),
+        // Categories
+        Route(
+            QStringLiteral("categories"),
+            QObject::tr("Catégories & étiquettes"),
+            QIcon::fromTheme(QStringLiteral("tag")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new CategoriesPage();
+            }
+        ),
+        makeRoute(QStringLiteral("budgets"),       QObject::tr("Budgets"),                 QStringLiteral("view-calendar-timeline")),
+        makeRoute(QStringLiteral("recurrences"),   QObject::tr("Récurrences"),             QStringLiteral("view-refresh")),
+        // Rapports
+        Route(
+            QStringLiteral("reports"),
+            QObject::tr("Rapports"),
+            QIcon::fromTheme(QStringLiteral("document-properties")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new RapportsPage();
+            }
+        ),
+        makeRoute(QStringLiteral("stock_market"),  QObject::tr("Bourse"),                  QStringLiteral("office-chart-line")),
+        // Import / Export
+        Route(
+            QStringLiteral("import_export"),
+            QObject::tr("Import / Export"),
+            QIcon::fromTheme(QStringLiteral("document-swap")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new ImportExportPage();
+            }
+        ),
+        makeRoute(QStringLiteral("settings"), QObject::tr("Paramètres"), QStringLiteral("configure"), false),
     };
 }

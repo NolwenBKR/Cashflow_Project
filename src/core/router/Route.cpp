@@ -1,10 +1,11 @@
 #include "Route.h"
 
-Route::Route(QString name, QString label, QIcon icon, Builder builder)
+Route::Route(QString name, QString label, QIcon icon, Builder builder, bool onSidebar)
     : m_name(std::move(name))
     , m_label(std::move(label))
     , m_icon(std::move(icon))
-    , m_builder(std::move(builder)) {}
+    , m_builder(std::move(builder))
+    , m_onSidebar(onSidebar) {}
 
 bool Route::shouldRebuild(const QVariantMap &params) const {
     if (!m_cachedPage) {

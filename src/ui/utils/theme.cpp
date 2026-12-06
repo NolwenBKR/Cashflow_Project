@@ -16,8 +16,8 @@ Theme::Mode Theme::courant()
 void Theme::appliquer(Mode mode)
 {
     const QString fichier = (mode == Mode::Sombre)
-                                ? QStringLiteral(":/themes/sombre.qss")
-                                : QStringLiteral(":/themes/clair.qss");
+                                ? QStringLiteral(":/styles/dark.qss")
+                                : QStringLiteral(":/styles/light.qss");
 
     QFile f(fichier);
     if (f.open(QIODevice::ReadOnly | QIODevice::Text))
