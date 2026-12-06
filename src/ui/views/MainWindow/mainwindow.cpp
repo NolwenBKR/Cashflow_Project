@@ -5,6 +5,7 @@
 #include "../../dialogs/ResetDialog.h"
 #include "../ImportExport/ImportExportPage.h"
 #include "../TableauDeBord/TableauDeBordPage.h"
+#include "../Bourse/BoursePage.h"
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -106,7 +107,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(pageAVenir(tr("Budgets"), pages));                 // 4
     pages->addWidget(pageAVenir(tr("Récurrences"), pages));             // 5
     pages->addWidget(new RapportsPage(pages));                          // 6
-    pages->addWidget(pageAVenir(tr("Bourse"), pages));                  // 7
+    pages->addWidget(new BoursePage(pages));                            // 7
     pages->addWidget(new ImportExportPage(pages));                      // 8
 
     auto *parametres = new QWidget(pages);
