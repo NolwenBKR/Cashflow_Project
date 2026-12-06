@@ -13,8 +13,11 @@ public:
     bool remove(int id, QString *errorMessage = nullptr) override;
     Transaction findById(int id, QString *errorMessage = nullptr) const override;
     QList<Transaction> findAll(QString *errorMessage = nullptr) const override;
-    QList<Transaction> findByDateRange(const QDate &debut, const QDate &fin, QString *errorMessage = nullptr) const override;
     QList<Transaction> findByAccountId(int accountId, QString *errorMessage = nullptr) const override;
+    QList<Transaction> findByCategoryId(int categoryId, QString *errorMessage = nullptr) const override;
+    QList<Transaction> findByDateRange(const QDate &startDate,
+                                       const QDate &endDate,
+                                       QString *errorMessage = nullptr) const override;
 };
 
 #endif // TRANSACTIONREPOSITORY_H
