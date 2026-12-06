@@ -42,7 +42,6 @@ SOURCES += \
     src/ui/views/Recurrences/RecurrencesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/Rapports/rapportspage.cpp \
-    src/ui/views/Recurrences/RecurrencesPage.cpp \
     src/ui/views/TableauDeBord/TableauDeBordPage.cpp
 
 HEADERS += \
@@ -87,7 +86,6 @@ HEADERS += \
     src/ui/views/Recurrences/RecurrencesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/Rapports/rapportspage.h \
-    src/ui/views/Recurrences/RecurrencesPage.h \
     src/ui/views/TableauDeBord/TableauDeBordPage.h
 
 FORMS += \
