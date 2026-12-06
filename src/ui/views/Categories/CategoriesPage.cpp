@@ -61,7 +61,7 @@ QWidget *makeCategoryBadge(const QString &hexColor, const QString &name, QWidget
     ).arg(hexColor));
 
     auto *label = new ElidedLabel(container);
-    label->setObjectName(QStringLiteral("tableBoldLabel"));
+    label->setProperty("role", QStringLiteral("table-strong"));
     label->setMinimumWidth(0);
     label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     label->setFullText(name);
@@ -163,9 +163,10 @@ void CategoriesPage::buildUi() {
 
     // En-tête + groupe d'actions (même modale, deux points d'entrée)
     QLabel *title = new QLabel(QStringLiteral("Catégories & étiquettes"), this);
-    title->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+    title->setProperty("role", QStringLiteral("page-title"));
     QLabel *subtitle = new QLabel(QStringLiteral("Classez vos transactions avec des couleurs."), this);
     subtitle->setWordWrap(true);
+    subtitle->setProperty("role", QStringLiteral("muted"));
     QVBoxLayout *titleBox = new QVBoxLayout();
     titleBox->setSpacing(4);
     titleBox->addWidget(title);
@@ -211,7 +212,7 @@ QWidget *CategoriesPage::buildCategoriesCard() {
     layout->setSpacing(12);
 
     QLabel *cardTitle = new QLabel(QStringLiteral("Catégories"), card);
-    cardTitle->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 700;"));
+    cardTitle->setProperty("role", QStringLiteral("section-title"));
     layout->addWidget(cardTitle);
 
     m_expensesTabBtn = new QPushButton(QStringLiteral("Dépenses"), card);
@@ -220,29 +221,8 @@ QWidget *CategoriesPage::buildCategoriesCard() {
     m_incomeTabBtn->setCheckable(true);
     m_expensesTabBtn->setCursor(Qt::PointingHandCursor);
     m_incomeTabBtn->setCursor(Qt::PointingHandCursor);
-
-    const QString filterButtonStyle = QStringLiteral(
-        "QPushButton {"
-        "  padding: 6px 14px;"
-        "  border: 1px solid #D1D5DB;"
-        "  border-radius: 6px;"
-        "  background-color: #F3F4F6;"
-        "  color: #4B5563;"
-        "  font-weight: 500;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: #E5E7EB;"
-        "  color: #111827;"
-        "}"
-        "QPushButton:checked {"
-        "  background-color: #0F766E;"
-        "  border: 1px solid #0F766E;"
-        "  color: #FFFFFF;"
-        "  font-weight: 400;"
-        "}"
-    );
-    m_expensesTabBtn->setStyleSheet(filterButtonStyle);
-    m_incomeTabBtn->setStyleSheet(filterButtonStyle);
+    m_expensesTabBtn->setProperty("role", QStringLiteral("filter-pill"));
+    m_incomeTabBtn->setProperty("role", QStringLiteral("filter-pill"));
 
     m_searchEdit = new QLineEdit(card);
     m_searchEdit->setClearButtonEnabled(true);
@@ -262,7 +242,7 @@ QWidget *CategoriesPage::buildCategoriesCard() {
     });
 
     m_categoriesTable = new QTableWidget(0, 5, card);
-    m_categoriesTable->setProperty("role", QStringLiteral("headless-table"));
+    m_categoriesTable->setProperty("role", QStringLiteral("table"));
     m_categoriesTable->setShowGrid(false);
     m_categoriesTable->setWordWrap(false);
     m_categoriesTable->setTextElideMode(Qt::ElideRight);
@@ -273,15 +253,6 @@ QWidget *CategoriesPage::buildCategoriesCard() {
     m_categoriesTable->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_categoriesTable->verticalHeader()->setVisible(false);
     m_categoriesTable->horizontalHeader()->setVisible(true);
-    m_categoriesTable->setStyleSheet(QStringLiteral(
-        "QTableWidget { background: transparent; border: none; }"
-        "QHeaderView::section { background: transparent; border: none;"
-        "  border-bottom: 1px solid #E5E7EB; color: #6B7280;"
-        "  font-size: 11px; font-weight: 600; padding: 8px 6px; }"
-        "QTableWidget::item { border-bottom: 1px solid #F3F4F6; padding: 4px 6px; }"
-        "QTableWidget::item:selected { background-color: #F0FDF4; color: inherit; }"
-    ));
-
     connect(m_categoriesTable, &QTableWidget::cellClicked, this, [this](int row, int col) {
         if (row >= 0 && row < m_categoriesData.size() && col < 4) {
             emit categorySelected(m_categoriesData.at(row).id);
@@ -426,18 +397,18 @@ QWidget *CategoriesPage::buildTagsCard() {
     layout->setSpacing(12);
 
     QLabel *cardTitle = new QLabel(QStringLiteral("Étiquettes"), card);
-    cardTitle->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 700;"));
+    cardTitle->setProperty("role", QStringLiteral("section-title"));
     layout->addWidget(cardTitle);
 
     QLabel *description = new QLabel(
         QStringLiteral("Une transaction peut porter plusieurs étiquettes. Cliquez sur une étiquette pour voir ses transactions."),
         card);
     description->setWordWrap(true);
-    description->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 13px;"));
+    description->setProperty("role", QStringLiteral("muted"));
     layout->addWidget(description);
 
     m_tagsTable = new QTableWidget(0, 3, card);
-    m_tagsTable->setProperty("role", QStringLiteral("headless-table"));
+    m_tagsTable->setProperty("role", QStringLiteral("card-table"));
     m_tagsTable->setShowGrid(false);
     m_tagsTable->setWordWrap(false);
     m_tagsTable->setTextElideMode(Qt::ElideRight);
@@ -448,12 +419,6 @@ QWidget *CategoriesPage::buildTagsCard() {
     m_tagsTable->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_tagsTable->verticalHeader()->setVisible(false);
     m_tagsTable->horizontalHeader()->setVisible(false);
-    m_tagsTable->setStyleSheet(QStringLiteral(
-        "QTableWidget { background: transparent; border: none; }"
-        "QTableWidget::item { border-bottom: 1px solid #F3F4F6; padding: 6px 4px; }"
-        "QTableWidget::item:selected { background-color: #F0FDF4; color: inherit; }"
-    ));
-
     connect(m_tagsTable, &QTableWidget::cellClicked, this, [this](int row, int col) {
         Q_UNUSED(col);
         if (row >= 0 && row < m_tagsData.size()) {
@@ -487,17 +452,13 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         pillLayout->setSpacing(0);
 
         auto *pill = new QLabel(QStringLiteral("#%1").arg(tag.name), pillWrap);
-        pill->setStyleSheet(QStringLiteral(
-            "padding: 3px 9px; border: 1px solid #E5E7EB; border-radius: 6px;"
-            "background-color: #F9FAFB; color: #374151; font-size: 12px; font-weight: 500;"
-        ));
+        pill->setProperty("role", QStringLiteral("tag-pill"));
         pillLayout->addWidget(pill);
         m_tagsTable->setCellWidget(i, 0, pillWrap);
 
         const QString txLabel = tr("%n transaction(s)", nullptr, tag.transactionsCount);
         auto *countItem = new QTableWidgetItem(txLabel);
         countItem->setFlags((countItem->flags() & ~Qt::ItemIsEditable) | Qt::ItemIsEnabled);
-        countItem->setForeground(QBrush(QColor(QStringLiteral("#6B7280"))));
         m_tagsTable->setItem(i, 1, countItem);
 
         auto *actionsWidget = new QWidget(m_tagsTable);
@@ -506,15 +467,10 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         actionsLayout->setSpacing(4);
         actionsLayout->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 
-        const QString iconBtnStyle = QStringLiteral(
-            "QPushButton { border: none; background: transparent; color: #6B7280; padding: 4px; }"
-            "QPushButton:hover { color: #111827; background: #F3F4F6; border-radius: 4px; }"
-        );
-
         auto *editBtn = new QPushButton(QStringLiteral("✎"), actionsWidget);
         editBtn->setFixedSize(26, 26);
         editBtn->setCursor(Qt::PointingHandCursor);
-        editBtn->setStyleSheet(iconBtnStyle);
+        editBtn->setProperty("role", QStringLiteral("icon-btn"));
         editBtn->setToolTip(QStringLiteral("Modifier l'étiquette"));
         const int tagId = tag.id;
         connect(editBtn, &QPushButton::clicked, this, [this, tagId]() {
@@ -524,7 +480,7 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         auto *delBtn = new QPushButton(QStringLiteral("🗑"), actionsWidget);
         delBtn->setFixedSize(26, 26);
         delBtn->setCursor(Qt::PointingHandCursor);
-        delBtn->setStyleSheet(iconBtnStyle);
+        delBtn->setProperty("role", QStringLiteral("icon-btn"));
         delBtn->setToolTip(QStringLiteral("Supprimer l'étiquette"));
         connect(delBtn, &QPushButton::clicked, this, [this, tagId]() {
             emit deleteTagRequested(tagId);
@@ -772,14 +728,14 @@ QWidget *CategoriesPage::buildColorPaletteCard() {
     layout->setSpacing(10);
 
     QLabel *cardTitle = new QLabel(QStringLiteral("Palette de couleurs"), card);
-    cardTitle->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 700;"));
+    cardTitle->setProperty("role", QStringLiteral("section-title"));
     layout->addWidget(cardTitle);
 
     QLabel *description = new QLabel(
         QStringLiteral("Couleurs proposées par défaut, lisibles en thème clair et sombre. « Personnaliser... » ouvre le sélecteur de couleur."),
         card);
     description->setWordWrap(true);
-    description->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 13px;"));
+    description->setProperty("role", QStringLiteral("muted"));
     layout->addWidget(description);
 
     const QStringList paletteHex = {

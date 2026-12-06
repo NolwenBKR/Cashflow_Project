@@ -6,8 +6,6 @@
 #include "../../../database/repositories/CategoryRepository.h"
 #include "../../../database/repositories/TransactionRepository.h"
 
-#include <QBrush>
-#include <QColor>
 #include <QDate>
 #include <QFrame>
 #include <QGroupBox>
@@ -35,7 +33,7 @@ QFrame *creerCarte(QWidget *parent, const QString &titre, QLabel **valeur)
     auto *legende = new QLabel(titre, cadre);
     legende->setObjectName(QStringLiteral("legendeTdb"));
     *valeur = new QLabel(QStringLiteral("—"), cadre);
-    (*valeur)->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700;"));
+    (*valeur)->setProperty("role", QStringLiteral("dashboard-value"));
 
     disposition->addWidget(legende);
     disposition->addWidget(*valeur);
@@ -48,10 +46,10 @@ TableauDeBordPage::TableauDeBordPage(QWidget *parent)
     : QWidget(parent)
 {
     auto *titre = new QLabel(tr("Tableau de bord"), this);
-    titre->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+    titre->setProperty("role", QStringLiteral("page-title"));
 
     m_erreur = new QLabel(this);
-    m_erreur->setStyleSheet(QStringLiteral("color: #B42318;"));
+    m_erreur->setProperty("role", QStringLiteral("error-message"));
     m_erreur->setWordWrap(true);
     m_erreur->hide();
 
@@ -61,6 +59,8 @@ TableauDeBordPage::TableauDeBordPage(QWidget *parent)
     cartes->addWidget(creerCarte(this, tr("Revenus du mois"), &m_revenus));
     cartes->addWidget(creerCarte(this, tr("Dépenses du mois"), &m_depenses));
     cartes->addWidget(creerCarte(this, tr("Bilan du mois"), &m_bilan));
+    m_revenus->setProperty("role", QStringLiteral("financial-positive"));
+    m_depenses->setProperty("role", QStringLiteral("financial-negative"));
 
     m_comptes = new QListWidget(this);
     m_comptes->setIconSize(QSize(14, 14));
@@ -147,9 +147,7 @@ void TableauDeBordPage::recharger()
             depenses += t.montant();
     }
     m_revenus->setText(Formatage::montant(revenus));
-    m_revenus->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700; color: #0F766E;"));
     m_depenses->setText(Formatage::montant(depenses));
-    m_depenses->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700; color: #B42318;"));
     m_bilan->setText(Formatage::montantSigne(revenus - depenses));
 
     // --- Les 5 dernieres transactions
@@ -189,7 +187,6 @@ void TableauDeBordPage::recharger()
                      Formatage::montantSigne(delta)),
             m_dernieres);
         ligne->setIcon(Formatage::pastille(categorie.couleur()));
-        ligne->setForeground(QBrush(QColor(delta >= 0 ? "#0F766E" : "#B42318")));
     }
     if (toutes.isEmpty())
         new QListWidgetItem(tr("Aucune transaction pour le moment."), m_dernieres);

@@ -13,6 +13,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QStyle>
 #include <QVBoxLayout>
 #include <QtMath>
 
@@ -38,7 +39,7 @@ void BudgetsPage::buildUi()
 
     // 1. En-tête : titre/sous-titre à gauche + sélecteur de mois + bouton Nouveau budget à droite
     auto *titre = new QLabel(tr("Budgets"), this);
-    titre->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+    titre->setProperty("role", QStringLiteral("page-title"));
 
     auto *sousTitre = new QLabel(tr("Vos plafonds de dépenses et où vous en êtes."), this);
     sousTitre->setProperty("role", QStringLiteral("muted"));
@@ -55,7 +56,7 @@ void BudgetsPage::buildUi()
     m_moisLabel = new QLabel(this);
     m_moisLabel->setMinimumWidth(145);
     m_moisLabel->setAlignment(Qt::AlignCenter);
-    m_moisLabel->setStyleSheet(QStringLiteral("font-weight: 600; font-size: 14px;"));
+    m_moisLabel->setProperty("role", QStringLiteral("month-selector"));
 
     m_btnMoisSuiv = new QPushButton(QStringLiteral(">"), this);
     m_btnMoisSuiv->setFixedSize(32, 34);
@@ -140,10 +141,10 @@ void BudgetsPage::buildUi()
     m_listeScroll = new QScrollArea(suiviCard);
     m_listeScroll->setWidgetResizable(true);
     m_listeScroll->setFrameShape(QFrame::NoFrame);
-    m_listeScroll->setStyleSheet(QStringLiteral("QScrollArea { background: transparent; }"));
+    m_listeScroll->setProperty("role", QStringLiteral("transparent-scroll"));
 
     m_listeContainer = new QWidget(m_listeScroll);
-    m_listeContainer->setStyleSheet(QStringLiteral("background: transparent;"));
+    m_listeContainer->setProperty("role", QStringLiteral("transparent-content"));
     m_listeLayout = new QVBoxLayout(m_listeContainer);
     m_listeLayout->setContentsMargins(0, 0, 0, 0);
     m_listeLayout->setSpacing(12);
@@ -207,7 +208,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
 
     // Zone défilable horizontalement pour les catégories concernées
     auto *badgesContent = new QWidget();
-    badgesContent->setStyleSheet(QStringLiteral("background: transparent; border: none;"));
+    badgesContent->setProperty("role", QStringLiteral("transparent-content"));
     auto *badgesLayout = new QHBoxLayout(badgesContent);
     badgesLayout->setContentsMargins(0, 0, 0, 0);
     badgesLayout->setSpacing(6);
@@ -215,10 +216,6 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     for (const Category &cat : item.categories) {
         auto *badge = new QLabel(cat.nom(), badgesContent);
         badge->setObjectName(QStringLiteral("budgetCategoryBadge"));
-        const QString couleur = cat.couleur().isEmpty() ? QStringLiteral("#0F766E") : cat.couleur();
-        badge->setStyleSheet(QStringLiteral(
-            "QLabel#budgetCategoryBadge { color: %1; }"
-        ).arg(couleur));
         badgesLayout->addWidget(badge);
     }
     badgesLayout->addStretch();
@@ -231,13 +228,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     badgesScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     badgesScroll->setFixedHeight(28);
     badgesScroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    badgesScroll->setStyleSheet(QStringLiteral(
-        "QScrollArea { background: transparent; border: none; }"
-        "QScrollArea > QWidget > QWidget { background: transparent; }"
-        "QScrollBar:horizontal { height: 4px; background: transparent; }"
-        "QScrollBar::handle:horizontal { background: #64748B; border-radius: 2px; }"
-        "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; }"
-    ));
+    badgesScroll->setProperty("role", QStringLiteral("badge-scroll"));
     topRow->addWidget(badgesScroll, 1);
 
     // Affichage de dateDebut -> dateFin à la place de periode
@@ -284,13 +275,10 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     const int pctBarre = qBound(0, pctAffiche, 100);
 
     QString statutKey = QStringLiteral("ok");
-    QString statutCouleur = QStringLiteral("#10B981");
     if (item.depense > item.plafond) {
         statutKey = QStringLiteral("danger");
-        statutCouleur = QStringLiteral("#EF4444");
     } else if (pctAffiche >= item.seuilAlerte) {
         statutKey = QStringLiteral("warn");
-        statutCouleur = QStringLiteral("#F59E0B");
     }
 
     auto *bar = new QProgressBar(card);
@@ -322,7 +310,8 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     }
 
     auto *statutLbl = new QLabel(statutTexte, card);
-    statutLbl->setStyleSheet(QStringLiteral("color: %1; font-size: 13px; font-weight: 600;").arg(statutCouleur));
+    statutLbl->setProperty("role", QStringLiteral("budget-status"));
+    statutLbl->setProperty("status", statutKey);
 
     bottomRow->addWidget(montantLbl);
     bottomRow->addStretch();
@@ -509,8 +498,9 @@ void BudgetsPage::rafraichir()
     }
 
     m_kpiDepassesValeur->setText(QString::number(nbDepasses));
-    m_kpiDepassesValeur->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700; color: %1;")
-                                          .arg(nbDepasses > 0 ? QStringLiteral("#DC2626") : QStringLiteral("#111827")));
+    m_kpiDepassesValeur->setProperty("danger", nbDepasses > 0 ? "true" : "false");
+    m_kpiDepassesValeur->style()->unpolish(m_kpiDepassesValeur);
+    m_kpiDepassesValeur->style()->polish(m_kpiDepassesValeur);
     m_kpiDepassesSousTitre->setText(nbDepasses > 0
                                         ? nomsDepasses.join(QStringLiteral(", "))
                                         : tr("Aucun dépassement"));

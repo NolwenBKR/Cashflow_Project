@@ -35,10 +35,10 @@ void RecurrencesPage::buildUi()
 
     // En-tête
     auto *titre = new QLabel(tr("Récurrences & échéances"), this);
-    titre->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+    titre->setProperty("role", QStringLiteral("page-title"));
     auto *sousTitre = new QLabel(
         tr("Loyer, salaire, abonnements : enregistrés une fois, créés automatiquement."), this);
-    sousTitre->setStyleSheet(QStringLiteral("color: #6B7280;"));
+    sousTitre->setProperty("role", QStringLiteral("muted"));
 
     auto *titreBox = new QVBoxLayout();
     titreBox->setSpacing(4);
@@ -47,11 +47,7 @@ void RecurrencesPage::buildUi()
 
     auto *btnNouvelle = new QPushButton(tr("+ Nouvelle récurrence"), this);
     btnNouvelle->setCursor(Qt::PointingHandCursor);
-    btnNouvelle->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #0F766E; color: #FFFFFF; border: none;"
-        "  border-radius: 8px; padding: 8px 16px; font-weight: 600; }"
-        "QPushButton:hover { background-color: #115E59; }"
-    ));
+    btnNouvelle->setProperty("variant", QStringLiteral("primary"));
     connect(btnNouvelle, &QPushButton::clicked, this, &RecurrencesPage::onNouvelleRecurrence);
 
     auto *topBar = new QHBoxLayout();
@@ -65,17 +61,13 @@ void RecurrencesPage::buildUi()
     topGrid->setSpacing(16);
 
     auto *echeancesCard = new QFrame(this);
-    echeancesCard->setObjectName(QStringLiteral("echeancesCard"));
-    echeancesCard->setStyleSheet(QStringLiteral(
-        "QFrame#echeancesCard { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; }"
-        "QFrame#echeancesCard QLabel { border: none; background: transparent; }"
-    ));
+    echeancesCard->setProperty("role", QStringLiteral("card"));
     auto *echOuter = new QVBoxLayout(echeancesCard);
     echOuter->setContentsMargins(20, 16, 20, 16);
     echOuter->setSpacing(12);
 
     auto *echTitre = new QLabel(tr("Échéances des 7 prochains jours"), echeancesCard);
-    echTitre->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 700;"));
+    echTitre->setProperty("role", QStringLiteral("section-title"));
     echOuter->addWidget(echTitre);
 
     auto *echScroll = new QScrollArea(echeancesCard);
@@ -85,13 +77,8 @@ void RecurrencesPage::buildUi()
     echScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     echScroll->setMaximumHeight(245);
 
-    echScroll->setStyleSheet(QStringLiteral(
-        "QScrollArea { background: transparent; border: none; }"
-        "QScrollArea > QWidget > QWidget { background: transparent; }"
-    ));
-
     auto *echContent = new QWidget(echScroll);
-    echContent->setStyleSheet(QStringLiteral("background: transparent;"));
+    echContent->setProperty("role", QStringLiteral("transparent-content"));
     m_echeancesLayout = new QVBoxLayout(echContent);
     m_echeancesLayout->setContentsMargins(0, 0, 4, 0);
     m_echeancesLayout->setSpacing(10);
@@ -103,22 +90,18 @@ void RecurrencesPage::buildUi()
     auto *noteAuto = new QLabel(
         tr("Au démarrage ou à la validation, l'application crée la transaction correspondante."),
         echeancesCard);
-    noteAuto->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 12px;"));
+    noteAuto->setProperty("role", QStringLiteral("muted-small"));
     echOuter->addWidget(noteAuto);
 
     auto *calCard = new QFrame(this);
-    calCard->setObjectName(QStringLiteral("calCard"));
+    calCard->setProperty("role", QStringLiteral("card"));
     calCard->setFixedWidth(310);
-    calCard->setStyleSheet(QStringLiteral(
-        "QFrame#calCard { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; }"
-        "QFrame#calCard QLabel { border: none; background: transparent; }"
-    ));
     auto *calOuter = new QVBoxLayout(calCard);
     calOuter->setContentsMargins(18, 16, 18, 16);
     calOuter->setSpacing(10);
 
     m_calendrierTitre = new QLabel(calCard);
-    m_calendrierTitre->setStyleSheet(QStringLiteral("font-size: 15px; font-weight: 700;"));
+    m_calendrierTitre->setProperty("role", QStringLiteral("section-title"));
     calOuter->addWidget(m_calendrierTitre);
 
     m_calendrierGrille = new QGridLayout();
@@ -129,7 +112,7 @@ void RecurrencesPage::buildUi()
     auto *legendeCal = new QLabel(
         tr("<span style='color:#0F766E;'>●</span> Un point = au moins une échéance ce jour-là."),
         calCard);
-    legendeCal->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 11px;"));
+    legendeCal->setProperty("role", QStringLiteral("muted-small"));
     calOuter->addWidget(legendeCal);
 
     topGrid->addWidget(echeancesCard, 3);
@@ -138,20 +121,17 @@ void RecurrencesPage::buildUi()
 
     // Zone basse : Toutes les récurrences
     auto *tableCard = new QFrame(this);
-    tableCard->setObjectName(QStringLiteral("tableCard"));
-    tableCard->setStyleSheet(QStringLiteral(
-        "QFrame#tableCard { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; }"
-        "QFrame#tableCard QLabel { border: none; background: transparent; }"
-    ));
+    tableCard->setProperty("role", QStringLiteral("card"));
     auto *tableOuter = new QVBoxLayout(tableCard);
     tableOuter->setContentsMargins(20, 16, 20, 16);
     tableOuter->setSpacing(12);
 
     auto *tableTitre = new QLabel(tr("Toutes les récurrences"), tableCard);
-    tableTitre->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 700;"));
+    tableTitre->setProperty("role", QStringLiteral("section-title"));
     tableOuter->addWidget(tableTitre);
 
     m_table = new QTableWidget(0, 7, tableCard);
+    m_table->setProperty("role", QStringLiteral("table"));
     m_table->setHorizontalHeaderLabels({
         tr("NOM"), tr("MONTANT"), tr("FRÉQUENCE"), tr("COMPTE"),
         tr("PROCHAINE ÉCHÉANCE"), tr("STATUT"), QString()
@@ -161,14 +141,6 @@ void RecurrencesPage::buildUi()
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setFocusPolicy(Qt::NoFocus);
-    m_table->setStyleSheet(QStringLiteral(
-        "QTableWidget { background: transparent; border: none; }"
-        "QHeaderView::section { background: transparent; border: none;"
-        "  border-bottom: 1px solid #E5E7EB; color: #6B7280;"
-        "  font-size: 11px; font-weight: 600; padding: 8px 6px; }"
-        "QTableWidget::item { border: none; border-bottom: 1px solid #F3F4F6; padding: 4px 6px; }"
-        "QTableWidget::item:selected { background-color: #F0FDF4; color: inherit; }"
-    ));
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
@@ -245,10 +217,7 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
             : tr("dans %n jour(s)", nullptr, static_cast<int>(joursEcart));
 
         auto *row = new QFrame(this);
-        row->setStyleSheet(QStringLiteral(
-            "QFrame { background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 10px; }"
-            "QFrame QLabel { border: none; background: transparent; }"
-        ));
+        row->setProperty("role", QStringLiteral("recurrence-row"));
         auto *hl = new QHBoxLayout(row);
         hl->setContentsMargins(12, 10, 12, 10);
         hl->setSpacing(12);
@@ -256,36 +225,33 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
         auto *dateBox = new QVBoxLayout();
         dateBox->setSpacing(0);
         auto *jourLbl = new QLabel(QString::number(r.prochaineDate().day()), row);
-        jourLbl->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 700; color: #0F766E;"));
+        jourLbl->setProperty("role", QStringLiteral("date-number"));
         auto *moisLbl = new QLabel(r.prochaineDate().toString(QStringLiteral("MMM")), row);
-        moisLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #6B7280;"));
+        moisLbl->setProperty("role", QStringLiteral("date-month"));
         dateBox->addWidget(jourLbl);
         dateBox->addWidget(moisLbl);
 
         auto *infoBox = new QVBoxLayout();
         infoBox->setSpacing(2);
         auto *nomLbl = new QLabel(r.nom(), row);
-        nomLbl->setStyleSheet(QStringLiteral("font-weight: 700; color: #111827;"));
+        nomLbl->setProperty("role", QStringLiteral("recurrence-name"));
         auto *metaLbl = new QLabel(
             tr("%1 · %2 · %3").arg(r.frequence(), nomCompte.value(r.accountId()), ecartStr), row);
-        metaLbl->setStyleSheet(QStringLiteral("font-size: 12px; color: #6B7280;"));
+        metaLbl->setProperty("role", QStringLiteral("recurrence-meta"));
         infoBox->addWidget(nomLbl);
         infoBox->addWidget(metaLbl);
 
         auto *montantLbl = new QLabel(Formatage::montantSigne(r.montantDelta()), row);
-        montantLbl->setStyleSheet(QStringLiteral("font-weight: 700; color: %1;")
-                                       .arg(r.type() == Recurrence::Type::Approvisionnement
-                                                ? QStringLiteral("#059669")
-                                                : QStringLiteral("#DC2626")));
+        montantLbl->setProperty("role", QStringLiteral("recurrence-amount"));
+        montantLbl->setProperty("tone", r.type() == Recurrence::Type::Approvisionnement
+                                            ? QStringLiteral("positive")
+                                            : QStringLiteral("negative"));
 
         // Bouton renommé "Valider" (au lieu de "Payer maintenant")
         auto *btnValider = new QPushButton(tr("Valider"), row);
         btnValider->setCursor(Qt::PointingHandCursor);
-        btnValider->setStyleSheet(QStringLiteral(
-            "QPushButton { background-color: #FFFFFF; color: #111827; border: 1px solid #D1D5DB;"
-            "  border-radius: 6px; padding: 6px 12px; font-weight: 600; }"
-            "QPushButton:hover { background-color: #ECFDF5; border-color: #0F766E; color: #0F766E; }"
-        ));
+        btnValider->setProperty("variant", QStringLiteral("secondary"));
+        btnValider->setProperty("role", QStringLiteral("compact-button"));
         connect(btnValider, &QPushButton::clicked, this, [this, recId]() {
             onValiderEcheance(recId);
         });
@@ -299,7 +265,7 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
 
     if (count == 0) {
         auto *vide = new QLabel(tr("Aucune échéance dans les 7 prochains jours."), this);
-        vide->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 13px;"));
+        vide->setProperty("role", QStringLiteral("muted"));
         m_echeancesLayout->addWidget(vide);
     }
 }
@@ -322,7 +288,7 @@ void RecurrencesPage::rafraichirCalendrier(const QSet<int> &joursAvecEcheance)
     for (int c = 0; c < 7; ++c) {
         auto *h = new QLabel(joursEntete.at(c), this);
         h->setAlignment(Qt::AlignCenter);
-        h->setStyleSheet(QStringLiteral("color: #9CA3AF; font-size: 11px; font-weight: 600;"));
+        h->setProperty("role", QStringLiteral("calendar-heading"));
         m_calendrierGrille->addWidget(h, 0, c);
     }
 
@@ -342,16 +308,9 @@ void RecurrencesPage::rafraichirCalendrier(const QSet<int> &joursAvecEcheance)
         auto *cell = new QLabel(texte, this);
         cell->setAlignment(Qt::AlignCenter);
         cell->setFixedHeight(32);
-        if (estAujourd) {
-            cell->setStyleSheet(QStringLiteral(
-                "background: #0F766E; color: #FFFFFF; border-radius: 6px; font-weight: 700; font-size: 12px;"
-            ));
-        } else {
-            cell->setStyleSheet(QStringLiteral(
-                "color: %1; font-size: 12px; font-weight: %2;"
-            ).arg(aEcheance ? QStringLiteral("#0F766E") : QStringLiteral("#374151"),
-                  aEcheance ? QStringLiteral("700") : QStringLiteral("400")));
-        }
+        cell->setProperty("role", QStringLiteral("calendar-day"));
+        cell->setProperty("today", estAujourd);
+        cell->setProperty("hasDue", aEcheance);
         m_calendrierGrille->addWidget(cell, r, c);
     }
 }
@@ -375,9 +334,6 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
 
         auto *montantItem = new QTableWidgetItem(Formatage::montantSigne(r.montantDelta()));
         montantItem->setFlags((montantItem->flags() & ~Qt::ItemIsEditable) | Qt::ItemIsEnabled);
-        montantItem->setForeground(QBrush(QColor(
-            r.type() == Recurrence::Type::Approvisionnement ? QStringLiteral("#059669")
-                                                            : QStringLiteral("#DC2626"))));
         m_table->setItem(i, 1, montantItem);
 
         auto *freqItem = new QTableWidgetItem(r.frequence());
@@ -399,6 +355,7 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
         btnStatut->setCheckable(true);
         btnStatut->setChecked(r.isActive());
         btnStatut->setCursor(Qt::PointingHandCursor);
+        btnStatut->setProperty("role", QStringLiteral("recurrence-status-toggle"));
         connect(btnStatut, &QPushButton::clicked, this, [this, recId](bool checked) {
             onToggleActive(recId, checked);
         });
@@ -412,12 +369,14 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
 
         auto *btnEdit = new QPushButton(QStringLiteral("✎"), actWrap);
         btnEdit->setFixedSize(26, 26);
+        btnEdit->setProperty("role", QStringLiteral("icon-btn"));
         connect(btnEdit, &QPushButton::clicked, this, [this, recId]() {
             onModifierRecurrence(recId);
         });
 
         auto *btnDel = new QPushButton(QStringLiteral("🗑"), actWrap);
         btnDel->setFixedSize(26, 26);
+        btnDel->setProperty("role", QStringLiteral("icon-btn"));
         connect(btnDel, &QPushButton::clicked, this, [this, recId]() {
             onSupprimerRecurrence(recId);
         });

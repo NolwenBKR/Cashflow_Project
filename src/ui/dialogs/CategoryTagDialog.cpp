@@ -71,6 +71,8 @@ void CategoryTagDialog::buildUi() {
     m_tabTagBtn->setCheckable(true);
     m_tabCategoryBtn->setCursor(Qt::PointingHandCursor);
     m_tabTagBtn->setCursor(Qt::PointingHandCursor);
+    m_tabCategoryBtn->setProperty("role", QStringLiteral("filter-pill"));
+    m_tabTagBtn->setProperty("role", QStringLiteral("filter-pill"));
 
     m_modeGroup->addButton(m_tabCategoryBtn, static_cast<int>(Mode::Category));
     m_modeGroup->addButton(m_tabTagBtn, static_cast<int>(Mode::Tag));
@@ -88,7 +90,6 @@ void CategoryTagDialog::buildUi() {
 
     // 2. Champ Nom
     QLabel *nameLabel = new QLabel(QStringLiteral("Nom"), this);
-    nameLabel->setStyleSheet(QStringLiteral("font-weight: 400;"));
     rootLayout->addWidget(nameLabel);
 
     m_nameEdit = new QLineEdit(this);
@@ -102,7 +103,6 @@ void CategoryTagDialog::buildUi() {
     catLayout->setSpacing(12);
 
     QLabel *typeLabel = new QLabel(QStringLiteral("Type"), m_categoryFieldsContainer);
-    typeLabel->setStyleSheet(QStringLiteral("font-weight: 400;"));
     catLayout->addWidget(typeLabel);
 
     m_kindGroup = new QButtonGroup(m_categoryFieldsContainer);
@@ -115,6 +115,8 @@ void CategoryTagDialog::buildUi() {
     m_expenseBtn->setChecked(true);
     m_expenseBtn->setCursor(Qt::PointingHandCursor);
     m_incomeBtn->setCursor(Qt::PointingHandCursor);
+    m_expenseBtn->setProperty("role", QStringLiteral("filter-pill"));
+    m_incomeBtn->setProperty("role", QStringLiteral("filter-pill"));
 
     m_kindGroup->addButton(m_expenseBtn, static_cast<int>(TransactionKind::Expense));
     m_kindGroup->addButton(m_incomeBtn, static_cast<int>(TransactionKind::Income));
@@ -130,7 +132,6 @@ void CategoryTagDialog::buildUi() {
             this, &CategoryTagDialog::onKindChanged);
 
     QLabel *colorLabel = new QLabel(QStringLiteral("Couleur"), m_categoryFieldsContainer);
-    colorLabel->setStyleSheet(QStringLiteral("font-weight: 400;"));
     catLayout->addWidget(colorLabel);
 
     m_swatchesContainer = new QWidget(m_categoryFieldsContainer);
@@ -161,7 +162,7 @@ void CategoryTagDialog::buildUi() {
     m_customColorPreview->setFixedSize(24, 24);
 
     m_customColorHexLabel = new QLabel(m_categoryFieldsContainer);
-    m_customColorHexLabel->setStyleSheet(QStringLiteral("font-family: monospace; font-weight: 400; color: #374151;"));
+    m_customColorHexLabel->setProperty("role", QStringLiteral("color-value"));
 
     auto *customRowLayout = new QHBoxLayout();
     customRowLayout->setContentsMargins(0, 0, 0, 0);
@@ -195,31 +196,6 @@ void CategoryTagDialog::buildUi() {
     footerLayout->addWidget(m_submitBtn);
     rootLayout->addLayout(footerLayout);
 
-    const QString toggleBtnStyle = QStringLiteral(
-        "QPushButton {"
-        "  padding: 6px 14px;"
-        "  border: 1px solid #D1D5DB;"
-        "  border-radius: 6px;"
-        "  background-color: #F3F4F6;"
-        "  color: #4B5563;"
-        "  font-weight: 500;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: #E5E7EB;"
-        "  color: #111827;"
-        "}"
-        "QPushButton:checked {"
-        "  background-color: #0F766E;"
-        "  border: 1px solid #0F766E;"
-        "  color: #FFFFFF;"
-        "  font-weight: 400;"
-        "}"
-    );
-
-    m_tabCategoryBtn->setStyleSheet(toggleBtnStyle);
-    m_tabTagBtn->setStyleSheet(toggleBtnStyle);
-    m_expenseBtn->setStyleSheet(toggleBtnStyle);
-    m_incomeBtn->setStyleSheet(toggleBtnStyle);
 }
 
 void CategoryTagDialog::setMode(Mode mode) {

@@ -222,7 +222,7 @@ RapportsPage::RapportsPage(QWidget *parent)
     : QWidget(parent)
 {
     auto *titre = new QLabel(tr("Rapports"), this);
-    titre->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+    titre->setProperty("role", QStringLiteral("page-title"));
 
     m_periode = new QComboBox(this);
     m_periode->addItem(tr("Mois en cours"));
@@ -239,7 +239,7 @@ RapportsPage::RapportsPage(QWidget *parent)
     entete->addWidget(boutonPdf);
 
     m_erreur = new QLabel(this);
-    m_erreur->setStyleSheet(QStringLiteral("color: #B42318;"));
+    m_erreur->setProperty("role", QStringLiteral("error-message"));
     m_erreur->setWordWrap(true);
     m_erreur->hide();
 
