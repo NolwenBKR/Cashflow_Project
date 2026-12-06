@@ -25,6 +25,8 @@ SOURCES += \
     src/main.cpp \
     src/resources/routes/routes.cpp \
     src/ui/components/table.cpp \
+    src/ui/dialogs/BudgetDialog.cpp \
+    src/ui/views/Budgets/BudgetsPage.cpp \
     src/ui/views/MainWindow/mainwindow.cpp \
     src/ui/dialogs/CategoryTagDialog.cpp \
     src/ui/dialogs/CompteDialog.cpp \
@@ -61,6 +63,8 @@ HEADERS += \
     src/database/repositories/TransactionRepository.h \
     src/resources/routes/routes.h \
     src/ui/components/table.h \
+    src/ui/dialogs/BudgetDialog.h \
+    src/ui/views/Budgets/BudgetsPage.h \
     src/ui/views/MainWindow/mainwindow.h \
     src/ui/dialogs/CategoryTagDialog.h \
     src/ui/dialogs/CompteDialog.h \

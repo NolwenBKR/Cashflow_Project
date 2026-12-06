@@ -11,6 +11,7 @@
 
 #include "../../ui/views/Rapports/rapportspage.h"
 #include "../../ui/views/Comptes/ComptesPage.h"
+#include "../../ui/views/Budgets/BudgetsPage.h"
 #include "../../ui/views/Categories/CategoriesPage.h"
 #include "../../ui/views/ImportExport/ImportExportPage.h"
 #include "../../ui/views/TableauDeBord/TableauDeBordPage.h"
@@ -95,7 +96,15 @@ QList<Route> buildAppRoutes() {
                 return new CategoriesPage();
             }
         ),
-        makeRoute(QStringLiteral("budgets"),       QObject::tr("Budgets"),                 QStringLiteral("view-calendar-timeline")),
+        // Budgets
+        Route(
+            QStringLiteral("budgets"),
+            QObject::tr("Budgets"),
+            QIcon::fromTheme(QStringLiteral("view-calendar-timeline")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new BudgetsPage();
+            }
+        ),
         makeRoute(QStringLiteral("recurrences"),   QObject::tr("Récurrences"),             QStringLiteral("view-refresh")),
         // Rapports
         Route(
