@@ -26,6 +26,35 @@ CategoryTagDialog::CategoryTagDialog(Mode initialMode, QWidget *parent)
     applyColorSelection(m_selectedColor);
 }
 
+CategoryTagDialog::CategoryTagDialog(const Category &category, QWidget *parent)
+    : CategoryTagDialog(Mode::Category, parent) {
+    m_isEditing = true;
+    m_id = category.id();
+    m_nameEdit->setText(category.nom());
+    m_kind = category.type() == QStringLiteral("approvisionnement")
+        ? TransactionKind::Income : TransactionKind::Expense;
+    m_expenseBtn->setChecked(m_kind == TransactionKind::Expense);
+    m_incomeBtn->setChecked(m_kind == TransactionKind::Income);
+    m_tabCategoryBtn->hide();
+    m_tabTagBtn->hide();
+    if (!category.couleur().isEmpty()) {
+        applyColorSelection(category.couleur());
+    }
+    setWindowTitle(QStringLiteral("Modifier la catégorie"));
+    m_submitBtn->setText(QStringLiteral("Enregistrer"));
+}
+
+CategoryTagDialog::CategoryTagDialog(const Etiquette &etiquette, QWidget *parent)
+    : CategoryTagDialog(Mode::Tag, parent) {
+    m_isEditing = true;
+    m_id = etiquette.id();
+    m_nameEdit->setText(etiquette.nom());
+    m_tabCategoryBtn->hide();
+    m_tabTagBtn->hide();
+    setWindowTitle(QStringLiteral("Modifier l'étiquette"));
+    m_submitBtn->setText(QStringLiteral("Enregistrer"));
+}
+
 void CategoryTagDialog::buildUi() {
     QVBoxLayout *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(20, 18, 20, 18);
@@ -202,10 +231,12 @@ void CategoryTagDialog::setMode(Mode mode) {
     m_categoryFieldsContainer->setVisible(isCategory);
 
     if (isCategory) {
-        setWindowTitle(QStringLiteral("Nouvelle catégorie"));
+        setWindowTitle(m_isEditing ? QStringLiteral("Modifier la catégorie")
+                                   : QStringLiteral("Nouvelle catégorie"));
         m_nameEdit->setPlaceholderText(QStringLiteral("Ex. Santé, Alimentation..."));
     } else {
-        setWindowTitle(QStringLiteral("Nouvelle étiquette"));
+        setWindowTitle(m_isEditing ? QStringLiteral("Modifier l'étiquette")
+                                   : QStringLiteral("Nouvelle étiquette"));
         m_nameEdit->setPlaceholderText(QStringLiteral("Ex. courses, pro, urgent..."));
     }
 
@@ -281,11 +312,17 @@ void CategoryTagDialog::onAcceptClicked() {
         m_nameEdit->setFocus();
         return;
     }
+    if (m_isEditing && m_mode == Mode::Tag && m_nameEdit->text().trimmed().startsWith(QLatin1Char('#'))) {
+        QString cleanName = m_nameEdit->text().trimmed();
+        cleanName.remove(0, 1);
+        m_nameEdit->setText(cleanName.trimmed());
+    }
     accept();
 }
 
 CategoryTagDialog::Result CategoryTagDialog::resultData() const {
     Result res;
+    res.id = m_id;
     res.mode = m_mode;
     QString cleanName = m_nameEdit->text().trimmed();
     if (m_mode == Mode::Tag && cleanName.startsWith(QLatin1Char('#'))) {

@@ -14,6 +14,7 @@ public:
     Category findById(int id, QString *errorMessage = nullptr) const override;
     QList<Category> findAll(QString *errorMessage = nullptr) const override;
     QList<Category> findByType(const QString &type, QString *errorMessage = nullptr) const override;
+    bool existsByName(const QString &nom, QString *errorMessage = nullptr) const override;
 };
 
 #endif // CATEGORYREPOSITORY_H

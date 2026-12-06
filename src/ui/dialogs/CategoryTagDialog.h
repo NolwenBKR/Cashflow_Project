@@ -1,6 +1,9 @@
 #ifndef CATEGORYTAGDIALOG_H
 #define CATEGORYTAGDIALOG_H
 
+#include "../../core/models/Category.h"
+#include "../../core/models/Etiquette.h"
+
 #include <QDialog>
 #include <QList>
 #include <QString>
@@ -26,6 +29,7 @@ public:
     };
 
     struct Result {
+        int id = 0;
         Mode mode = Mode::Category;
         QString name;
         TransactionKind kind = TransactionKind::Expense;
@@ -33,6 +37,8 @@ public:
     };
 
     explicit CategoryTagDialog(Mode initialMode, QWidget *parent = nullptr);
+    explicit CategoryTagDialog(const Category &category, QWidget *parent = nullptr);
+    explicit CategoryTagDialog(const Etiquette &etiquette, QWidget *parent = nullptr);
 
     void setMode(Mode mode);
     Result resultData() const;
@@ -52,6 +58,8 @@ private:
     Mode m_mode = Mode::Category;
     TransactionKind m_kind = TransactionKind::Expense;
     QString m_selectedColor = QStringLiteral("#D97706");
+    int m_id = 0;
+    bool m_isEditing = false;
 
     QButtonGroup *m_modeGroup = nullptr;
     QPushButton *m_tabCategoryBtn = nullptr;

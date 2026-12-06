@@ -98,7 +98,7 @@ Category CategoryRepository::findById(int id, QString *errorMessage) const
     }
 
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare("SELECT id, nom, couleur, type FROM categories.");
+    query.prepare("SELECT id, nom, couleur, type FROM categories WHERE id = :id;");
     query.bindValue(":id", id);
 
     if (!query.exec()) {
@@ -169,4 +169,24 @@ QList<Category> CategoryRepository::findByType(const QString &type, QString *err
 
     setError(errorMessage, QString());
     return categories;
+}
+
+bool CategoryRepository::existsByName(const QString &nom, QString *errorMessage) const
+{
+    if (!DatabaseManager::instance().isOpen()) {
+        setError(errorMessage, "La base de donnees n'est pas ouverte.");
+        return false;
+    }
+
+    QSqlQuery query(DatabaseManager::instance().database());
+    query.prepare("SELECT 1 FROM categories WHERE LOWER(TRIM(nom)) = LOWER(TRIM(:nom)) LIMIT 1;");
+    query.bindValue(":nom", nom);
+
+    if (!query.exec()) {
+        setError(errorMessage, query.lastError().text());
+        return false;
+    }
+
+    setError(errorMessage, QString());
+    return query.next();
 }

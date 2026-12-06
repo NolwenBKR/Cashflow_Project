@@ -1,11 +1,16 @@
 #include "CategoriesPage.h"
-#include "../../dialogs/CategoryTagDialog.h"
+#include "../../../core/services/DataNotifier.h"
+#include "../../utils/Formatage.h"
 
+#include <QDate>
 #include <QFontMetrics>
 #include <QFrame>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSizePolicy>
 #include <QTableWidget>
@@ -73,8 +78,82 @@ CategoriesPage::CategoriesPage(QWidget *parent)
     : QWidget(parent) {
     buildUi();
     configureCategoriesColumns();
-    loadSampleCategories();
-    loadSampleTags();
+    connect(this, &CategoriesPage::editCategoryRequested,
+            this, &CategoriesPage::modifierCategorie);
+    connect(this, &CategoriesPage::deleteCategoryRequested,
+            this, &CategoriesPage::supprimerCategorie);
+    connect(this, &CategoriesPage::editTagRequested,
+            this, &CategoriesPage::modifierEtiquette);
+    connect(this, &CategoriesPage::deleteTagRequested,
+            this, &CategoriesPage::supprimerEtiquette);
+    connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
+            this, &CategoriesPage::rafraichir);
+    rafraichir();
+}
+
+void CategoriesPage::rafraichir()
+{
+    QString erreur;
+    const QList<Category> categories = m_categories.findAll(&erreur);
+    if (!erreur.isEmpty()) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de charger les catégories :\n%1").arg(erreur));
+        return;
+    }
+
+    const QList<Transaction> transactions = m_transactions.findAll(&erreur);
+    if (!erreur.isEmpty()) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de charger les transactions :\n%1").arg(erreur));
+        return;
+    }
+
+    const QList<Etiquette> etiquettes = m_etiquettes.findAll(&erreur);
+    if (!erreur.isEmpty()) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de charger les étiquettes :\n%1").arg(erreur));
+        return;
+    }
+
+    QHash<int, int> nombreParCategorie;
+    QHash<int, qint64> totalMensuelParCategorie;
+    const QDate aujourdhui = QDate::currentDate();
+    for (const Transaction &transaction : transactions) {
+        const int categoryId = transaction.categoryId();
+        nombreParCategorie[categoryId] += 1;
+        if (transaction.date().year() == aujourdhui.year()
+            && transaction.date().month() == aujourdhui.month()) {
+            totalMensuelParCategorie[categoryId] += transaction.montant();
+        }
+    }
+
+    QVector<CategoryRow> categoryRows;
+    for (const Category &category : categories) {
+        if (!m_typeFiltre.isEmpty() && category.type() != m_typeFiltre) {
+            continue;
+        }
+
+        CategoryRow row;
+        row.id = category.id();
+        row.name = category.nom();
+        row.colorHex = category.couleur();
+        row.transactionsCount = nombreParCategorie.value(category.id());
+        const qint64 total = totalMensuelParCategorie.value(category.id());
+        row.monthTotal = total > 0 ? Formatage::montant(total) : QStringLiteral("—");
+        categoryRows.append(row);
+    }
+
+    QVector<TagRow> tagRows;
+    for (const Etiquette &etiquette : etiquettes) {
+        const int nombreTransactions = m_etiquettes.transactionCount(etiquette.id(), &erreur);
+        if (nombreTransactions < 0 || !erreur.isEmpty()) {
+            QMessageBox::warning(this, tr("Erreur"),
+                                 tr("Impossible de charger le nombre de transactions de l'étiquette :\n%1")
+                                     .arg(erreur));
+            return;
+        }
+        tagRows.append(TagRow(etiquette.id(), etiquette.nom(), nombreTransactions));
+    }
+
+    setCategories(categoryRows);
+    setTags(tagRows);
 }
 
 void CategoriesPage::buildUi() {
@@ -139,17 +218,48 @@ QWidget *CategoriesPage::buildCategoriesCard() {
     m_incomeTabBtn = new QPushButton(QStringLiteral("Revenus"), card);
     m_expensesTabBtn->setCheckable(true);
     m_incomeTabBtn->setCheckable(true);
-    m_expensesTabBtn->setChecked(true);
+    m_expensesTabBtn->setCursor(Qt::PointingHandCursor);
+    m_incomeTabBtn->setCursor(Qt::PointingHandCursor);
+
+    const QString filterButtonStyle = QStringLiteral(
+        "QPushButton {"
+        "  padding: 6px 14px;"
+        "  border: 1px solid #D1D5DB;"
+        "  border-radius: 6px;"
+        "  background-color: #F3F4F6;"
+        "  color: #4B5563;"
+        "  font-weight: 500;"
+        "}"
+        "QPushButton:hover {"
+        "  background-color: #E5E7EB;"
+        "  color: #111827;"
+        "}"
+        "QPushButton:checked {"
+        "  background-color: #0F766E;"
+        "  border: 1px solid #0F766E;"
+        "  color: #FFFFFF;"
+        "  font-weight: 400;"
+        "}"
+    );
+    m_expensesTabBtn->setStyleSheet(filterButtonStyle);
+    m_incomeTabBtn->setStyleSheet(filterButtonStyle);
+
+    m_searchEdit = new QLineEdit(card);
+    m_searchEdit->setClearButtonEnabled(true);
+    m_searchEdit->setPlaceholderText(QStringLiteral("Rechercher une catégorie..."));
 
     QHBoxLayout *tabs = new QHBoxLayout();
     tabs->setSpacing(8);
     tabs->addWidget(m_expensesTabBtn);
     tabs->addWidget(m_incomeTabBtn);
-    tabs->addStretch();
+    tabs->addWidget(m_searchEdit, 1);
     layout->addLayout(tabs);
 
     connect(m_expensesTabBtn, &QPushButton::clicked, this, &CategoriesPage::onFilterExpensesClicked);
     connect(m_incomeTabBtn, &QPushButton::clicked, this, &CategoriesPage::onFilterIncomeClicked);
+    connect(m_searchEdit, &QLineEdit::textChanged, this, [this] {
+        appliquerFiltresCategories();
+    });
 
     m_categoriesTable = new QTableWidget(0, 5, card);
     m_categoriesTable->setProperty("role", QStringLiteral("headless-table"));
@@ -207,8 +317,8 @@ void CategoriesPage::configureCategoriesColumns() {
     header->resizeSection(2, 96);
     header->setSectionResizeMode(3, QHeaderView::Fixed);            // TOTAL DU MOIS
     header->resizeSection(3, 118);
-    header->setSectionResizeMode(4, QHeaderView::Fixed);            // Action
-    header->resizeSection(4, 40);
+    header->setSectionResizeMode(4, QHeaderView::Fixed);            // Actions
+    header->resizeSection(4, 68);
     header->setFixedHeight(34);
 
     if (auto *item0 = m_categoriesTable->horizontalHeaderItem(0)) {
@@ -226,16 +336,28 @@ void CategoriesPage::configureCategoriesColumns() {
 }
 
 void CategoriesPage::setCategories(const QVector<CategoryRow> &rows) {
-    m_categoriesData = rows;
+    m_categoriesDisponibles = rows;
+    appliquerFiltresCategories();
+}
+
+void CategoriesPage::appliquerFiltresCategories() {
+    const QString recherche = m_searchEdit ? m_searchEdit->text().trimmed() : QString();
+    m_categoriesData.clear();
+    for (const CategoryRow &row : qAsConst(m_categoriesDisponibles)) {
+        if (recherche.isEmpty() || row.name.contains(recherche, Qt::CaseInsensitive)) {
+            m_categoriesData.append(row);
+        }
+    }
+
     if (!m_categoriesTable) {
         return;
     }
 
     m_categoriesTable->clearContents();
-    m_categoriesTable->setRowCount(rows.size());
+    m_categoriesTable->setRowCount(m_categoriesData.size());
 
-    for (int i = 0; i < rows.size(); ++i) {
-        const CategoryRow &row = rows.at(i);
+    for (int i = 0; i < m_categoriesData.size(); ++i) {
+        const CategoryRow &row = m_categoriesData.at(i);
 
         // Colonne 0 : pastille couleur + nom (extensible avec éllision)
         QWidget *badge = makeCategoryBadge(row.colorHex, row.name, m_categoriesTable);
@@ -264,50 +386,32 @@ void CategoriesPage::setCategories(const QVector<CategoryRow> &rows) {
         auto *actionWrap = new QWidget(m_categoriesTable);
         auto *actionLayout = new QHBoxLayout(actionWrap);
         actionLayout->setContentsMargins(0, 0, 0, 0);
-        actionLayout->setSpacing(0);
+        actionLayout->setSpacing(2);
         actionLayout->setAlignment(Qt::AlignCenter);
 
+        const int categoryId = row.id;
         auto *editBtn = new QPushButton(QStringLiteral("✎"), actionWrap);
-        editBtn->setFixedSize(28, 28);
+        editBtn->setFixedSize(26, 26);
         editBtn->setCursor(Qt::PointingHandCursor);
         editBtn->setToolTip(QStringLiteral("Modifier la catégorie"));
-        connect(editBtn, &QPushButton::clicked, this, [this, i]() {
-            if (i >= 0 && i < m_categoriesData.size()) {
-                emit editCategoryRequested(m_categoriesData.at(i).id);
-            }
+        connect(editBtn, &QPushButton::clicked, this, [this, categoryId]() {
+            emit editCategoryRequested(categoryId);
+        });
+
+        auto *deleteBtn = new QPushButton(QStringLiteral("🗑"), actionWrap);
+        deleteBtn->setFixedSize(26, 26);
+        deleteBtn->setCursor(Qt::PointingHandCursor);
+        deleteBtn->setToolTip(QStringLiteral("Supprimer la catégorie"));
+        connect(deleteBtn, &QPushButton::clicked, this, [this, categoryId]() {
+            emit deleteCategoryRequested(categoryId);
         });
 
         actionLayout->addWidget(editBtn);
+        actionLayout->addWidget(deleteBtn);
         m_categoriesTable->setCellWidget(i, 4, actionWrap);
 
         m_categoriesTable->setRowHeight(i, 44);
     }
-}
-
-void CategoriesPage::loadSampleCategories() {
-    QVector<CategoryRow> rows;
-    rows.reserve(7);
-
-    auto makeRow = [](int id, const QString &name, const QString &hex,
-                      int count, const QString &total) {
-        CategoryRow r;
-        r.id = id;
-        r.name = name;
-        r.colorHex = hex;
-        r.transactionsCount = count;
-        r.monthTotal = total;
-        return r;
-    };
-
-    rows.append(makeRow(1, QStringLiteral("Alimentation"),  QStringLiteral("#0F766E"), 14, QStringLiteral("98 500 FCFA")));
-    rows.append(makeRow(2, QStringLiteral("Logement"),      QStringLiteral("#1D4ED8"),  1, QStringLiteral("85 000 FCFA")));
-    rows.append(makeRow(3, QStringLiteral("Transport"),     QStringLiteral("#D97706"),  9, QStringLiteral("46 250 FCFA")));
-    rows.append(makeRow(4, QStringLiteral("Factures"),      QStringLiteral("#7C3AED"),  3, QStringLiteral("38 000 FCFA")));
-    rows.append(makeRow(5, QStringLiteral("Loisirs"),       QStringLiteral("#65A30D"),  4, QStringLiteral("25 000 FCFA")));
-    rows.append(makeRow(6, QStringLiteral("Communication"), QStringLiteral("#DB2777"),  2, QStringLiteral("20 000 FCFA")));
-    rows.append(makeRow(7, QStringLiteral("Santé"),         QStringLiteral("#DC2626"),  0, QStringLiteral("—")));
-
-    setCategories(rows);
 }
 
 QWidget *CategoriesPage::buildTagsCard() {
@@ -390,9 +494,7 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         pillLayout->addWidget(pill);
         m_tagsTable->setCellWidget(i, 0, pillWrap);
 
-        const QString txLabel = tag.transactionsCount <= 1
-            ? QStringLiteral("%1 transaction").arg(tag.transactionsCount)
-            : QStringLiteral("%1 transactions").arg(tag.transactionsCount);
+        const QString txLabel = tr("%n transaction(s)", nullptr, tag.transactionsCount);
         auto *countItem = new QTableWidgetItem(txLabel);
         countItem->setFlags((countItem->flags() & ~Qt::ItemIsEditable) | Qt::ItemIsEnabled);
         countItem->setForeground(QBrush(QColor(QStringLiteral("#6B7280"))));
@@ -414,10 +516,9 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         editBtn->setCursor(Qt::PointingHandCursor);
         editBtn->setStyleSheet(iconBtnStyle);
         editBtn->setToolTip(QStringLiteral("Modifier l'étiquette"));
-        connect(editBtn, &QPushButton::clicked, this, [this, i]() {
-            if (i >= 0 && i < m_tagsData.size()) {
-                emit editTagRequested(m_tagsData.at(i).id);
-            }
+        const int tagId = tag.id;
+        connect(editBtn, &QPushButton::clicked, this, [this, tagId]() {
+            emit editTagRequested(tagId);
         });
 
         auto *delBtn = new QPushButton(QStringLiteral("🗑"), actionsWidget);
@@ -425,10 +526,8 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         delBtn->setCursor(Qt::PointingHandCursor);
         delBtn->setStyleSheet(iconBtnStyle);
         delBtn->setToolTip(QStringLiteral("Supprimer l'étiquette"));
-        connect(delBtn, &QPushButton::clicked, this, [this, i]() {
-            if (i >= 0 && i < m_tagsData.size()) {
-                emit deleteTagRequested(m_tagsData.at(i).id);
-            }
+        connect(delBtn, &QPushButton::clicked, this, [this, tagId]() {
+            emit deleteTagRequested(tagId);
         });
 
         actionsLayout->addWidget(editBtn);
@@ -439,24 +538,10 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
     }
 }
 
-void CategoriesPage::loadSampleTags() {
-    QVector<TagRow> tags;
-    tags.reserve(6);
-    tags.append(TagRow(1, QStringLiteral("courses"),   14));
-    tags.append(TagRow(2, QStringLiteral("pro"),        6));
-    tags.append(TagRow(3, QStringLiteral("maison"),     5));
-    tags.append(TagRow(4, QStringLiteral("récurrent"),  8));
-    tags.append(TagRow(5, QStringLiteral("sorties"),    4));
-    tags.append(TagRow(6, QStringLiteral("urgent"),     1));
-    setTags(tags);
-}
-
 void CategoriesPage::onNewCategoryClicked() {
     CategoryTagDialog dlg(CategoryTagDialog::Mode::Category, this);
     if (dlg.exec() == QDialog::Accepted) {
-        const CategoryTagDialog::Result res = dlg.resultData();
-        Q_UNUSED(res);
-        // Persister via ICategoryRepository puis appeler setCategories(...)
+        enregistrerCreation(dlg.resultData());
     }
 }
 
@@ -466,67 +551,216 @@ void CategoriesPage::onNewTagClicked() {
         return;
     }
 
-    const CategoryTagDialog::Result res = dlg.resultData();
-    if (res.name.isEmpty()) {
+    enregistrerCreation(dlg.resultData());
+}
+
+void CategoriesPage::onFilterExpensesClicked() {
+    if (m_expensesTabBtn->isChecked()) {
+        m_incomeTabBtn->setChecked(false);
+        m_typeFiltre = QStringLiteral("depense");
+    } else {
+        m_typeFiltre.clear();
+    }
+    rafraichir();
+}
+
+void CategoriesPage::onFilterIncomeClicked() {
+    if (m_incomeTabBtn->isChecked()) {
+        m_expensesTabBtn->setChecked(false);
+        m_typeFiltre = QStringLiteral("approvisionnement");
+    } else {
+        m_typeFiltre.clear();
+    }
+    rafraichir();
+}
+
+void CategoriesPage::enregistrerCreation(const CategoryTagDialog::Result &result)
+{
+    if (result.name.isEmpty()) {
         return;
     }
 
-    // Si l'utilisateur a basculé sur "Catégorie" dans la modale
-    if (res.mode == CategoryTagDialog::Mode::Category) {
-        int nextId = 1;
-        for (const CategoryRow &row : m_categoriesData) {
-            if (row.id >= nextId) {
-                nextId = row.id + 1;
-            }
+    QString erreur;
+    if (result.mode == CategoryTagDialog::Mode::Category) {
+        const bool exists = m_categories.existsByName(result.name, &erreur);
+        if (!erreur.isEmpty()) {
+            QMessageBox::warning(this, tr("Erreur"),
+                                 tr("Impossible de vérifier la catégorie :\n%1").arg(erreur));
+            return;
+        }
+        if (exists) {
+            QMessageBox::warning(this, tr("Doublon"),
+                                 tr("Une catégorie portant le nom « %1 » existe déjà.").arg(result.name));
+            return;
         }
 
-        CategoryRow newCat;
-        newCat.id = nextId;
-        newCat.name = res.name;
-        newCat.colorHex = res.colorHex;
-        newCat.transactionsCount = 0;
-        newCat.monthTotal = QStringLiteral("—");
-
-        QVector<CategoryRow> updated = m_categoriesData;
-        updated.append(newCat);
-        setCategories(updated);
-        return;
-    }
-
-    // Cas "Étiquette" : vérifier si elle existe déjà (insensible à la casse)
-    for (const TagRow &existing : qAsConst(m_tagsData)) {
-        if (existing.name.compare(res.name, Qt::CaseInsensitive) == 0) {
+        const QString type = result.kind == CategoryTagDialog::TransactionKind::Income
+            ? QStringLiteral("approvisionnement") : QStringLiteral("depense");
+        Category category(-1, result.name, result.colorHex, type);
+        if (!m_categories.create(category, &erreur)) {
+            QMessageBox::warning(this, tr("Erreur"), tr("Impossible de créer la catégorie :\n%1").arg(erreur));
+            return;
+        }
+    } else {
+        Etiquette etiquette(-1, result.name);
+        if (!m_etiquettes.create(etiquette, &erreur)) {
+            QMessageBox::warning(this, tr("Erreur"), tr("Impossible de créer l'étiquette :\n%1").arg(erreur));
             return;
         }
     }
 
-    int nextTagId = 1;
-    for (const TagRow &tag : qAsConst(m_tagsData)) {
-        if (tag.id >= nextTagId) {
-            nextTagId = tag.id + 1;
+    DataNotifier::instance().notifier();
+}
+
+void CategoriesPage::modifierCategorie(int categoryId)
+{
+    QString erreur;
+    const Category category = m_categories.findById(categoryId, &erreur);
+    if (!erreur.isEmpty() || category.isNull()) {
+        const QString detail = erreur.isEmpty() ? tr("La catégorie n'existe plus.") : erreur;
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de charger la catégorie :\n%1").arg(detail));
+        return;
+    }
+
+    CategoryTagDialog dialogue(category, this);
+    if (dialogue.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const CategoryTagDialog::Result result = dialogue.resultData();
+    if (result.name.isEmpty()) {
+        return;
+    }
+
+    const bool nameChanged =
+        result.name.trimmed().compare(category.nom().trimmed(), Qt::CaseInsensitive) != 0;
+
+    if (nameChanged) {
+        const bool exists = m_categories.existsByName(result.name, &erreur);
+        if (!erreur.isEmpty()) {
+            QMessageBox::warning(this, tr("Erreur"),
+                                 tr("Impossible de vérifier la catégorie :\n%1").arg(erreur));
+            return;
+        }
+        if (exists) {
+            QMessageBox::warning(this, tr("Doublon"),
+                                 tr("Une catégorie portant le nom « %1 » existe déjà.").arg(result.name));
+            return;
         }
     }
 
-    TagRow newTag;
-    newTag.id = nextTagId;
-    newTag.name = res.name;
-    newTag.transactionsCount = 0;
+    Category modifiee = category;
+    modifiee.setNom(result.name);
+    modifiee.setCouleur(result.colorHex);
+    modifiee.setType(result.kind == CategoryTagDialog::TransactionKind::Income
+                         ? QStringLiteral("approvisionnement") : QStringLiteral("depense"));
+    if (!m_categories.update(modifiee, &erreur)) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de modifier la catégorie :\n%1").arg(erreur));
+        return;
+    }
 
-    QVector<TagRow> updatedTags = m_tagsData;
-    updatedTags.append(newTag);
-    setTags(updatedTags);
+    DataNotifier::instance().notifier();
 }
 
-void CategoriesPage::onFilterExpensesClicked() {
-    m_expensesTabBtn->setChecked(true);
-    m_incomeTabBtn->setChecked(false);
-    // Recharger les catégories de type Dépense puis appeler setCategories(...)
+void CategoriesPage::supprimerCategorie(int categoryId)
+{
+    QString erreur;
+    const Category category = m_categories.findById(categoryId, &erreur);
+    if (!erreur.isEmpty() || category.isNull()) {
+        const QString detail = erreur.isEmpty() ? tr("La catégorie n'existe plus.") : erreur;
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de charger la catégorie :\n%1").arg(detail));
+        return;
+    }
+
+    const QList<Transaction> transactions = m_transactions.findByCategoryId(categoryId, &erreur);
+    if (!erreur.isEmpty()) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de vérifier la catégorie :\n%1").arg(erreur));
+        return;
+    }
+    if (!transactions.isEmpty()) {
+        QMessageBox::information(this, tr("Catégorie utilisée"),
+                                 tr("Cette catégorie est utilisée par %n transaction(s) et ne peut pas être supprimée.",
+                                    nullptr, transactions.size()));
+        return;
+    }
+
+    const QString message = tr("Supprimer la catégorie « %1 » ?").arg(category.nom())
+        + QStringLiteral("\n\n")
+        + tr("Les récurrences qui l'utilisent peuvent empêcher sa suppression.")
+        + QStringLiteral("\n")
+        + tr("Cette action est irréversible.");
+    if (QMessageBox::question(this, tr("Supprimer la catégorie"), message,
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
+
+    if (!m_categories.remove(categoryId, &erreur)) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de supprimer la catégorie :\n%1").arg(erreur));
+        return;
+    }
+
+    DataNotifier::instance().notifier();
 }
 
-void CategoriesPage::onFilterIncomeClicked() {
-    m_expensesTabBtn->setChecked(false);
-    m_incomeTabBtn->setChecked(true);
-    // Recharger les catégories de type Revenu puis appeler setCategories(...)
+void CategoriesPage::modifierEtiquette(int tagId)
+{
+    QString erreur;
+    const Etiquette etiquette = m_etiquettes.findById(tagId, &erreur);
+    if (!erreur.isEmpty() || etiquette.isNull()) {
+        const QString detail = erreur.isEmpty() ? tr("L'étiquette n'existe plus.") : erreur;
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de charger l'étiquette :\n%1").arg(detail));
+        return;
+    }
+
+    CategoryTagDialog dialogue(etiquette, this);
+    if (dialogue.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    Etiquette modifiee = etiquette;
+    modifiee.setNom(dialogue.resultData().name);
+    if (!m_etiquettes.update(modifiee, &erreur)) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de modifier l'étiquette :\n%1").arg(erreur));
+        return;
+    }
+
+    DataNotifier::instance().notifier();
+}
+
+void CategoriesPage::supprimerEtiquette(int tagId)
+{
+    QString erreur;
+    const Etiquette etiquette = m_etiquettes.findById(tagId, &erreur);
+    if (!erreur.isEmpty() || etiquette.isNull()) {
+        const QString detail = erreur.isEmpty() ? tr("L'étiquette n'existe plus.") : erreur;
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de charger l'étiquette :\n%1").arg(detail));
+        return;
+    }
+
+    const int nombreTransactions = m_etiquettes.transactionCount(tagId, &erreur);
+    if (!erreur.isEmpty() || nombreTransactions < 0) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de vérifier l'étiquette :\n%1").arg(erreur));
+        return;
+    }
+
+    QString message = tr("Supprimer l'étiquette « %1 » ?").arg(etiquette.nom());
+    if (nombreTransactions > 0) {
+        message += QStringLiteral("\n\n")
+            + tr("Elle sera retirée de ses %n transaction(s), sans supprimer ces transactions.",
+                 nullptr, nombreTransactions);
+    }
+    message += QStringLiteral("\n") + tr("Cette action est irréversible.");
+    if (QMessageBox::question(this, tr("Supprimer l'étiquette"), message,
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
+
+    if (!m_etiquettes.remove(tagId, &erreur)) {
+        QMessageBox::warning(this, tr("Erreur"), tr("Impossible de supprimer l'étiquette :\n%1").arg(erreur));
+        return;
+    }
+
+    DataNotifier::instance().notifier();
 }
 
 QWidget *CategoriesPage::buildColorPaletteCard() {

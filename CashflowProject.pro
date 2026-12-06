@@ -12,6 +12,7 @@ SOURCES += \
     src/core/models/Budget.cpp \
     src/core/models/Category.cpp \
     src/core/models/Compte.cpp \
+    src/core/models/Etiquette.cpp \
     src/core/models/Transaction.cpp \
     src/core/router/AppRouter.cpp \
     src/core/router/Route.cpp \
@@ -19,6 +20,7 @@ SOURCES += \
     src/database/repositories/AccountRepository.cpp \
     src/database/repositories/BudgetRepository.cpp \
     src/database/repositories/CategoryRepository.cpp \
+    src/database/repositories/EtiquetteRepository.cpp \
     src/database/repositories/TransactionRepository.cpp \
     src/main.cpp \
     src/resources/routes/routes.cpp \
@@ -41,11 +43,13 @@ HEADERS += \
     src/core/interfaces/IAccountRepository.h \
     src/core/interfaces/IBudgetRepository.h \
     src/core/interfaces/ICategoryRepository.h \
+    src/core/interfaces/IEtiquetteRepository.h \
     src/core/interfaces/ITransactionRepository.h \
     src/core/models/BaseModel.h \
     src/core/models/Budget.h \
     src/core/models/Category.h \
     src/core/models/Compte.h \
+    src/core/models/Etiquette.h \
     src/core/models/Transaction.h \
     src/core/router/AppRouter.h \
     src/core/router/Route.h \
@@ -53,6 +57,7 @@ HEADERS += \
     src/database/repositories/AccountRepository.h \
     src/database/repositories/BudgetRepository.h \
     src/database/repositories/CategoryRepository.h \
+    src/database/repositories/EtiquetteRepository.h \
     src/database/repositories/TransactionRepository.h \
     src/resources/routes/routes.h \
     src/ui/components/table.h \
