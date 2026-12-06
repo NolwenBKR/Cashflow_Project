@@ -5,7 +5,7 @@
 #include "../Comptes/ComptesPage.h"
 #include "../../dialogs/ResetDialog.h"
 #include "../ImportExport/ImportExportPage.h"
-
+#include "../Transactions/TransactionsPage.h"
 #include <QLabel>
 #include <QPushButton>
 #include <QTabWidget>
@@ -25,6 +25,7 @@ MainWindow::MainWindow(QWidget *parent)
     // ---------------------------------------------------------------
     auto *onglets = new QTabWidget(this);
     onglets->addTab(new ComptesPage(onglets), tr("Comptes"));
+    onglets->addTab(new TransactionsPage(onglets), tr("Transactions"));
     onglets->addTab(new ImportExportPage(onglets), tr("Import / Export"));
 
     auto *parametres = new QWidget(onglets);

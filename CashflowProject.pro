@@ -27,7 +27,8 @@ SOURCES += \
     src/ui/utils/Formatage.cpp \
     src/ui/views/Comptes/ComptesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
-    src/ui/views/MainWindow/mainwindow.cpp
+    src/ui/views/MainWindow/mainwindow.cpp \
+    src/ui/views/Transactions/TransactionsPage.cpp
 
 HEADERS += \
     src/core/services/DataNotifier.h \
@@ -52,7 +53,8 @@ HEADERS += \
     src/ui/utils/Formatage.h \
     src/ui/views/Comptes/ComptesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
-    src/ui/views/MainWindow/mainwindow.h
+    src/ui/views/MainWindow/mainwindow.h \
+    src/ui/views/Transactions/TransactionsPage.h
 
 FORMS += \
     src/ui/views/MainWindow/mainwindow.ui
