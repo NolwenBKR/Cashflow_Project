@@ -23,6 +23,7 @@ SOURCES += \
     src/main.cpp \
     src/ui/dialogs/CompteDialog.cpp \
     src/ui/dialogs/ResetDialog.cpp \
+    src/ui/dialogs/TransactionDialog.cpp \
     src/ui/utils/Formatage.cpp \
     src/ui/views/Comptes/ComptesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
@@ -47,6 +48,7 @@ HEADERS += \
     src/database/repositories/TransactionRepository.h \
     src/ui/dialogs/CompteDialog.h \
     src/ui/dialogs/ResetDialog.h \
+    src/ui/dialogs/TransactionDialog.h \
     src/ui/utils/Formatage.h \
     src/ui/views/Comptes/ComptesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
