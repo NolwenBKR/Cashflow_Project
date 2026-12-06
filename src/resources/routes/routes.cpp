@@ -13,6 +13,7 @@
 #include "../../ui/views/Comptes/ComptesPage.h"
 #include "../../ui/views/Budgets/BudgetsPage.h"
 #include "../../ui/views/Recurrences/RecurrencesPage.h"
+#include "../../ui/views/Bourse/BoursePage.h"
 #include "../../ui/views/Categories/CategoriesPage.h"
 #include "../../ui/views/ImportExport/ImportExportPage.h"
 #include "../../ui/views/TableauDeBord/TableauDeBordPage.h"
@@ -124,7 +125,15 @@ QList<Route> buildAppRoutes() {
                 return new RapportsPage();
             }
         ),
-        makeRoute(QStringLiteral("stock_market"),  QObject::tr("Bourse"),                  QStringLiteral("office-chart-line")),
+        // Bourse
+        Route(
+            QStringLiteral("stock_market"),
+            QObject::tr("Bourse"),
+            QIcon::fromTheme(QStringLiteral("office-chart-line")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new BoursePage();
+            }
+        ),
         // Import / Export
         Route(
             QStringLiteral("import_export"),
