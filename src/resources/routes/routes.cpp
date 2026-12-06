@@ -12,6 +12,7 @@
 #include "../../ui/views/Rapports/rapportspage.h"
 #include "../../ui/views/Comptes/ComptesPage.h"
 #include "../../ui/views/Budgets/BudgetsPage.h"
+#include "../../ui/views/Recurrences/RecurrencesPage.h"
 #include "../../ui/views/Categories/CategoriesPage.h"
 #include "../../ui/views/ImportExport/ImportExportPage.h"
 #include "../../ui/views/TableauDeBord/TableauDeBordPage.h"
@@ -105,7 +106,15 @@ QList<Route> buildAppRoutes() {
                 return new BudgetsPage();
             }
         ),
-        makeRoute(QStringLiteral("recurrences"),   QObject::tr("Récurrences"),             QStringLiteral("view-refresh")),
+        // Recurrences
+        Route(
+            QStringLiteral("recurrences"),
+            QObject::tr("Récurrences"),
+            QIcon::fromTheme(QStringLiteral("view-refresh")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new RecurrencesPage();
+            }
+        ),
         // Rapports
         Route(
             QStringLiteral("reports"),

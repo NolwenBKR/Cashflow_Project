@@ -37,7 +37,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
 
     // 1. Nom du budget
     auto *nomLabel = new QLabel(tr("Nom du budget"), this);
-    nomLabel->setStyleSheet(QStringLiteral("font-weight: 600;"));
+    nomLabel->setProperty("role", QStringLiteral("field-label"));
     rootLayout->addWidget(nomLabel);
 
     m_nomEdit = new QLineEdit(this);
@@ -46,15 +46,11 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
 
     // 2. Catégories concernées (grille 2 colonnes)
     auto *catsLabel = new QLabel(tr("Catégories concernées"), this);
-    catsLabel->setStyleSheet(QStringLiteral("font-weight: 600;"));
+    catsLabel->setProperty("role", QStringLiteral("field-label"));
     rootLayout->addWidget(catsLabel);
 
     auto *catsFrame = new QFrame(this);
     catsFrame->setObjectName(QStringLiteral("categoriesBox"));
-    catsFrame->setStyleSheet(QStringLiteral(
-        "QFrame#categoriesBox { border: 1px solid #D1D5DB; border-radius: 10px; background: #FFFFFF; }"
-        "QFrame#categoriesBox QLabel { border: none; background: transparent; }"
-    ));
     auto *catsOuterLayout = new QVBoxLayout(catsFrame);
     catsOuterLayout->setContentsMargins(12, 10, 12, 10);
 
@@ -100,7 +96,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
 
     if (m_casesCategories.isEmpty()) {
         auto *emptyLbl = new QLabel(tr("Aucune catégorie de dépense disponible."), gridWidget);
-        emptyLbl->setStyleSheet(QStringLiteral("color: #6B7280;"));
+        emptyLbl->setProperty("role", QStringLiteral("muted"));
         gridLayout->addWidget(emptyLbl, 0, 0);
     }
 
@@ -119,7 +115,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     auto *plafondCol = new QVBoxLayout();
     plafondCol->setSpacing(6);
     auto *plafondLabel = new QLabel(tr("Plafond"), this);
-    plafondLabel->setStyleSheet(QStringLiteral("font-weight: 600;"));
+    plafondLabel->setProperty("role", QStringLiteral("field-label"));
     m_plafondSpin = new QSpinBox(this);
     m_plafondSpin->setRange(100, 1999999999);
     m_plafondSpin->setSingleStep(5000);
@@ -131,7 +127,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     auto *debutCol = new QVBoxLayout();
     debutCol->setSpacing(6);
     auto *debutLabel = new QLabel(tr("Date de début"), this);
-    debutLabel->setStyleSheet(QStringLiteral("font-weight: 600;"));
+    debutLabel->setProperty("role", QStringLiteral("field-label"));
     m_dateDebutEdit = new QDateEdit(this);
     m_dateDebutEdit->setCalendarPopup(true);
     m_dateDebutEdit->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
@@ -141,7 +137,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     auto *finCol = new QVBoxLayout();
     finCol->setSpacing(6);
     auto *finLabel = new QLabel(tr("Date de fin"), this);
-    finLabel->setStyleSheet(QStringLiteral("font-weight: 600;"));
+    finLabel->setProperty("role", QStringLiteral("field-label"));
     m_dateFinEdit = new QDateEdit(this);
     m_dateFinEdit->setCalendarPopup(true);
     m_dateFinEdit->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
@@ -158,19 +154,13 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
 
     // 4. Seuil d'alerte
     m_seuilLabel = new QLabel(this);
-    m_seuilLabel->setStyleSheet(QStringLiteral("font-weight: 600;"));
+    m_seuilLabel->setProperty("role", QStringLiteral("field-label"));
     rootLayout->addWidget(m_seuilLabel);
 
     m_seuilSlider = new QSlider(Qt::Horizontal, this);
     m_seuilSlider->setRange(10, 100);
     m_seuilSlider->setSingleStep(5);
     m_seuilSlider->setPageStep(10);
-    m_seuilSlider->setStyleSheet(QStringLiteral(
-        "QSlider::groove:horizontal { height: 6px; background: #E5E7EB; border-radius: 3px; }"
-        "QSlider::sub-page:horizontal { background: #0F766E; border-radius: 3px; }"
-        "QSlider::handle:horizontal { background: #0F766E; width: 16px; height: 16px;"
-        "  margin: -5px 0; border-radius: 8px; }"
-    ));
     connect(m_seuilSlider, &QSlider::valueChanged, this, &BudgetDialog::onSeuilChanged);
     rootLayout->addWidget(m_seuilSlider);
 
@@ -188,12 +178,6 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
         m_budgetInitial.isNull() ? tr("Créer le budget") : tr("Enregistrer"), this);
     m_boutonEnregistrer->setProperty("variant", QStringLiteral("primary"));
     m_boutonEnregistrer->setDefault(true);
-    m_boutonEnregistrer->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #0F766E; color: #FFFFFF; border: none;"
-        "  border-radius: 8px; padding: 8px 16px; font-weight: 600; }"
-        "QPushButton:hover { background-color: #115E59; }"
-        "QPushButton:disabled { background-color: #9CA3AF; }"
-    ));
     connect(m_boutonEnregistrer, &QPushButton::clicked, this, &QDialog::accept);
 
     footerLayout->addWidget(annulerBtn);

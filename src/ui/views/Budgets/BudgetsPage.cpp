@@ -39,8 +39,9 @@ void BudgetsPage::buildUi()
     // 1. En-tête : titre/sous-titre à gauche + sélecteur de mois + bouton Nouveau budget à droite
     auto *titre = new QLabel(tr("Budgets"), this);
     titre->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+
     auto *sousTitre = new QLabel(tr("Vos plafonds de dépenses et où vous en êtes."), this);
-    sousTitre->setStyleSheet(QStringLiteral("color: #6B7280;"));
+    sousTitre->setProperty("role", QStringLiteral("muted"));
 
     auto *titreBox = new QVBoxLayout();
     titreBox->setSpacing(4);
@@ -68,11 +69,7 @@ void BudgetsPage::buildUi()
 
     auto *btnNouveau = new QPushButton(tr("+ Nouveau budget"), this);
     btnNouveau->setCursor(Qt::PointingHandCursor);
-    btnNouveau->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #0F766E; color: #FFFFFF; border: none;"
-        "  border-radius: 8px; padding: 8px 16px; font-weight: 600; }"
-        "QPushButton:hover { background-color: #115E59; }"
-    ));
+    btnNouveau->setProperty("variant", QStringLiteral("primary"));
     connect(btnNouveau, &QPushButton::clicked, this, &BudgetsPage::onNouveauBudget);
 
     auto *topBar = new QHBoxLayout();
@@ -85,24 +82,19 @@ void BudgetsPage::buildUi()
 
     // 2. Bannière d'alerte de dépassement
     m_alerteBanner = new QFrame(this);
-    m_alerteBanner->setStyleSheet(QStringLiteral(
-        "QFrame { background-color: #FEF2F2; border: 1px solid #FECACA; border-radius: 10px; }"
-    ));
+    m_alerteBanner->setObjectName(QStringLiteral("budgetAlertBanner"));
+
     auto *alerteLayout = new QHBoxLayout(m_alerteBanner);
     alerteLayout->setContentsMargins(16, 10, 16, 10);
     alerteLayout->setSpacing(12);
 
     m_alerteTexte = new QLabel(m_alerteBanner);
+    m_alerteTexte->setObjectName(QStringLiteral("budgetAlertText"));
     m_alerteTexte->setWordWrap(true);
-    m_alerteTexte->setStyleSheet(QStringLiteral("color: #991B1B; font-size: 13px; font-weight: 500;"));
 
     m_btnVoirDepenses = new QPushButton(tr("Voir les dépenses"), m_alerteBanner);
     m_btnVoirDepenses->setCursor(Qt::PointingHandCursor);
-    m_btnVoirDepenses->setStyleSheet(QStringLiteral(
-        "QPushButton { background-color: #FFFFFF; color: #111827; border: 1px solid #E5E7EB;"
-        "  border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { background-color: #F9FAFB; }"
-    ));
+    m_btnVoirDepenses->setProperty("variant", QStringLiteral("secondary"));
     connect(m_btnVoirDepenses, &QPushButton::clicked, this, [this]() {
         emit voirDepensesRequested(m_alerteCategoryIds, m_moisCourant);
     });
@@ -124,23 +116,21 @@ void BudgetsPage::buildUi()
     // 4. Carte principale "Suivi des budgets"
     auto *suiviCard = new QFrame(this);
     suiviCard->setProperty("role", QStringLiteral("card"));
-    suiviCard->setStyleSheet(QStringLiteral(
-        "QFrame[role=\"card\"] { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; }"
-    ));
+
     auto *suiviLayout = new QVBoxLayout(suiviCard);
     suiviLayout->setContentsMargins(20, 18, 20, 18);
     suiviLayout->setSpacing(14);
 
     auto *headerSuivi = new QHBoxLayout();
     auto *suiviTitre = new QLabel(tr("Suivi des budgets"), suiviCard);
-    suiviTitre->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 700;"));
+    suiviTitre->setProperty("role", QStringLiteral("card-title"));
 
     auto *legende = new QLabel(
-        tr("<span style='color:#059669;'>●</span> Moins de 80 % : sous contrôle &nbsp;&nbsp;"
-           "<span style='color:#D97706;'>●</span> 80 à 100 % : attention &nbsp;&nbsp;"
-           "<span style='color:#DC2626;'>●</span> Plus de 100 % : dépassé"),
+        tr("<span style='color:#10B981;'>●</span> Moins de 80 % : sous contrôle &nbsp;&nbsp;"
+           "<span style='color:#F59E0B;'>●</span> 80 à 100 % : attention &nbsp;&nbsp;"
+           "<span style='color:#EF4444;'>●</span> Plus de 100 % : dépassé"),
         suiviCard);
-    legende->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 12px;"));
+    legende->setProperty("role", QStringLiteral("muted"));
 
     headerSuivi->addWidget(suiviTitre);
     headerSuivi->addStretch();
@@ -169,22 +159,18 @@ QFrame *BudgetsPage::buildKpiCard(const QString &titre, QLabel *&valeurLabel, QL
 {
     auto *card = new QFrame(this);
     card->setObjectName(QStringLiteral("kpiCard"));
-    card->setStyleSheet(QStringLiteral(
-        "QFrame#kpiCard { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; }"
-        "QFrame#kpiCard QLabel { border: none; border-radius: 0px; background: transparent; }"
-    ));
     auto *layout = new QVBoxLayout(card);
     layout->setContentsMargins(16, 14, 16, 14);
     layout->setSpacing(6);
 
     auto *lblTitre = new QLabel(titre, card);
-    lblTitre->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 13px; font-weight: 500;"));
+    lblTitre->setProperty("role", QStringLiteral("kpi-title"));
 
     valeurLabel = new QLabel(QStringLiteral("0 FCFA"), card);
-    valeurLabel->setStyleSheet(QStringLiteral("font-size: 20px; font-weight: 700; color: #111827;"));
+    valeurLabel->setProperty("role", QStringLiteral("kpi-value"));
 
     sousTitreLabel = new QLabel(QString(), card);
-    sousTitreLabel->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 12px;"));
+    sousTitreLabel->setProperty("role", QStringLiteral("kpi-subtitle"));
 
     layout->addWidget(lblTitre);
     layout->addWidget(valeurLabel);
@@ -207,10 +193,6 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
 {
     auto *card = new QFrame(m_listeContainer);
     card->setObjectName(QStringLiteral("budgetRowCard"));
-    card->setStyleSheet(QStringLiteral(
-        "QFrame#budgetRowCard { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; }"
-        "QFrame#budgetRowCard QLabel { border: none; border-radius: 0px; background: transparent; }"
-    ));
     auto *layout = new QVBoxLayout(card);
     layout->setContentsMargins(16, 14, 16, 14);
     layout->setSpacing(10);
@@ -220,7 +202,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     topRow->setSpacing(8);
 
     auto *nomLbl = new QLabel(item.nom, card);
-    nomLbl->setStyleSheet(QStringLiteral("font-size: 15px; font-weight: 700; color: #111827;"));
+    nomLbl->setProperty("role", QStringLiteral("card-title"));
     topRow->addWidget(nomLbl);
 
     // Zone défilable horizontalement pour les catégories concernées
@@ -235,15 +217,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
         badge->setObjectName(QStringLiteral("budgetCategoryBadge"));
         const QString couleur = cat.couleur().isEmpty() ? QStringLiteral("#0F766E") : cat.couleur();
         badge->setStyleSheet(QStringLiteral(
-            "QLabel#budgetCategoryBadge {"
-            "  background-color: #F3F4F6;"
-            "  color: %1;"
-            "  border: 1px solid #E5E7EB;"
-            "  border-radius: 10px;"
-            "  padding: 2px 10px;"
-            "  font-size: 12px;"
-            "  font-weight: 600;"
-            "}"
+            "QLabel#budgetCategoryBadge { color: %1; }"
         ).arg(couleur));
         badgesLayout->addWidget(badge);
     }
@@ -261,7 +235,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
         "QScrollArea { background: transparent; border: none; }"
         "QScrollArea > QWidget > QWidget { background: transparent; }"
         "QScrollBar:horizontal { height: 4px; background: transparent; }"
-        "QScrollBar::handle:horizontal { background: #CBD5E1; border-radius: 2px; }"
+        "QScrollBar::handle:horizontal { background: #64748B; border-radius: 2px; }"
         "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; }"
     ));
     topRow->addWidget(badgesScroll, 1);
@@ -276,13 +250,14 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     const QString datesTexte = tr("%1 → %2").arg(debutStr, finStr);
 
     auto *datesLbl = new QLabel(datesTexte, card);
-    datesLbl->setStyleSheet(QStringLiteral("color: #6B7280; font-size: 12px; font-weight: 500;"));
+    datesLbl->setProperty("role", QStringLiteral("muted"));
     topRow->addWidget(datesLbl);
 
     const int budgetId = item.id;
     auto *btnEdit = new QPushButton(QStringLiteral("✎"), card);
     btnEdit->setFixedSize(30, 28);
     btnEdit->setCursor(Qt::PointingHandCursor);
+    btnEdit->setProperty("role", QStringLiteral("icon-btn"));
     btnEdit->setToolTip(tr("Modifier le budget"));
     connect(btnEdit, &QPushButton::clicked, this, [this, budgetId]() {
         onModifierBudget(budgetId);
@@ -291,6 +266,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     auto *btnDelete = new QPushButton(QStringLiteral("🗑"), card);
     btnDelete->setFixedSize(30, 28);
     btnDelete->setCursor(Qt::PointingHandCursor);
+    btnDelete->setProperty("role", QStringLiteral("icon-btn"));
     btnDelete->setToolTip(tr("Supprimer le budget"));
     connect(btnDelete, &QPushButton::clicked, this, [this, budgetId]() {
         onSupprimerBudget(budgetId);
@@ -307,14 +283,14 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     const int pctAffiche = qRound(ratio);
     const int pctBarre = qBound(0, pctAffiche, 100);
 
-    QString barreCouleur = QStringLiteral("#059669"); // Vert : sous contrôle
-    QString statutCouleur = QStringLiteral("#059669");
+    QString statutKey = QStringLiteral("ok");
+    QString statutCouleur = QStringLiteral("#10B981");
     if (item.depense > item.plafond) {
-        barreCouleur = QStringLiteral("#DC2626"); // Rouge : dépassé
-        statutCouleur = QStringLiteral("#DC2626");
+        statutKey = QStringLiteral("danger");
+        statutCouleur = QStringLiteral("#EF4444");
     } else if (pctAffiche >= item.seuilAlerte) {
-        barreCouleur = QStringLiteral("#D97706"); // Ambre : attention
-        statutCouleur = QStringLiteral("#D97706");
+        statutKey = QStringLiteral("warn");
+        statutCouleur = QStringLiteral("#F59E0B");
     }
 
     auto *bar = new QProgressBar(card);
@@ -322,10 +298,8 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     bar->setValue(pctBarre);
     bar->setTextVisible(false);
     bar->setFixedHeight(8);
-    bar->setStyleSheet(QStringLiteral(
-        "QProgressBar { background-color: #E5E7EB; border: none; border-radius: 4px; }"
-        "QProgressBar::chunk { background-color: %1; border-radius: 4px; }"
-    ).arg(barreCouleur));
+    bar->setProperty("role", QStringLiteral("budget-bar"));
+    bar->setProperty("status", statutKey);
     layout->addWidget(bar);
 
     // Ligne basse : Montant dépensé sur plafond + % à gauche ; état restant / dépassé à droite
@@ -336,7 +310,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
                  Formatage::montant(item.plafond))
             .arg(pctAffiche),
         card);
-    montantLbl->setStyleSheet(QStringLiteral("color: #4B5563; font-size: 13px;"));
+    montantLbl->setProperty("role", QStringLiteral("budget-amount"));
 
     QString statutTexte;
     if (item.depense > item.plafond) {
