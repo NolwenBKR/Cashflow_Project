@@ -2,6 +2,7 @@
 #include "core/router/AppRouter.h"
 #include "resources/routes/routes.h"
 #include "database/DatabaseManager.h"
+#include "database/repositories/RecurrenceRepository.h"
 #include "ui/utils/theme.h"
 
 #include <QApplication>
@@ -135,6 +136,13 @@ int main(int argc, char *argv[])
                               "Impossible d'ouvrir la base de données :\n"
                               + DatabaseManager::instance().lastError());
         return 1;
+    }
+
+    RecurrenceRepository recurrences;
+    QString erreurRecurrences;
+    int generees=0;
+    if (!recurrences.genererEcheances(QDate::currentDate(), &generees, &erreurRecurrences)) {
+        QMessageBox::warning(nullptr, QObject::tr("Récurrences"), QObject::tr("Impossible de générer les échéances :\n%1").arg(erreurRecurrences));
     }
 
     Theme::appliquer(Theme::courant());

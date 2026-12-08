@@ -1,5 +1,7 @@
 #include "RecurrenceRepository.h"
 #include "../DatabaseManager.h"
+#include "TransactionRepository.h"
+#include <QTime>
 
 #include <QSqlError>
 #include <QSqlQuery>
@@ -30,9 +32,9 @@ Recurrence RecurrenceRepository::fromQuery(const QSqlQuery &q)
     const QDate dateFin = finStr.isEmpty() ? QDate() : QDate::fromString(finStr, Qt::ISODate);
     const bool active = q.value(QStringLiteral("active")).toInt() != 0;
 
-    const int jourSemaine = prochaineDate.isValid() ? prochaineDate.dayOfWeek() : 1;
-    const int jourMois = prochaineDate.isValid() ? prochaineDate.day() : 1;
-    const int moisAnnee = prochaineDate.isValid() ? prochaineDate.month() : 1;
+    const int jourSemaine = qBound(1, q.value(QStringLiteral("jour_semaine")).toInt(), 7);
+    const int jourMois = qBound(1, q.value(QStringLiteral("jour_mois")).toInt(), 31);
+    const int moisAnnee = qBound(1, q.value(QStringLiteral("mois_annee")).toInt(), 12);
 
     return Recurrence(id, nom, montant, type, accountId, categoryId,
                       frequence, intervalle, jourSemaine, jourMois, moisAnnee,
@@ -44,8 +46,8 @@ bool RecurrenceRepository::create(Recurrence &recurrence, QString *errorMessage)
     QSqlQuery q(DatabaseManager::instance().database());
     q.prepare(QStringLiteral(
         "INSERT INTO recurrences "
-        "(nom, montant, type, account_id, category_id, frequence, intervalle, prochaine_date, date_fin, active) "
-        "VALUES (:nom, :montant, :type, :account_id, :category_id, :frequence, :intervalle, :prochaine_date, :date_fin, :active);"
+        "(nom, montant, type, account_id, category_id, frequence, intervalle, prochaine_date, date_fin, active, jour_semaine, jour_mois, mois_annee) "
+        "VALUES (:nom, :montant, :type, :account_id, :category_id, :frequence, :intervalle, :prochaine_date, :date_fin, :active, :jour_semaine, :jour_mois, :mois_annee);"
     ));
     q.bindValue(QStringLiteral(":nom"), recurrence.nom());
     q.bindValue(QStringLiteral(":montant"), recurrence.montant());
@@ -59,6 +61,9 @@ bool RecurrenceRepository::create(Recurrence &recurrence, QString *errorMessage)
                 recurrence.dateFin().isValid() ? QVariant(recurrence.dateFin().toString(Qt::ISODate))
                                                : QVariant(QVariant::String));
     q.bindValue(QStringLiteral(":active"), recurrence.isActive() ? 1 : 0);
+    q.bindValue(QStringLiteral(":jour_semaine"), recurrence.jourSemaine());
+    q.bindValue(QStringLiteral(":jour_mois"), recurrence.jourMois());
+    q.bindValue(QStringLiteral(":mois_annee"), recurrence.moisAnnee());
 
     if (!q.exec()) {
         setErr(errorMessage, q);
@@ -76,7 +81,7 @@ bool RecurrenceRepository::update(const Recurrence &recurrence, QString *errorMe
         "UPDATE recurrences SET "
         "nom = :nom, montant = :montant, type = :type, account_id = :account_id, "
         "category_id = :category_id, frequence = :frequence, intervalle = :intervalle, "
-        "prochaine_date = :prochaine_date, date_fin = :date_fin, active = :active "
+        "prochaine_date = :prochaine_date, date_fin = :date_fin, active = :active, jour_semaine = :jour_semaine, jour_mois = :jour_mois, mois_annee = :mois_annee "
         "WHERE id = :id;"
     ));
     q.bindValue(QStringLiteral(":id"), recurrence.id());
@@ -92,6 +97,9 @@ bool RecurrenceRepository::update(const Recurrence &recurrence, QString *errorMe
                 recurrence.dateFin().isValid() ? QVariant(recurrence.dateFin().toString(Qt::ISODate))
                                                : QVariant(QVariant::String));
     q.bindValue(QStringLiteral(":active"), recurrence.isActive() ? 1 : 0);
+    q.bindValue(QStringLiteral(":jour_semaine"), recurrence.jourSemaine());
+    q.bindValue(QStringLiteral(":jour_mois"), recurrence.jourMois());
+    q.bindValue(QStringLiteral(":mois_annee"), recurrence.moisAnnee());
 
     if (!q.exec()) {
         setErr(errorMessage, q);
@@ -151,5 +159,52 @@ bool RecurrenceRepository::setActive(int id, bool active, QString *errorMessage)
         setErr(errorMessage, q);
         return false;
     }
+    return true;
+}
+
+bool RecurrenceRepository::genererEcheances(const QDate &limite, int *nombre, QString *errorMessage, int recurrenceId)
+{
+    if (nombre) *nombre=0;
+    if (errorMessage) errorMessage->clear();
+    DatabaseManager &base=DatabaseManager::instance();
+    QString erreur;
+    if (!limite.isValid()) { if (errorMessage) *errorMessage=QStringLiteral("Date limite invalide."); return false; }
+    if (!base.beginTransaction()) { if (errorMessage) *errorMessage=base.lastError(); return false; }
+    auto annuler=[&]() { base.rollbackTransaction(); if (errorMessage) *errorMessage=erreur; return false; };
+    QList<Recurrence> items=findAll(&erreur);
+    if (!erreur.isEmpty()) return annuler();
+    TransactionRepository transactions;
+    int total=0, passages=0;
+    for (Recurrence &r : items) {
+        if (!r.isActive() || (recurrenceId>0 && r.id()!=recurrenceId)) continue;
+        if (!r.prochaineDate().isValid() || r.montant()<=0) {
+            erreur=QStringLiteral("Récurrence invalide : %1").arg(r.nom()); return annuler();
+        }
+        bool modifie=false;
+        while (r.isActive() && r.prochaineDate()<=limite) {
+            const QDate date=r.prochaineDate();
+            if (r.dateFin().isValid() && date>r.dateFin()) { r.setActive(false); modifie=true; break; }
+            if (++passages>10000) { erreur=QStringLiteral("Plus de 10 000 échéances : vérifiez les dates des récurrences."); return annuler(); }
+            QSqlQuery q(base.database());
+            q.prepare("SELECT 1 FROM transactions WHERE recurrence_id=? AND date=? LIMIT 1");
+            q.addBindValue(r.id()); q.addBindValue(date.toString(Qt::ISODate));
+            if (!q.exec()) { erreur=q.lastError().text(); return annuler(); }
+            const bool existe=q.next(); q.finish();
+            if (!existe) {
+                const auto type=r.type()==Recurrence::Type::Approvisionnement ? Transaction::Type::Approvisionnement : Transaction::Type::Depense;
+                Transaction t(-1,date,QTime::currentTime(),r.nom(),QStringLiteral("Récurrence : %1").arg(r.nom()),r.montant(),r.categoryId(),r.accountId(),type,r.id());
+                if (!transactions.create(t,&erreur)) return annuler();
+                ++total;
+            }
+            const QDate suivante=r.occurrenceApres(date);
+            if (!suivante.isValid() || suivante<=date) { erreur=QStringLiteral("Fréquence ou prochaine date invalide : %1").arg(r.nom()); return annuler(); }
+            r.setProchaineDate(suivante); modifie=true;
+            if (r.dateFin().isValid() && suivante>r.dateFin()) r.setActive(false);
+        }
+        if (r.isActive() && r.dateFin().isValid() && r.prochaineDate()>r.dateFin()) { r.setActive(false); modifie=true; }
+        if (modifie && !update(r,&erreur)) return annuler();
+    }
+    if (!base.commitTransaction()) { erreur=base.lastError(); return annuler(); }
+    if (nombre) *nombre=total;
     return true;
 }
