@@ -51,6 +51,9 @@ CategoryTagDialog::CategoryTagDialog(const Etiquette &etiquette, QWidget *parent
     m_nameEdit->setText(etiquette.nom());
     m_tabCategoryBtn->hide();
     m_tabTagBtn->hide();
+    if (!etiquette.couleur().isEmpty()) {
+        applyColorSelection(etiquette.couleur());
+    }
     setWindowTitle(QStringLiteral("Modifier l'étiquette"));
     m_submitBtn->setText(QStringLiteral("Enregistrer"));
 }
@@ -102,14 +105,18 @@ void CategoryTagDialog::buildUi() {
     catLayout->setContentsMargins(0, 0, 0, 0);
     catLayout->setSpacing(12);
 
-    QLabel *typeLabel = new QLabel(QStringLiteral("Type"), m_categoryFieldsContainer);
-    catLayout->addWidget(typeLabel);
+    m_kindContainer = new QWidget(m_categoryFieldsContainer);
+    QVBoxLayout *kindContainerLayout = new QVBoxLayout(m_kindContainer);
+    kindContainerLayout->setContentsMargins(0, 0, 0, 0);
+    kindContainerLayout->setSpacing(8);
+    QLabel *typeLabel = new QLabel(QStringLiteral("Type"), m_kindContainer);
+    kindContainerLayout->addWidget(typeLabel);
 
     m_kindGroup = new QButtonGroup(m_categoryFieldsContainer);
     m_kindGroup->setExclusive(true);
 
-    m_expenseBtn = new QPushButton(QStringLiteral("Dépense"), m_categoryFieldsContainer);
-    m_incomeBtn = new QPushButton(QStringLiteral("Revenu"), m_categoryFieldsContainer);
+    m_expenseBtn = new QPushButton(QStringLiteral("Dépense"), m_kindContainer);
+    m_incomeBtn = new QPushButton(QStringLiteral("Revenu"), m_kindContainer);
     m_expenseBtn->setCheckable(true);
     m_incomeBtn->setCheckable(true);
     m_expenseBtn->setChecked(true);
@@ -126,7 +133,8 @@ void CategoryTagDialog::buildUi() {
     kindLayout->setSpacing(8);
     kindLayout->addWidget(m_expenseBtn);
     kindLayout->addWidget(m_incomeBtn);
-    catLayout->addLayout(kindLayout);
+    kindContainerLayout->addLayout(kindLayout);
+    catLayout->addWidget(m_kindContainer);
 
     connect(m_kindGroup, QOverload<int>::of(&QButtonGroup::buttonClicked),
             this, &CategoryTagDialog::onKindChanged);
@@ -204,7 +212,8 @@ void CategoryTagDialog::setMode(Mode mode) {
 
     m_tabCategoryBtn->setChecked(isCategory);
     m_tabTagBtn->setChecked(!isCategory);
-    m_categoryFieldsContainer->setVisible(isCategory);
+    m_categoryFieldsContainer->setVisible(true);
+    m_kindContainer->setVisible(isCategory);
 
     if (isCategory) {
         setWindowTitle(m_isEditing ? QStringLiteral("Modifier la catégorie")

@@ -3,15 +3,18 @@
 
 #include "../../core/models/Category.h"
 #include "../../core/models/Compte.h"
+#include "../../core/models/Etiquette.h"
 #include "../../core/models/Transaction.h"
 
 #include <QDialog>
 #include <QList>
 
 class QComboBox;
+class QCheckBox;
 class QDateEdit;
 class QDoubleSpinBox;
 class QLineEdit;
+class QListWidget;
 class QPlainTextEdit;
 
 namespace TransactionFormat {
@@ -26,6 +29,7 @@ class TransactionDialog : public QDialog
 public:
     TransactionDialog(const QList<Compte> &comptes,
                       const QList<Category> &categories,
+                      const QList<Etiquette> &etiquettes,
                       const Transaction &transaction = Transaction(),
                       QWidget *parent = nullptr);
 
@@ -46,6 +50,9 @@ private:
     QComboBox *m_type = nullptr;
     QComboBox *m_compte = nullptr;
     QComboBox *m_categorie = nullptr;
+    QListWidget *m_etiquettes = nullptr;
+    QList<QCheckBox *> m_etiquetteCases;
+    QList<int> m_etiquetteIds;
 };
 
 #endif // TRANSACTIONDIALOG_H

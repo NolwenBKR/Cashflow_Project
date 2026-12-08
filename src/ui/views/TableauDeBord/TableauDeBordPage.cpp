@@ -1,9 +1,12 @@
 #include "TableauDeBordPage.h"
 
 #include "../../utils/Formatage.h"
+#include "../../components/CategoryBadge.h"
+#include "../../components/TagBadge.h"
 #include "../../../core/services/DataNotifier.h"
 #include "../../../database/repositories/AccountRepository.h"
 #include "../../../database/repositories/CategoryRepository.h"
+#include "../../../database/repositories/EtiquetteRepository.h"
 #include "../../../database/repositories/TransactionRepository.h"
 
 #include <QDate>
@@ -13,6 +16,7 @@
 #include <QHash>
 #include <QLabel>
 #include <QListWidget>
+#include <QSizePolicy>
 #include <QStringList>
 #include <QVBoxLayout>
 
@@ -160,6 +164,15 @@ void TableauDeBordPage::recharger()
     for (const Category &c : categories)
         parId.insert(c.id(), c);
 
+    EtiquetteRepository depotEtiquettes;
+    erreur.clear();
+    const QList<Etiquette> etiquettes = depotEtiquettes.findAll(&erreur);
+    if (!erreur.isEmpty())
+        erreurs << erreur;
+    QHash<int, Etiquette> etiquettesParId;
+    for (const Etiquette &etiquette : etiquettes)
+        etiquettesParId.insert(etiquette.id(), etiquette);
+
     erreur.clear();
     QList<Transaction> toutes = depotTransactions.findAll(&erreur);
     if (!erreur.isEmpty())
@@ -177,16 +190,71 @@ void TableauDeBordPage::recharger()
         const Transaction &t = toutes.at(i);
         const Category categorie = parId.value(t.categoryId());
         const qint64 delta = t.montantDelta();
+        auto *item = new QListWidgetItem(m_dernieres);
+        item->setSizeHint(QSize(0, 68));
 
-        auto *ligne = new QListWidgetItem(
-            QStringLiteral("%1  ·  %2  ·  %3  ·  %4  ·  %5")
-                .arg(t.date().toString(QStringLiteral("dd/MM")),
-                     t.nom(),
-                     categorie.nom(),
-                     nomsComptes.value(t.accountId()),
-                     Formatage::montantSigne(delta)),
-            m_dernieres);
-        ligne->setIcon(Formatage::pastille(categorie.couleur()));
+        auto *ligne = new QWidget(m_dernieres);
+        ligne->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *disposition = new QVBoxLayout(ligne);
+        disposition->setContentsMargins(8, 4, 8, 4);
+        disposition->setSpacing(3);
+
+        auto *lignePrincipale = new QHBoxLayout;
+        lignePrincipale->setSpacing(8);
+        auto *date = new QLabel(t.date().toString(QStringLiteral("dd/MM")), ligne);
+        date->setProperty("role", QStringLiteral("muted"));
+        date->setFixedWidth(42);
+
+        auto *nom = new QLabel(t.nom(), ligne);
+        nom->setMinimumWidth(0);
+        nom->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
+        auto *montant = new QLabel(Formatage::montantSigne(delta), ligne);
+        montant->setProperty("role", delta >= 0
+                                        ? QStringLiteral("financial-positive")
+                                        : QStringLiteral("financial-negative"));
+        montant->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        montant->setMinimumWidth(110);
+
+        lignePrincipale->addWidget(date);
+        lignePrincipale->addWidget(nom, 1);
+        lignePrincipale->addWidget(montant);
+        disposition->addLayout(lignePrincipale);
+
+        auto *ligneBadges = new QHBoxLayout;
+        ligneBadges->setSpacing(6);
+        const QString nomCategorie = categorie.nom().isEmpty()
+                                        ? tr("Sans catégorie")
+                                        : categorie.nom();
+        ligneBadges->addWidget(new CategoryBadge(nomCategorie, categorie.couleur(), ligne));
+        QList<Etiquette> etiquettesTransaction;
+        for (int etiquetteId : t.etiquetteIds()) {
+            const auto etiquette = etiquettesParId.constFind(etiquetteId);
+            if (etiquette != etiquettesParId.cend())
+                etiquettesTransaction.append(etiquette.value());
+        }
+        const int etiquettesAffichees = qMin(2, etiquettesTransaction.size());
+        for (int j = 0; j < etiquettesAffichees; ++j) {
+            const Etiquette &etiquette = etiquettesTransaction.at(j);
+            ligneBadges->addWidget(new TagBadge(etiquette.nom(), etiquette.couleur(), ligne));
+        }
+        if (etiquettesTransaction.size() > etiquettesAffichees) {
+            auto *reste = new QLabel(QStringLiteral("+%1").arg(etiquettesTransaction.size() - etiquettesAffichees),
+                                     ligne);
+            reste->setProperty("role", QStringLiteral("muted"));
+            QStringList nomsEtiquettes;
+            for (const Etiquette &etiquette : etiquettesTransaction)
+                nomsEtiquettes.append(etiquette.nom());
+            reste->setToolTip(nomsEtiquettes.join(QStringLiteral(", ")));
+            ligneBadges->addWidget(reste);
+        }
+        ligneBadges->addStretch();
+
+        auto *compte = new QLabel(nomsComptes.value(t.accountId()), ligne);
+        compte->setProperty("role", QStringLiteral("muted"));
+        ligneBadges->addWidget(compte);
+        disposition->addLayout(ligneBadges);
+        m_dernieres->setItemWidget(item, ligne);
     }
     if (toutes.isEmpty())
         new QListWidgetItem(tr("Aucune transaction pour le moment."), m_dernieres);

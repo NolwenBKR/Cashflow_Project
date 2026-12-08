@@ -40,6 +40,7 @@ private:
     struct BudgetItemView {
         int id = 0;
         QString nom;
+        QString periode;
         QDate dateDebut;
         QDate dateFin;
         QList<int> categoryIds;

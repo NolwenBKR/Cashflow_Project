@@ -1,5 +1,7 @@
 #include "TransactionDialog.h"
 
+#include "../components/TagBadge.h"
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDateEdit>
 #include <QDialogButtonBox>
@@ -7,14 +9,18 @@
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QLabel>
+#include <QListWidget>
+#include <QListWidgetItem>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QtMath>
 
 TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
                                      const QList<Category> &categories,
+                                     const QList<Etiquette> &etiquettes,
                                      const Transaction &transaction,
                                      QWidget *parent)
     : QDialog(parent), m_initiale(transaction), m_categories(categories)
@@ -51,6 +57,32 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     }
 
     m_categorie = new QComboBox(this);
+    m_etiquettes = new QListWidget(this);
+    m_etiquettes->setSelectionMode(QAbstractItemView::NoSelection);
+    m_etiquettes->setMaximumHeight(110);
+    for (const Etiquette &etiquette : etiquettes) {
+        auto *item = new QListWidgetItem(m_etiquettes);
+        item->setFlags(Qt::NoItemFlags);
+        auto *row = new QWidget(m_etiquettes);
+        auto *rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(4, 2, 4, 2);
+
+        auto *checkBox = new QCheckBox(row);
+        checkBox->setAccessibleName(etiquette.nom());
+        checkBox->setChecked(transaction.etiquetteIds().contains(etiquette.id()));
+        rowLayout->addWidget(checkBox);
+        rowLayout->addWidget(new TagBadge(etiquette.nom(), etiquette.couleur(), row));
+        rowLayout->addStretch();
+
+        item->setSizeHint(QSize(0, 34));
+        m_etiquettes->setItemWidget(item, row);
+        m_etiquetteCases.append(checkBox);
+        m_etiquetteIds.append(etiquette.id());
+    }
+    if (etiquettes.isEmpty()) {
+        auto *item = new QListWidgetItem(tr("Aucune étiquette disponible"), m_etiquettes);
+        item->setFlags(Qt::NoItemFlags);
+    }
 
     auto *form = new QFormLayout;
     form->setHorizontalSpacing(16);
@@ -62,6 +94,7 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     form->addRow(tr("Date"), m_date);
     form->addRow(tr("Compte"), m_compte);
     form->addRow(tr("Catégorie"), m_categorie);
+    form->addRow(tr("Étiquettes"), m_etiquettes);
     form->addRow(tr("Description"), m_description);
 
     auto *boutons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, this);
@@ -161,5 +194,12 @@ Transaction TransactionDialog::transaction() const
     t.setType(static_cast<Transaction::Type>(m_type->currentData().toInt()));
     t.setAccountId(m_compte->currentData().toInt());
     t.setCategoryId(m_categorie->currentData().toInt());
+    QList<int> etiquetteIds;
+    for (int i = 0; i < m_etiquetteCases.size(); ++i) {
+        if (m_etiquetteCases.at(i)->isChecked()) {
+            etiquetteIds.append(m_etiquetteIds.at(i));
+        }
+    }
+    t.setEtiquetteIds(etiquetteIds);
     return t;
 }

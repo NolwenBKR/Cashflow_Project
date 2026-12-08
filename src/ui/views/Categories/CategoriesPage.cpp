@@ -1,9 +1,10 @@
 #include "CategoriesPage.h"
 #include "../../../core/services/DataNotifier.h"
+#include "../../components/CategoryBadge.h"
+#include "../../components/TagBadge.h"
 #include "../../utils/Formatage.h"
 
 #include <QDate>
-#include <QFontMetrics>
 #include <QFrame>
 #include <QHash>
 #include <QHBoxLayout>
@@ -15,64 +16,6 @@
 #include <QSizePolicy>
 #include <QTableWidget>
 #include <QVBoxLayout>
-
-namespace {
-
-class ElidedLabel : public QLabel {
-public:
-    using QLabel::QLabel;
-
-    void setFullText(const QString &text) {
-        m_fullText = text;
-        updateElidedText();
-        setToolTip(text);
-    }
-
-protected:
-    void resizeEvent(QResizeEvent *event) override {
-        QLabel::resizeEvent(event);
-        updateElidedText();
-    }
-
-private:
-    void updateElidedText() {
-        const int availWidth = qMax(0, width() - 2);
-        QFontMetrics fm(font());
-        QLabel::setText(fm.elidedText(m_fullText, Qt::ElideRight, availWidth));
-    }
-
-    QString m_fullText;
-};
-
-QWidget *makeCategoryBadge(const QString &hexColor, const QString &name, QWidget *parent) {
-    QWidget *container = new QWidget(parent);
-    container->setObjectName(QStringLiteral("tableCellContainer"));
-    container->setMinimumWidth(0);
-    container->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-
-    QHBoxLayout *layout = new QHBoxLayout(container);
-    layout->setContentsMargins(10, 4, 10, 4);
-    layout->setSpacing(8);
-
-    QLabel *dot = new QLabel(container);
-    dot->setFixedSize(12, 12);
-    dot->setStyleSheet(QStringLiteral(
-        "background-color: %1; border-radius: 6px; border: none;"
-    ).arg(hexColor));
-
-    auto *label = new ElidedLabel(container);
-    label->setProperty("role", QStringLiteral("table-strong"));
-    label->setMinimumWidth(0);
-    label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    label->setFullText(name);
-
-    layout->addWidget(dot, 0, Qt::AlignVCenter);
-    layout->addWidget(label, 1, Qt::AlignVCenter);
-
-    return container;
-}
-
-} // namespace
 
 CategoriesPage::CategoriesPage(QWidget *parent)
     : QWidget(parent) {
@@ -149,7 +92,7 @@ void CategoriesPage::rafraichir()
                                      .arg(erreur));
             return;
         }
-        tagRows.append(TagRow(etiquette.id(), etiquette.nom(), nombreTransactions));
+        tagRows.append(TagRow(etiquette.id(), etiquette.nom(), etiquette.couleur(), nombreTransactions));
     }
 
     setCategories(categoryRows);
@@ -331,14 +274,18 @@ void CategoriesPage::appliquerFiltresCategories() {
         const CategoryRow &row = m_categoriesData.at(i);
 
         // Colonne 0 : pastille couleur + nom (extensible avec éllision)
-        QWidget *badge = makeCategoryBadge(row.colorHex, row.name, m_categoriesTable);
-        m_categoriesTable->setCellWidget(i, 0, badge);
+        auto *badgeCell = new QWidget(m_categoriesTable);
+        badgeCell->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *badgeLayout = new QHBoxLayout(badgeCell);
+        badgeLayout->setContentsMargins(4, 0, 4, 0);
+        badgeLayout->addWidget(new CategoryBadge(row.name, row.colorHex, badgeCell));
+        badgeLayout->addStretch();
+        m_categoriesTable->setCellWidget(i, 0, badgeCell);
 
         // Colonne 1 : code hex
         auto *colorItem = new QTableWidgetItem(row.colorHex);
         colorItem->setFlags((colorItem->flags() & ~Qt::ItemIsEditable) | Qt::ItemIsEnabled);
         colorItem->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        colorItem->setForeground(QBrush(QColor(QStringLiteral("#6B7280"))));
         m_categoriesTable->setItem(i, 1, colorItem);
 
         // Colonne 2 : nombre de transactions
@@ -451,8 +398,8 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         pillLayout->setContentsMargins(0, 0, 10, 0);
         pillLayout->setSpacing(0);
 
-        auto *pill = new QLabel(QStringLiteral("#%1").arg(tag.name), pillWrap);
-        pill->setProperty("role", QStringLiteral("tag-pill"));
+        pillWrap->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *pill = new TagBadge(tag.name, tag.colorHex, pillWrap);
         pillLayout->addWidget(pill);
         m_tagsTable->setCellWidget(i, 0, pillWrap);
 
@@ -558,7 +505,7 @@ void CategoriesPage::enregistrerCreation(const CategoryTagDialog::Result &result
             return;
         }
     } else {
-        Etiquette etiquette(-1, result.name);
+        Etiquette etiquette(-1, result.name, result.colorHex);
         if (!m_etiquettes.create(etiquette, &erreur)) {
             QMessageBox::warning(this, tr("Erreur"), tr("Impossible de créer l'étiquette :\n%1").arg(erreur));
             return;
@@ -674,7 +621,9 @@ void CategoriesPage::modifierEtiquette(int tagId)
     }
 
     Etiquette modifiee = etiquette;
-    modifiee.setNom(dialogue.resultData().name);
+    const CategoryTagDialog::Result result = dialogue.resultData();
+    modifiee.setNom(result.name);
+    modifiee.setCouleur(result.colorHex);
     if (!m_etiquettes.update(modifiee, &erreur)) {
         QMessageBox::warning(this, tr("Erreur"), tr("Impossible de modifier l'étiquette :\n%1").arg(erreur));
         return;

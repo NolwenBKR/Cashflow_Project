@@ -1,6 +1,8 @@
 #include "TransactionsPage.h"
 
 #include "../../dialogs/TransactionDialog.h"
+#include "../../components/CategoryBadge.h"
+#include "../../components/TagBadge.h"
 #include "../../../core/services/DataNotifier.h"
 
 #include <QCheckBox>
@@ -111,13 +113,15 @@ void TransactionsPage::buildUi()
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setFocusPolicy(Qt::StrongFocus);
-    m_table->setAlternatingRowColors(true);
+    m_table->setAlternatingRowColors(false);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     QVector<TableColumn<Transaction>> colonnes;
 
     TableColumn<Transaction> cDate;
     cDate.title = tr("Date");
+    cDate.resizeMode = QHeaderView::Fixed;
+    cDate.fixedWidth = 105;
     cDate.textValue = [](const Transaction &t, int) {
         return t.date().toString(QStringLiteral("dd/MM/yyyy"));
     };
@@ -130,19 +134,70 @@ void TransactionsPage::buildUi()
 
     TableColumn<Transaction> cMontant;
     cMontant.title = tr("Montant");
+    cMontant.resizeMode = QHeaderView::Fixed;
+    cMontant.fixedWidth = 135;
     cMontant.alignment = Qt::AlignRight | Qt::AlignVCenter;
     cMontant.textValue = [this](const Transaction &t, int) { return formaterMontant(t); };
     colonnes.append(cMontant);
 
     TableColumn<Transaction> cCat;
     cCat.title = tr("Catégorie");
-    cCat.textValue = [this](const Transaction &t, int) {
-        return m_nomsCategories.value(t.categoryId());
+    cCat.resizeMode = QHeaderView::Fixed;
+    cCat.fixedWidth = 160;
+    cCat.renderCell = [this](const Transaction &t, int, QWidget *parent) -> QWidget * {
+        auto *cell = new QWidget(parent);
+        cell->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *layout = new QHBoxLayout(cell);
+        layout->setContentsMargins(4, 0, 4, 0);
+        layout->addWidget(new CategoryBadge(m_nomsCategories.value(t.categoryId(), tr("Sans catégorie")),
+                                            m_couleursCategories.value(t.categoryId()),
+                                            cell));
+        layout->addStretch();
+        return cell;
     };
     colonnes.append(cCat);
 
+    TableColumn<Transaction> cEtiquettes;
+    cEtiquettes.title = tr("Étiquettes");
+    cEtiquettes.resizeMode = QHeaderView::Stretch;
+    cEtiquettes.renderCell = [this](const Transaction &t, int, QWidget *parent) -> QWidget * {
+        auto *badges = new QWidget(parent);
+        badges->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *layout = new QHBoxLayout(badges);
+        layout->setContentsMargins(4, 0, 4, 0);
+        layout->setSpacing(6);
+        QStringList noms;
+        int affichees = 0;
+        for (int id : t.etiquetteIds()) {
+            if (m_nomsEtiquettes.contains(id)) {
+                noms.append(m_nomsEtiquettes.value(id));
+                if (affichees >= 2)
+                    continue;
+                layout->addWidget(new TagBadge(m_nomsEtiquettes.value(id),
+                                               m_couleursEtiquettes.value(id),
+                                               badges));
+                ++affichees;
+            }
+        }
+        if (affichees == 0) {
+            auto *sansEtiquette = new QLabel(QStringLiteral("—"), badges);
+            sansEtiquette->setProperty("role", QStringLiteral("muted"));
+            layout->addWidget(sansEtiquette);
+        } else if (noms.size() > affichees) {
+            auto *reste = new QLabel(QStringLiteral("+%1").arg(noms.size() - affichees), badges);
+            reste->setProperty("role", QStringLiteral("muted"));
+            layout->addWidget(reste);
+        }
+        badges->setToolTip(noms.join(QStringLiteral(", ")));
+        layout->addStretch();
+        return badges;
+    };
+    colonnes.append(cEtiquettes);
+
     TableColumn<Transaction> cCompte;
     cCompte.title = tr("Compte");
+    cCompte.resizeMode = QHeaderView::Fixed;
+    cCompte.fixedWidth = 140;
     cCompte.textValue = [this](const Transaction &t, int) {
         return m_nomsComptes.value(t.accountId());
     };
@@ -199,10 +254,14 @@ void TransactionsPage::buildUi()
     connect(m_filtreTexte, &QLineEdit::textChanged, this, surFiltre);
 }
 
-void TransactionsPage::chargerReferences()
+bool TransactionsPage::chargerReferences(QString *errorMessage)
 {
-    m_comptes = m_comptesRepo.findAll();
-    m_categories = m_categoriesRepo.findAll();
+    m_comptes = m_comptesRepo.findAll(errorMessage);
+    if (errorMessage && !errorMessage->isEmpty()) return false;
+    m_categories = m_categoriesRepo.findAll(errorMessage);
+    if (errorMessage && !errorMessage->isEmpty()) return false;
+    m_etiquettes = m_etiquettesRepo.findAll(errorMessage);
+    if (errorMessage && !errorMessage->isEmpty()) return false;
 
     m_nomsComptes.clear();
     for (const Compte &c : m_comptes) {
@@ -210,8 +269,16 @@ void TransactionsPage::chargerReferences()
     }
 
     m_nomsCategories.clear();
+    m_couleursCategories.clear();
     for (const Category &c : m_categories) {
         m_nomsCategories.insert(c.id(), c.nom());
+        m_couleursCategories.insert(c.id(), c.couleur());
+    }
+    m_nomsEtiquettes.clear();
+    m_couleursEtiquettes.clear();
+    for (const Etiquette &etiquette : m_etiquettes) {
+        m_nomsEtiquettes.insert(etiquette.id(), etiquette.nom());
+        m_couleursEtiquettes.insert(etiquette.id(), etiquette.couleur());
     }
 
     const int compteCourant = m_filtreCompte->currentData().toInt();
@@ -234,14 +301,20 @@ void TransactionsPage::chargerReferences()
     }
     m_filtreCategorie->setCurrentIndex(qMax(0, m_filtreCategorie->findData(categorieCourante)));
     m_filtreCategorie->blockSignals(false);
+    return true;
 }
 
 void TransactionsPage::rafraichir()
 {
     m_chargementEnCours = true;
-    chargerReferences();
-
     QString erreur;
+    if (!chargerReferences(&erreur)) {
+        m_chargementEnCours = false;
+        QMessageBox::warning(this, tr("Erreur"),
+                             tr("Impossible de charger les références :\n%1").arg(erreur));
+        return;
+    }
+
     m_toutes = m_transactionsRepo.findAll(&erreur);
     if (!erreur.isEmpty()) {
         QMessageBox::warning(this, tr("Erreur"), erreur);
@@ -340,7 +413,12 @@ QString TransactionsPage::formaterMontant(const Transaction &t) const
 
 void TransactionsPage::onAjouter()
 {
-    chargerReferences();
+    QString erreur;
+    if (!chargerReferences(&erreur)) {
+        QMessageBox::warning(this, tr("Erreur"),
+                             tr("Impossible de charger les références :\n%1").arg(erreur));
+        return;
+    }
     if (m_comptes.isEmpty()) {
         QMessageBox::information(this, tr("Aucun compte"),
                                  tr("Créez d’abord un compte dans la rubrique Comptes."));
@@ -351,13 +429,12 @@ void TransactionsPage::onAjouter()
                                  tr("Créez d’abord une catégorie dans la rubrique Catégories."));
         return;
     }
-    TransactionDialog dlg(m_comptes, m_categories, Transaction(), this);
+    TransactionDialog dlg(m_comptes, m_categories, m_etiquettes, Transaction(), this);
     if (dlg.exec() != QDialog::Accepted) {
         return;
     }
 
     Transaction t = dlg.transaction();
-    QString erreur;
     if (!m_transactionsRepo.create(t, &erreur)) {
         QMessageBox::warning(this, tr("Enregistrement impossible"),
                              tr("La transaction n’a pas été créée :\n%1").arg(erreur));
@@ -380,7 +457,7 @@ void TransactionsPage::onModifier()
         return;
     }
 
-    TransactionDialog dlg(m_comptes, m_categories, m_affichees.at(ligne), this);
+    TransactionDialog dlg(m_comptes, m_categories, m_etiquettes, m_affichees.at(ligne), this);
     if (dlg.exec() != QDialog::Accepted) {
         return;
     }

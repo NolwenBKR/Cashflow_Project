@@ -1,8 +1,10 @@
 #include "TransactionRepository.h"
 #include "../DatabaseManager.h"
 
+#include <QDebug>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QSet>
 #include <QVariant>
 
 namespace {
@@ -12,6 +14,56 @@ void setError(QString *errorMessage, const QString &message)
         *errorMessage = message;
     }
 }
+
+// Un SAVEPOINT fonctionne seul ou dans une transaction externe (import, recurrence).
+// Sa liberation ne valide jamais la transaction externe.
+class TransactionSavepoint
+{
+public:
+    explicit TransactionSavepoint(const QSqlDatabase &database) : m_database(database) {}
+    TransactionSavepoint(const TransactionSavepoint &) = delete;
+    TransactionSavepoint &operator=(const TransactionSavepoint &) = delete;
+
+    bool begin(QString *errorMessage)
+    {
+        QSqlQuery query(m_database);
+        if (!query.exec(QStringLiteral("SAVEPOINT cashflow_transaction_repository"))) {
+            setError(errorMessage, query.lastError().text());
+            return false;
+        }
+        m_active = true;
+        return true;
+    }
+
+    bool release(QString *errorMessage)
+    {
+        QSqlQuery query(m_database);
+        if (!query.exec(QStringLiteral("RELEASE SAVEPOINT cashflow_transaction_repository"))) {
+            setError(errorMessage, query.lastError().text());
+            return false;
+        }
+        m_active = false;
+        return true;
+    }
+
+    ~TransactionSavepoint()
+    {
+        if (!m_active) return;
+        QSqlQuery query(m_database);
+        // Ne pas liberer si le rollback echoue : ne jamais valider des donnees partielles.
+        if (!query.exec(QStringLiteral("ROLLBACK TO SAVEPOINT cashflow_transaction_repository"))) {
+            qWarning() << "Rollback savepoint:" << query.lastError().text();
+            return;
+        }
+        if (!query.exec(QStringLiteral("RELEASE SAVEPOINT cashflow_transaction_repository"))) {
+            qWarning() << "Release savepoint:" << query.lastError().text();
+        }
+    }
+
+private:
+    QSqlDatabase m_database;
+    bool m_active = false;
+};
 
 Transaction hydrateTransaction(const QSqlQuery &query)
 {
@@ -34,14 +86,73 @@ Transaction hydrateTransaction(const QSqlQuery &query)
 }
 } // namespace
 
-bool TransactionRepository::create(Transaction &transaction, QString *errorMessage)
+bool TransactionRepository::synchroniserEtiquettes(int transactionId,
+                                                    const QList<int> &etiquetteIds,
+                                                    QString *errorMessage)
 {
-    if (!DatabaseManager::instance().isOpen()) {
-        setError(errorMessage, "La base de donnees n'est pas ouverte.");
+    QSqlDatabase database = DatabaseManager::instance().database();
+    QSqlQuery suppression(database);
+    suppression.prepare("DELETE FROM transaction_etiquettes WHERE transaction_id = :transaction_id;");
+    suppression.bindValue(":transaction_id", transactionId);
+    if (!suppression.exec()) {
+        setError(errorMessage, suppression.lastError().text());
         return false;
     }
 
+    QSqlQuery insertion(database);
+    insertion.prepare("INSERT INTO transaction_etiquettes (transaction_id, etiquette_id) "
+                      "VALUES (:transaction_id, :etiquette_id);");
+    QSet<int> ids;
+    for (int etiquetteId : etiquetteIds) {
+        if (etiquetteId <= 0 || ids.contains(etiquetteId)) {
+            continue;
+        }
+        ids.insert(etiquetteId);
+        insertion.bindValue(":transaction_id", transactionId);
+        insertion.bindValue(":etiquette_id", etiquetteId);
+        if (!insertion.exec()) {
+            setError(errorMessage, insertion.lastError().text());
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool TransactionRepository::chargerEtiquettes(QList<Transaction> &transactions,
+                                               QString *errorMessage) const
+{
     QSqlQuery query(DatabaseManager::instance().database());
+    query.prepare("SELECT etiquette_id FROM transaction_etiquettes "
+                  "WHERE transaction_id = :transaction_id ORDER BY etiquette_id;");
+    for (Transaction &transaction : transactions) {
+        query.bindValue(":transaction_id", transaction.id());
+        if (!query.exec()) {
+            setError(errorMessage, query.lastError().text());
+            return false;
+        }
+        QList<int> ids;
+        while (query.next()) {
+            ids.append(query.value(0).toInt());
+        }
+        transaction.setEtiquetteIds(ids);
+    }
+    return true;
+}
+
+bool TransactionRepository::create(Transaction &transaction, QString *errorMessage)
+{
+    DatabaseManager &db = DatabaseManager::instance();
+    if (!db.isOpen()) {
+        setError(errorMessage, "La base de donnees n'est pas ouverte.");
+        return false;
+    }
+    TransactionSavepoint savepoint(db.database());
+    if (!savepoint.begin(errorMessage)) {
+        return false;
+    }
+
+    QSqlQuery query(db.database());
     if (!query.prepare(R"(
         INSERT INTO transactions (date, time, nom, description, montant, category_id, account_id, type, recurrence_id)
         VALUES (:date, :time, :nom, :description, :montant, :category_id, :account_id, :type, :recurrence_id);
@@ -64,19 +175,33 @@ bool TransactionRepository::create(Transaction &transaction, QString *errorMessa
         return false;
     }
 
-    transaction.setId(query.lastInsertId().toInt());
+    const int transactionId = query.lastInsertId().toInt();
+    if (!synchroniserEtiquettes(transactionId, transaction.etiquetteIds(), errorMessage)) {
+        return false;
+    }
+    query.finish();
+    if (!savepoint.release(errorMessage)) {
+        return false;
+    }
+
+    transaction.setId(transactionId);
     setError(errorMessage, QString());
     return true;
 }
 
 bool TransactionRepository::update(const Transaction &transaction, QString *errorMessage)
 {
-    if (!DatabaseManager::instance().isOpen()) {
+    DatabaseManager &db = DatabaseManager::instance();
+    if (!db.isOpen()) {
         setError(errorMessage, "La base de donnees n'est pas ouverte.");
         return false;
     }
+    TransactionSavepoint savepoint(db.database());
+    if (!savepoint.begin(errorMessage)) {
+        return false;
+    }
 
-    QSqlQuery query(DatabaseManager::instance().database());
+    QSqlQuery query(db.database());
     if (!query.prepare(R"(
         UPDATE transactions
         SET date = :date,
@@ -111,6 +236,14 @@ bool TransactionRepository::update(const Transaction &transaction, QString *erro
 
     if (query.numRowsAffected() <= 0) {
         setError(errorMessage, "Aucune transaction trouvee avec cet identifiant.");
+        return false;
+    }
+
+    if (!synchroniserEtiquettes(transaction.id(), transaction.etiquetteIds(), errorMessage)) {
+        return false;
+    }
+    query.finish();
+    if (!savepoint.release(errorMessage)) {
         return false;
     }
 
@@ -168,7 +301,12 @@ Transaction TransactionRepository::findById(int id, QString *errorMessage) const
         return Transaction::null();
     }
 
-    return hydrateTransaction(query);
+    QList<Transaction> transactions = { hydrateTransaction(query) };
+    if (!chargerEtiquettes(transactions, errorMessage)) {
+        return Transaction::null();
+    }
+    setError(errorMessage, QString());
+    return transactions.first();
 }
 
 QList<Transaction> TransactionRepository::findAll(QString *errorMessage) const
@@ -194,6 +332,9 @@ QList<Transaction> TransactionRepository::findAll(QString *errorMessage) const
         items.append(hydrateTransaction(query));
     }
 
+    if (!chargerEtiquettes(items, errorMessage)) {
+        return QList<Transaction>();
+    }
     setError(errorMessage, QString());
     return items;
 }
@@ -225,6 +366,9 @@ QList<Transaction> TransactionRepository::findByAccountId(int accountId, QString
         items.append(hydrateTransaction(query));
     }
 
+    if (!chargerEtiquettes(items, errorMessage)) {
+        return QList<Transaction>();
+    }
     setError(errorMessage, QString());
     return items;
 }
@@ -256,6 +400,9 @@ QList<Transaction> TransactionRepository::findByCategoryId(int categoryId, QStri
         items.append(hydrateTransaction(query));
     }
 
+    if (!chargerEtiquettes(items, errorMessage)) {
+        return QList<Transaction>();
+    }
     setError(errorMessage, QString());
     return items;
 }
@@ -290,6 +437,9 @@ QList<Transaction> TransactionRepository::findByDateRange(const QDate &startDate
         items.append(hydrateTransaction(query));
     }
 
+    if (!chargerEtiquettes(items, errorMessage)) {
+        return QList<Transaction>();
+    }
     setError(errorMessage, QString());
     return items;
 }

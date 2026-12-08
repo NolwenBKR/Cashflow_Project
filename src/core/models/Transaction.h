@@ -4,6 +4,7 @@
 #include "BaseModel.h"
 
 #include <QDate>
+#include <QList>
 #include <QString>
 #include <QTime>
 #include <QtGlobal>
@@ -26,7 +27,8 @@ public:
                 int categoryId,
                 int accountId,
                 Type type,
-                int recurrenceId = 0);
+                int recurrenceId = 0,
+                const QList<int> &etiquetteIds = QList<int>());
 
     QDate date() const;
     void setDate(const QDate &date);
@@ -58,6 +60,9 @@ public:
     int recurrenceId() const;
     void setRecurrenceId(int recurrenceId);
 
+    QList<int> etiquetteIds() const;
+    void setEtiquetteIds(const QList<int> &etiquetteIds);
+
     // helpers pratiques pour la conversion avec les valeurs SQL
     static QString typeToString(Type type);
     static Type typeFromString(const QString &value, bool *ok = nullptr);
@@ -72,6 +77,7 @@ private:
     int m_accountId = 0;
     Type m_type = Type::Depense;
     int m_recurrenceId = 0;
+    QList<int> m_etiquetteIds;
 };
 
 #endif // TRANSACTION_H

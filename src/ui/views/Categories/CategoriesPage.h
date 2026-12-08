@@ -31,10 +31,11 @@ private:
     struct TagRow {
         int id = 0;
         QString name;
+        QString colorHex;
         int transactionsCount = 0;
         TagRow() = default;
-        TagRow(int tagId, const QString &tagName, int count)
-            : id(tagId), name(tagName), transactionsCount(count) {}
+        TagRow(int tagId, const QString &tagName, const QString &color, int count)
+            : id(tagId), name(tagName), colorHex(color), transactionsCount(count) {}
     };
     struct CategoryRow {
         int id = 0;

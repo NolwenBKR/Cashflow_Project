@@ -67,6 +67,7 @@ private:
 
     QLineEdit *m_nameEdit = nullptr;
     QWidget *m_categoryFieldsContainer = nullptr;
+    QWidget *m_kindContainer = nullptr;
     QButtonGroup *m_kindGroup = nullptr;
     QPushButton *m_expenseBtn = nullptr;
     QPushButton *m_incomeBtn = nullptr;

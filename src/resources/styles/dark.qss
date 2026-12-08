@@ -114,6 +114,27 @@ QListWidget::item:selected, QTableWidget::item:selected {
     color: #FFFFFF;
 }
 
+QWidget#categoryBadge {
+    background-color: #243432;
+    border: 1px solid #2A3F3C;
+    border-radius: 16px;
+}
+
+QWidget#categoryBadge QLabel {
+    color: #E6EEED;
+    background: transparent;
+    border: none;
+}
+
+QWidget#tagBadge {
+    background-color: #1B2928;
+}
+
+QWidget#tagBadge QLabel {
+    background: transparent;
+    border: none;
+}
+
 QHeaderView::section {
     background: #1B2928;
     color: #9AA8A7;
@@ -434,7 +455,7 @@ QLabel[role="field-label"] {
 QFrame#categoriesBox {
     border: 1px solid #2A3F3C;
     border-radius: 10px;
-    background: #162423;
+    background: transparent;
 }
 
 QFrame#categoriesBox QLabel {
@@ -734,3 +755,7 @@ QPushButton[role="bourse-period-btn"]:checked {
     border: 1px solid #2A3F3C;
 }
 
+QScrollArea { 
+    background: transparent;
+    border: none;
+}
