@@ -1,6 +1,7 @@
 #include "RecurrencesPage.h"
 
 #include "../../../core/services/DataNotifier.h"
+#include "../../../database/DatabaseManager.h"
 #include "../../dialogs/RecurrenceDialog.h"
 #include "../../utils/Formatage.h"
 
@@ -397,6 +398,16 @@ void RecurrencesPage::onValiderEcheance(int id)
         return;
     }
 
+    if (!r.isActive() || !r.prochaineDate().isValid()) {
+        QMessageBox::warning(this, tr("Échéance invalide"), tr("Cette récurrence n’est pas active ou sa date est invalide."));
+        return;
+    }
+    DatabaseManager &base = DatabaseManager::instance();
+    if (!base.beginTransaction()) {
+        QMessageBox::warning(this, tr("Erreur"), base.lastError());
+        return;
+    }
+
     const Transaction::Type txType = (r.type() == Recurrence::Type::Approvisionnement)
         ? Transaction::Type::Approvisionnement
         : Transaction::Type::Depense;
@@ -407,6 +418,7 @@ void RecurrencesPage::onValiderEcheance(int id)
                    r.montant(), r.categoryId(), r.accountId(), txType, r.id());
 
     if (!m_transactions.create(tx, &erreur)) {
+        base.rollbackTransaction();
         QMessageBox::warning(this, tr("Erreur"),
                              tr("Impossible de créer la transaction :\n%1").arg(erreur));
         return;
@@ -419,10 +431,17 @@ void RecurrencesPage::onValiderEcheance(int id)
     }
 
     if (!m_recurrences.update(r, &erreur)) {
+        base.rollbackTransaction();
         QMessageBox::warning(this, tr("Erreur"), erreur);
         return;
     }
 
+    if (!base.commitTransaction()) {
+        const QString message = base.lastError();
+        base.rollbackTransaction();
+        QMessageBox::warning(this, tr("Erreur"), message);
+        return;
+    }
     DataNotifier::instance().notifier();
 }
 

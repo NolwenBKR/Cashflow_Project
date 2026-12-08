@@ -161,7 +161,7 @@ bool EtiquetteRepository::existsByName(const QString &nom, QString *errorMessage
     }
 
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare("SELECT 1 FROM categories WHERE LOWER(TRIM(nom)) = LOWER(TRIM(:nom)) LIMIT 1;");
+    query.prepare("SELECT 1 FROM etiquettes WHERE LOWER(TRIM(nom)) = LOWER(TRIM(:nom)) LIMIT 1;");
     query.bindValue(":nom", nom);
 
     if (!query.exec()) {

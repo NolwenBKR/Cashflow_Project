@@ -43,6 +43,24 @@ bool DatabaseManager::initDatabase(const QString &dbPath)
     if (!createTables()) {
         return false;
     }
+    // Compatibilité avec les bases créées avant l'ajout des récurrences.
+    // SQLite conserve toutes les transactions existantes lors de cet ALTER.
+    QSqlQuery colonnes(m_db);
+    if (!colonnes.exec("PRAGMA table_info(transactions);")) {
+        m_lastError = colonnes.lastError().text();
+        return false;
+    }
+    bool aRecurrence = false;
+    while (colonnes.next()) {
+        if (colonnes.value(1).toString() == QStringLiteral("recurrence_id"))
+            aRecurrence = true;
+    }
+    colonnes.finish();
+    if (!aRecurrence && !executeQuery(QStringLiteral(
+            "ALTER TABLE transactions ADD COLUMN recurrence_id INTEGER "
+            "REFERENCES recurrences(id) ON DELETE SET NULL;"))) {
+        return false;
+    }
     if(!insererDonneesParDefaut()){
         return false;
     }
