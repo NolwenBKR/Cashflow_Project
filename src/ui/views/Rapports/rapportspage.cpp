@@ -34,7 +34,8 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QVBoxLayout>
-
+#include <QCursor>
+#include <QToolTip>
 #include <algorithm>
 
 namespace {
@@ -91,6 +92,18 @@ QChart *graphiqueCamembert(const QList<Transaction> &periode, const QHash<int, C
         const QColor couleur(categorie.couleur());
         if (couleur.isValid())
             part->setColor(couleur);
+        QObject::connect(part, &QPieSlice::hovered, part, [part](bool survol) {
+            if (survol) {
+                part->setExploded(true);
+                QToolTip::showText(QCursor::pos(),
+                                   QStringLiteral("%1\n%2 %")
+                                       .arg(part->label())
+                                       .arg(part->percentage() * 100.0, 0, 'f', 1));
+            } else {
+                part->setExploded(false);
+                QToolTip::hideText();
+            }
+        });
     }
 
     QChart *graphique = nouveauGraphique(parCategorie.isEmpty()
