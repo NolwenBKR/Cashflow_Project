@@ -20,7 +20,7 @@ ComptesPage::ComptesPage(QWidget *parent)
 {
     // --- En-tete : titre + bouton "Nouveau compte"
     auto *titre = new QLabel(tr("Comptes"), this);
-    titre->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+    titre->setProperty("role", QStringLiteral("page-title"));
     auto *boutonNouveau = new QPushButton(tr("+ Nouveau compte"), this);
 
     auto *entete = new QHBoxLayout;
@@ -30,7 +30,7 @@ ComptesPage::ComptesPage(QWidget *parent)
 
     // --- Solde total
     m_total = new QLabel(this);
-    m_total->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: 600;"));
+    m_total->setProperty("role", QStringLiteral("summary-value"));
 
     // --- Colonne de gauche : la liste + ses boutons
     m_liste = new QListWidget(this);
@@ -52,7 +52,7 @@ ComptesPage::ComptesPage(QWidget *parent)
     boutonsListe->addWidget(m_boutonSupprimer);
 
     auto *astuce = new QLabel(tr("Astuce : glissez un compte dans la liste pour changer l'ordre."), this);
-    astuce->setStyleSheet(QStringLiteral("color: #5B6B6A;"));
+    astuce->setProperty("role", QStringLiteral("muted"));
 
     auto *colonneGauche = new QVBoxLayout;
     colonneGauche->addWidget(m_liste);
@@ -62,9 +62,9 @@ ComptesPage::ComptesPage(QWidget *parent)
     // --- Colonne de droite : le detail du compte selectionne
     auto *detail = new QGroupBox(tr("Détail"), this);
     m_detailTitre = new QLabel(detail);
-    m_detailTitre->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: 600;"));
+    m_detailTitre->setProperty("role", QStringLiteral("section-title"));
     m_detailSolde = new QLabel(detail);
-    m_detailSolde->setStyleSheet(QStringLiteral("font-size: 22px; font-weight: 700;"));
+    m_detailSolde->setProperty("role", QStringLiteral("account-balance"));
     m_detailEntrees = new QLabel(detail);
     m_detailSorties = new QLabel(detail);
     m_detailOperations = new QListWidget(detail);

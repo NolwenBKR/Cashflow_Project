@@ -28,6 +28,9 @@ public:
 
     // retourne les categories d'un type : "depense" ou "approvisionnement"
     virtual QList<Category> findByType(const QString &type, QString *errorMessage = nullptr) const = 0;
+
+    // verifie si la cateorie existe deja
+    virtual bool existsByName(const QString &nom, QString *errorMessage = nullptr) const = 0;
 };
 
 #endif // ICATEGORYREPOSITORY_H

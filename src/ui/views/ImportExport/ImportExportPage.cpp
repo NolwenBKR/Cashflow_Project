@@ -22,7 +22,7 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     : QWidget(parent)
 {
     auto *titre = new QLabel(tr("Import / Export"), this);
-    titre->setStyleSheet(QStringLiteral("font-size: 24px; font-weight: 700;"));
+    titre->setProperty("role", QStringLiteral("page-title"));
 
     // ---------- Bloc Export ----------
     auto *blocExport = new QGroupBox(tr("Exporter les transactions"), this);
@@ -161,26 +161,20 @@ void ImportExportPage::afficherApercu()
         const LigneImport &ligne = m_lignes.at(i);
 
         QString statut;
-        QColor couleur;
         if (!ligne.estValide()) {
             statut = tr("Erreur : %1").arg(ligne.erreur);
-            couleur = QColor(QStringLiteral("#B42318"));
         } else if (ligne.categorieInconnue && choix == ImportExportService::CategorieInconnue::Ignorer) {
             statut = tr("Ignorée (catégorie inconnue)");
-            couleur = QColor(QStringLiteral("#B45309"));
         } else if (ligne.categorieInconnue) {
             statut = choix == ImportExportService::CategorieInconnue::Creer
                          ? tr("OK (catégorie créée)") : tr("OK (catégorie « Autre »)");
-            couleur = QColor(QStringLiteral("#B45309"));
             ++aImporter;
         } else {
             statut = tr("OK");
-            couleur = QColor(QStringLiteral("#047857"));
             ++aImporter;
         }
 
         auto *celluleStatut = new QTableWidgetItem(statut);
-        celluleStatut->setForeground(couleur);
         m_apercu->setItem(i, 0, celluleStatut);
         m_apercu->setItem(i, 1, new QTableWidgetItem(QString::number(ligne.numero)));
         m_apercu->setItem(i, 2, new QTableWidgetItem(ligne.date.toString(QStringLiteral("dd/MM/yyyy"))));
