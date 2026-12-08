@@ -481,7 +481,7 @@ void BoursePage::onActionChargee(const ActionCotee &action)
     masquerAlerte();
 
     const QString horodatage = QDateTime::currentDateTime().toString(QStringLiteral("dd/MM/yyyy à HH:mm"));
-    m_majLabel->setText(tr("Dernière mise à jour : %1 · Source : Yahoo Finance").arg(horodatage));
+    m_majLabel->setText(tr("Dernière réception : %1 · Source : %2").arg(horodatage, action.source));
 
     rafraichirTableau();
     if (action.symbole == m_symboleActif) {
@@ -491,9 +491,11 @@ void BoursePage::onActionChargee(const ActionCotee &action)
 
 void BoursePage::onErreurReseau(const QString &symbole, const QString &message)
 {
-    const QString horodatage = QDateTime::currentDateTime().toString(QStringLiteral("dd/MM/yyyy à HH:mm"));
-    afficherAlerte(tr("<b>Connexion indisponible (%1) :</b> %2 — affichage des dernières données connues (%3).")
-                       .arg(symbole.toHtmlEscaped(), message.toHtmlEscaped(), horodatage.toHtmlEscaped()));
+    const bool disponible = m_cacheActions.contains(symbole) && m_cacheActions.value(symbole).coursActuel > 0.0;
+    const QString suite = disponible ? tr("Dernières données reçues conservées.")
+                                     : tr("Aucune donnée disponible pour ce titre.");
+    afficherAlerte(tr("<b>Connexion indisponible (%1) :</b> %2 — %3")
+                       .arg(symbole.toHtmlEscaped(), message.toHtmlEscaped(), suite.toHtmlEscaped()));
 }
 
 void BoursePage::rafraichirTableau()
@@ -616,7 +618,9 @@ void BoursePage::rafraichirDetail()
     m_variationLabel->style()->unpolish(m_variationLabel);
     m_variationLabel->style()->polish(m_variationLabel);
 
-    m_variationLabel->setText(QStringLiteral("%1 %2 (%3 %)")
+    if (act.coursActuel <= 0.0 || act.historique.size() < 2) {
+        m_variationLabel->setText(QStringLiteral("—"));
+    } else m_variationLabel->setText(QStringLiteral("%1 %2 (%3 %)")
                                   .arg(hausse ? QStringLiteral("▲") : QStringLiteral("▼"),
                                        fr.toString(std::abs(act.variationAbs), 'f', 2),
                                        fr.toString(std::abs(act.variationPct), 'f', 2)));
