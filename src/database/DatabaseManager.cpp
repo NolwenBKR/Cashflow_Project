@@ -140,7 +140,7 @@ bool DatabaseManager::resetAllData(bool garderCategories)
     // Ordre important : d'abord les tables qui pointent vers les autres
     QStringList tables = {
         "transaction_etiquettes", "transactions", "budget_categories", "budgets",
-        "recurrences", "cours_bourse", "actions_suivies", "accounts"
+        "recurrences", "bourse_cache", "cours_bourse", "actions_suivies", "accounts"
     };
     if (!garderCategories) {
         tables << "etiquettes" << "categories";
@@ -342,6 +342,22 @@ bool DatabaseManager::createTables()
                     FOREIGN KEY (symbole) REFERENCES actions_suivies(symbole) ON DELETE CASCADE
                 );
         )",
+        R"(
+                CREATE TABLE IF NOT EXISTS bourse_cache (
+                    symbole TEXT PRIMARY KEY REFERENCES actions_suivies(symbole) ON DELETE CASCADE,
+                    place TEXT, devise TEXT, source TEXT, reception TEXT,
+                    cours REAL, variation_abs REAL, variation_pct REAL
+                );
+        )",
+        R"(CREATE TABLE IF NOT EXISTS bourse_initialisation (id INTEGER PRIMARY KEY CHECK(id = 1));)",
+        R"(
+                INSERT OR IGNORE INTO actions_suivies(symbole, nom, ordre)
+                SELECT 'AAPL', 'Apple', 0 WHERE NOT EXISTS (SELECT 1 FROM bourse_initialisation)
+                UNION ALL SELECT 'MSFT', 'Microsoft', 1 WHERE NOT EXISTS (SELECT 1 FROM bourse_initialisation)
+                UNION ALL SELECT 'TSLA', 'Tesla', 2 WHERE NOT EXISTS (SELECT 1 FROM bourse_initialisation)
+                UNION ALL SELECT 'NVDA', 'NVIDIA', 3 WHERE NOT EXISTS (SELECT 1 FROM bourse_initialisation);
+        )",
+        R"(INSERT OR IGNORE INTO bourse_initialisation(id) VALUES (1);)",
         R"(
                 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
 

@@ -224,7 +224,7 @@ void BourseService::traiterReponse(const QString &symbole, const QString &range,
 
     ActionCotee action;
     action.source = QStringLiteral("Yahoo Finance");
-    action.symbole = meta.value(QStringLiteral("symbol")).toString(symbole).toUpper();
+    action.symbole = symbole;
     action.nom = meta.value(QStringLiteral("longName")).toString();
     if (action.nom.isEmpty()) {
         action.nom = meta.value(QStringLiteral("shortName")).toString(action.symbole);
@@ -303,7 +303,14 @@ void BourseService::traiterTwelveData(const QString &symbole, const QString &ran
     const QJsonObject meta = root.value(QStringLiteral("meta")).toObject();
     ActionCotee action;
     action.symbole = symbole;
-    action.nom = meta.value(QStringLiteral("symbol")).toString(symbole);
+    action.nom = meta.value(QStringLiteral("name")).toString();
+    if (action.nom.isEmpty()) {
+        if (symbole == QLatin1String("AAPL")) action.nom=QStringLiteral("Apple");
+        else if (symbole == QLatin1String("MSFT")) action.nom=QStringLiteral("Microsoft");
+        else if (symbole == QLatin1String("TSLA")) action.nom=QStringLiteral("Tesla");
+        else if (symbole == QLatin1String("NVDA")) action.nom=QStringLiteral("NVIDIA");
+        else action.nom=symbole;
+    }
     action.place = meta.value(QStringLiteral("exchange")).toString();
     action.devise = meta.value(QStringLiteral("currency")).toString();
     action.source = QStringLiteral("Twelve Data (clôtures journalières)");

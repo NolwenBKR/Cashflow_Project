@@ -33,6 +33,9 @@ private slots:
 
 private:
     void buildUi();
+    void chargerSuivi();
+    bool enregistrerAction(const ActionCotee &action, QString *erreur);
+    QStringList m_erreursReseau;
     void rafraichirTableau();
     void rafraichirDetail();
     QString periodeVersRange(int index) const;
