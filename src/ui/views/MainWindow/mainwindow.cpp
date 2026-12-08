@@ -1,7 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "../../../core/router/AppRouter.h"
-
+#include "../Transactions/TransactionsPage.h"
 #include <QDebug>
 
 namespace {
@@ -93,7 +93,6 @@ MainWindow::MainWindow(QWidget *parent)
         tr("Budgets"),
         tr("Récurrences"),
         tr("Rapports"),
-        tr("Bourse"),
         tr("Import / Export")
     });
 
@@ -129,13 +128,12 @@ MainWindow::MainWindow(QWidget *parent)
     pages->setObjectName("stackedPages");
 
     pages->addWidget(new TableauDeBordPage(pages));                     // 0
-    pages->addWidget(pageAVenir(tr("Transactions"), pages));            // 1
+    pages->addWidget(new TransactionsPage(pages));                      // 1
     pages->addWidget(new ComptesPage(pages));                           // 2
     pages->addWidget(new CategoriesPage(pages));  // 3
     pages->addWidget(pageAVenir(tr("Budgets"), pages));                 // 4
     pages->addWidget(pageAVenir(tr("Récurrences"), pages));             // 5
     pages->addWidget(new RapportsPage(pages));                          // 6
-    pages->addWidget(pageAVenir(tr("Bourse"), pages));                  // 7
     pages->addWidget(new ImportExportPage(pages));                      // 8
 
     auto *parametres = new QWidget(pages);
@@ -174,7 +172,7 @@ MainWindow::MainWindow(QWidget *parent)
         boutonParametres->setChecked(true);
         navList->clearSelection();
         navList->setCurrentRow(-1);
-        pages->setCurrentIndex(9);
+        pages->setCurrentIndex(8);
     });
 
     navList->setCurrentRow(0);

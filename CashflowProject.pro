@@ -30,6 +30,7 @@ SOURCES += \
     src/ui/components/table.cpp \
     src/ui/dialogs/BudgetDialog.cpp \
     src/ui/dialogs/RecurrenceDialog.cpp \
+    src/ui/dialogs/TransactionDialog.cpp \
     src/ui/views/Budgets/BudgetsPage.cpp \
     src/ui/views/MainWindow/mainwindow.cpp \
     src/ui/dialogs/CategoryTagDialog.cpp \
@@ -39,13 +40,13 @@ SOURCES += \
     src/ui/utils/theme.cpp \
     src/ui/views/Categories/CategoriesPage.cpp \
     src/ui/views/Comptes/ComptesPage.cpp \
-    src/ui/views/Bourse/BoursePage.cpp \
     src/ui/views/Recurrences/RecurrencesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/Rapports/rapportspage.cpp \
-    src/ui/views/TableauDeBord/TableauDeBordPage.cpp
+    src/ui/views/TableauDeBord/TableauDeBordPage.cpp \
+    src/ui/views/Transactions/TransactionsPage.cpp
 
-HEADERS += \
+ HEADERS += \
     src/core/interfaces/IRecurrenceRepository.h \
     src/core/models/Recurrence.h \
     src/core/services/BourseService.h \
@@ -75,6 +76,7 @@ HEADERS += \
     src/ui/components/table.h \
     src/ui/dialogs/BudgetDialog.h \
     src/ui/dialogs/RecurrenceDialog.h \
+    src/ui/dialogs/TransactionDialog.h \
     src/ui/views/Budgets/BudgetsPage.h \
     src/ui/views/MainWindow/mainwindow.h \
     src/ui/dialogs/CategoryTagDialog.h \
@@ -84,11 +86,11 @@ HEADERS += \
     src/ui/utils/theme.h \
     src/ui/views/Categories/CategoriesPage.h \
     src/ui/views/Comptes/ComptesPage.h \
-    src/ui/views/Bourse/BoursePage.h \
     src/ui/views/Recurrences/RecurrencesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/Rapports/rapportspage.h \
-    src/ui/views/TableauDeBord/TableauDeBordPage.h
+    src/ui/views/TableauDeBord/TableauDeBordPage.h \
+    src/ui/views/Transactions/TransactionsPage.h
 
 FORMS += \
     src/ui/views/MainWindow/mainwindow.ui
@@ -101,6 +103,7 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 RESOURCES += \
     src/resources/ressources.qrc \
     src/ui/themes/themes.qrc
+QT += charts
 
 DISTFILES += \
     src/resources/styles/light.qss

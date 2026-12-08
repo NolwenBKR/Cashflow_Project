@@ -13,11 +13,10 @@
 #include "../../ui/views/Comptes/ComptesPage.h"
 #include "../../ui/views/Budgets/BudgetsPage.h"
 #include "../../ui/views/Recurrences/RecurrencesPage.h"
-#include "../../ui/views/Bourse/BoursePage.h"
 #include "../../ui/views/Categories/CategoriesPage.h"
 #include "../../ui/views/ImportExport/ImportExportPage.h"
 #include "../../ui/views/TableauDeBord/TableauDeBordPage.h"
-
+#include "../../ui/views/Transactions/TransactionsPage.h"
 namespace {
 
 QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
@@ -79,7 +78,14 @@ QList<Route> buildAppRoutes() {
                 return new TableauDeBordPage();
             }
         ),
-        makeRoute(QStringLiteral("transactions"),  QObject::tr("Transactions"),            QStringLiteral("view-history")),
+                Route(
+                    QStringLiteral("transactions"),
+                    QObject::tr("Transactions"),
+                    QIcon::fromTheme(QStringLiteral("view-history")),
+                    [](const QVariantMap &params) -> QWidget* {
+                        return new TransactionsPage();
+                    }
+                ),
         // Comptes
         Route(
             QStringLiteral("accounts"),
@@ -123,15 +129,6 @@ QList<Route> buildAppRoutes() {
             QIcon::fromTheme(QStringLiteral("document-properties")),
             [](const QVariantMap &params) -> QWidget* {
                 return new RapportsPage();
-            }
-        ),
-        // Bourse
-        Route(
-            QStringLiteral("stock_market"),
-            QObject::tr("Bourse"),
-            QIcon::fromTheme(QStringLiteral("office-chart-line")),
-            [](const QVariantMap &params) -> QWidget* {
-                return new BoursePage();
             }
         ),
         // Import / Export

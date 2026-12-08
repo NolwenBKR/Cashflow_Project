@@ -1,0 +1,379 @@
+#include "TransactionsPage.h"
+
+#include "../../dialogs/TransactionDialog.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDateEdit>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QLocale>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QVBoxLayout>
+#include <algorithm>
+
+TransactionsPage::TransactionsPage(QWidget *parent)
+    : QWidget(parent)
+{
+    buildUi();
+    rafraichir();
+}
+
+void TransactionsPage::buildUi()
+{
+    auto *titre = new QLabel(tr("Transactions"), this);
+    titre->setObjectName("pageTitle");
+    QFont f = titre->font();
+    f.setPointSize(f.pointSize() + 6);
+    f.setBold(true);
+    titre->setFont(f);
+
+    auto *btnAjouter = new QPushButton(tr("+ Ajouter"), this);
+    m_btnModifier = new QPushButton(tr("Modifier"), this);
+    m_btnSupprimer = new QPushButton(tr("Supprimer"), this);
+
+    auto *entete = new QHBoxLayout;
+    entete->addWidget(titre);
+    entete->addStretch();
+    entete->addWidget(btnAjouter);
+    entete->addWidget(m_btnModifier);
+    entete->addWidget(m_btnSupprimer);
+
+    // Ligne 1 de filtres : Compte, Catégorie, Type, Période
+    m_filtreCompte = new QComboBox(this);
+    m_filtreCategorie = new QComboBox(this);
+
+    m_filtreType = new QComboBox(this);
+    m_filtreType->addItem(tr("Tous les types"), 0);
+    m_filtreType->addItem(tr("Dépenses"), static_cast<int>(Transaction::Type::Depense));
+    m_filtreType->addItem(tr("Approvisionnements"), static_cast<int>(Transaction::Type::Approvisionnement));
+
+    m_filtrePeriode = new QCheckBox(tr("Période"), this);
+    m_dateFin = new QDateEdit(QDate::currentDate(), this);
+    m_dateDebut = new QDateEdit(QDate::currentDate().addMonths(-1), this);
+    for (QDateEdit *d : {m_dateDebut, m_dateFin}) {
+        d->setCalendarPopup(true);
+        d->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
+        d->setEnabled(false);
+    }
+
+    auto *filtres1 = new QHBoxLayout;
+    filtres1->addWidget(new QLabel(tr("Compte"), this));
+    filtres1->addWidget(m_filtreCompte);
+    filtres1->addWidget(new QLabel(tr("Catégorie"), this));
+    filtres1->addWidget(m_filtreCategorie);
+    filtres1->addWidget(new QLabel(tr("Type"), this));
+    filtres1->addWidget(m_filtreType);
+    filtres1->addWidget(m_filtrePeriode);
+    filtres1->addWidget(m_dateDebut);
+    filtres1->addWidget(new QLabel(tr("au"), this));
+    filtres1->addWidget(m_dateFin);
+    filtres1->addStretch();
+
+    // Ligne 2 de filtres : Montants min/max, Recherche texte, Réinitialiser
+    m_montantMin = new QSpinBox(this);
+    m_montantMin->setRange(0, 2000000000);
+    m_montantMin->setSpecialValueText(tr("Montant min"));
+    m_montantMin->setSuffix(QStringLiteral(" FCFA"));
+    m_montantMin->setGroupSeparatorShown(true);
+
+    m_montantMax = new QSpinBox(this);
+    m_montantMax->setRange(0, 2000000000);
+    m_montantMax->setSpecialValueText(tr("Montant max"));
+    m_montantMax->setSuffix(QStringLiteral(" FCFA"));
+    m_montantMax->setGroupSeparatorShown(true);
+
+    m_filtreTexte = new QLineEdit(this);
+    m_filtreTexte->setPlaceholderText(tr("Rechercher (libellé, description)..."));
+    m_filtreTexte->setClearButtonEnabled(true);
+
+    auto *btnResetFiltres = new QPushButton(tr("Réinitialiser"), this);
+
+    auto *filtres2 = new QHBoxLayout;
+    filtres2->addWidget(m_montantMin);
+    filtres2->addWidget(m_montantMax);
+    filtres2->addWidget(m_filtreTexte, 1);
+    filtres2->addWidget(btnResetFiltres);
+
+    m_table = new Table(this);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+
+    QVector<TableColumn<Transaction>> colonnes;
+
+    TableColumn<Transaction> cDate;
+    cDate.title = tr("Date");
+    cDate.textValue = [](const Transaction &t, int) {
+        return t.date().toString(QStringLiteral("dd/MM/yyyy"));
+    };
+    colonnes.append(cDate);
+
+    TableColumn<Transaction> cNom;
+    cNom.title = tr("Libellé");
+    cNom.textValue = [](const Transaction &t, int) { return t.nom(); };
+    colonnes.append(cNom);
+
+    TableColumn<Transaction> cMontant;
+    cMontant.title = tr("Montant");
+    cMontant.alignment = Qt::AlignRight | Qt::AlignVCenter;
+    cMontant.textValue = [this](const Transaction &t, int) { return formaterMontant(t); };
+    colonnes.append(cMontant);
+
+    TableColumn<Transaction> cCat;
+    cCat.title = tr("Catégorie");
+    cCat.textValue = [this](const Transaction &t, int) {
+        return m_nomsCategories.value(t.categoryId());
+    };
+    colonnes.append(cCat);
+
+    TableColumn<Transaction> cCompte;
+    cCompte.title = tr("Compte");
+    cCompte.textValue = [this](const Transaction &t, int) {
+        return m_nomsComptes.value(t.accountId());
+    };
+    colonnes.append(cCompte);
+
+    m_table->setColumns<Transaction>(colonnes);
+
+    m_info = new QLabel(this);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(24, 24, 24, 24);
+    layout->setSpacing(12);
+    layout->addLayout(entete);
+    layout->addLayout(filtres1);
+    layout->addLayout(filtres2);
+    layout->addWidget(m_table, 1);
+    layout->addWidget(m_info);
+
+    connect(btnAjouter, &QPushButton::clicked, this, &TransactionsPage::onAjouter);
+    connect(m_btnModifier, &QPushButton::clicked, this, &TransactionsPage::onModifier);
+    connect(m_btnSupprimer, &QPushButton::clicked, this, &TransactionsPage::onSupprimer);
+    connect(btnResetFiltres, &QPushButton::clicked, this, &TransactionsPage::reinitialiserFiltres);
+    connect(m_table, &Table::rowDoubleClicked, this, [this](int) { onModifier(); });
+    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { onModifier(); });
+
+    auto surFiltre = [this] {
+        if (!m_chargementEnCours) {
+            appliquerFiltres();
+        }
+    };
+
+    connect(m_filtreCompte, QOverload<int>::of(&QComboBox::currentIndexChanged), this, surFiltre);
+    connect(m_filtreCategorie, QOverload<int>::of(&QComboBox::currentIndexChanged), this, surFiltre);
+    connect(m_filtreType, QOverload<int>::of(&QComboBox::currentIndexChanged), this, surFiltre);
+    connect(m_filtrePeriode, &QCheckBox::toggled, this, [this](bool actif) {
+        m_dateDebut->setEnabled(actif);
+        m_dateFin->setEnabled(actif);
+        if (!m_chargementEnCours) {
+            appliquerFiltres();
+        }
+    });
+    connect(m_dateDebut, &QDateEdit::dateChanged, this, surFiltre);
+    connect(m_dateFin, &QDateEdit::dateChanged, this, surFiltre);
+    connect(m_montantMin, QOverload<int>::of(&QSpinBox::valueChanged), this, surFiltre);
+    connect(m_montantMax, QOverload<int>::of(&QSpinBox::valueChanged), this, surFiltre);
+    connect(m_filtreTexte, &QLineEdit::textChanged, this, surFiltre);
+}
+
+void TransactionsPage::chargerReferences()
+{
+    m_comptes = m_comptesRepo.findAll();
+    m_categories = m_categoriesRepo.findAll();
+
+    m_nomsComptes.clear();
+    for (const Compte &c : m_comptes) {
+        m_nomsComptes.insert(c.id(), c.nom());
+    }
+
+    m_nomsCategories.clear();
+    for (const Category &c : m_categories) {
+        m_nomsCategories.insert(c.id(), c.nom());
+    }
+
+    const int compteCourant = m_filtreCompte->currentData().toInt();
+    const int categorieCourante = m_filtreCategorie->currentData().toInt();
+
+    m_filtreCompte->blockSignals(true);
+    m_filtreCompte->clear();
+    m_filtreCompte->addItem(tr("Tous les comptes"), 0);
+    for (const Compte &c : m_comptes) {
+        m_filtreCompte->addItem(c.nom(), c.id());
+    }
+    m_filtreCompte->setCurrentIndex(qMax(0, m_filtreCompte->findData(compteCourant)));
+    m_filtreCompte->blockSignals(false);
+
+    m_filtreCategorie->blockSignals(true);
+    m_filtreCategorie->clear();
+    m_filtreCategorie->addItem(tr("Toutes les catégories"), 0);
+    for (const Category &c : m_categories) {
+        m_filtreCategorie->addItem(c.nom(), c.id());
+    }
+    m_filtreCategorie->setCurrentIndex(qMax(0, m_filtreCategorie->findData(categorieCourante)));
+    m_filtreCategorie->blockSignals(false);
+}
+
+void TransactionsPage::rafraichir()
+{
+    m_chargementEnCours = true;
+    chargerReferences();
+
+    QString erreur;
+    m_toutes = m_transactionsRepo.findAll(&erreur);
+    if (!erreur.isEmpty()) {
+        QMessageBox::warning(this, tr("Erreur"), erreur);
+    }
+
+    m_chargementEnCours = false;
+    appliquerFiltres();
+}
+
+void TransactionsPage::appliquerFiltres()
+{
+    const int compteId = m_filtreCompte->currentData().toInt();
+    const int categorieId = m_filtreCategorie->currentData().toInt();
+    const int typeFiltre = m_filtreType->currentData().toInt();
+    const bool periode = m_filtrePeriode->isChecked();
+    const QDate debut = m_dateDebut->date();
+    const QDate fin = m_dateFin->date();
+    const qint64 minUnites = static_cast<qint64>(m_montantMin->value()) * TransactionFormat::Diviseur;
+    const qint64 maxUnites = static_cast<qint64>(m_montantMax->value()) * TransactionFormat::Diviseur;
+    const QString texte = m_filtreTexte->text().trimmed();
+
+    qint64 totalEntrees = 0;
+    qint64 totalSorties = 0;
+    qint64 soldeSelection = 0;
+
+    m_affichees.clear();
+    for (const Transaction &t : m_toutes) {
+        if (compteId != 0 && t.accountId() != compteId) continue;
+        if (categorieId != 0 && t.categoryId() != categorieId) continue;
+        if (typeFiltre != 0 && static_cast<int>(t.type()) != typeFiltre) continue;
+        if (periode && (t.date() < debut || t.date() > fin)) continue;
+        if (minUnites > 0 && t.montant() < minUnites) continue;
+        if (maxUnites > 0 && t.montant() > maxUnites) continue;
+        if (!texte.isEmpty()
+            && !t.nom().contains(texte, Qt::CaseInsensitive)
+            && !t.description().contains(texte, Qt::CaseInsensitive)) {
+            continue;
+        }
+
+        m_affichees.append(t);
+        soldeSelection += t.montantDelta();
+        if (t.type() == Transaction::Type::Approvisionnement) {
+            totalEntrees += t.montant();
+        } else {
+            totalSorties += t.montant();
+        }
+    }
+
+    std::sort(m_affichees.begin(), m_affichees.end(),
+              [](const Transaction &a, const Transaction &b) {
+                  if (a.date() != b.date()) return a.date() > b.date();
+                  return a.time() > b.time();
+              });
+
+    m_table->setData<Transaction>(QVector<Transaction>::fromList(m_affichees));
+
+    const QLocale fr(QLocale::French);
+    m_info->setText(
+        tr("%1 transaction(s) — Entrées : +%2 FCFA · Dépenses : -%3 FCFA · Solde sélection : %4 FCFA")
+            .arg(m_affichees.size())
+            .arg(fr.toString(totalEntrees / TransactionFormat::Diviseur))
+            .arg(fr.toString(totalSorties / TransactionFormat::Diviseur))
+            .arg(fr.toString(soldeSelection / TransactionFormat::Diviseur)));
+}
+
+void TransactionsPage::reinitialiserFiltres()
+{
+    m_chargementEnCours = true;
+    m_filtreCompte->setCurrentIndex(0);
+    m_filtreCategorie->setCurrentIndex(0);
+    m_filtreType->setCurrentIndex(0);
+    m_filtrePeriode->setChecked(false);
+    m_dateDebut->setDate(QDate::currentDate().addMonths(-1));
+    m_dateFin->setDate(QDate::currentDate());
+    m_montantMin->setValue(0);
+    m_montantMax->setValue(0);
+    m_filtreTexte->clear();
+    m_chargementEnCours = false;
+
+    appliquerFiltres();
+}
+
+QString TransactionsPage::formaterMontant(const Transaction &t) const
+{
+    const double montantAffichage = double(t.montant()) / TransactionFormat::Diviseur;
+    const QString valeur = (TransactionFormat::Diviseur == 1)
+                               ? QLocale(QLocale::French).toString(qRound64(montantAffichage))
+                               : QLocale(QLocale::French).toString(montantAffichage, 'f', 2);
+    return (t.type() == Transaction::Type::Depense ? QStringLiteral("- ") : QStringLiteral("+ "))
+           + valeur + QStringLiteral(" FCFA");
+}
+
+void TransactionsPage::onAjouter()
+{
+    TransactionDialog dlg(m_comptes, m_categories, Transaction(), this);
+    if (dlg.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    Transaction t = dlg.transaction();
+    QString erreur;
+    if (!m_transactionsRepo.create(t, &erreur)) {
+        QMessageBox::warning(this, tr("Erreur"), erreur);
+        return;
+    }
+
+    rafraichir();
+}
+
+void TransactionsPage::onModifier()
+{
+    const int ligne = m_table->currentRow();
+    if (ligne < 0 || ligne >= m_affichees.size()) {
+        QMessageBox::information(this, tr("Modifier"), tr("Sélectionnez d'abord une transaction."));
+        return;
+    }
+
+    TransactionDialog dlg(m_comptes, m_categories, m_affichees.at(ligne), this);
+    if (dlg.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QString erreur;
+    if (!m_transactionsRepo.update(dlg.transaction(), &erreur)) {
+        QMessageBox::warning(this, tr("Erreur"), erreur);
+        return;
+    }
+
+    rafraichir();
+}
+
+void TransactionsPage::onSupprimer()
+{
+    const int ligne = m_table->currentRow();
+    if (ligne < 0 || ligne >= m_affichees.size()) {
+        QMessageBox::information(this, tr("Supprimer"), tr("Sélectionnez d'abord une transaction."));
+        return;
+    }
+
+    const Transaction &t = m_affichees.at(ligne);
+    if (QMessageBox::question(this, tr("Supprimer"),
+                              tr("Supprimer la transaction « %1 » ?").arg(t.nom()))
+        != QMessageBox::Yes) {
+        return;
+    }
+
+    QString erreur;
+    if (!m_transactionsRepo.remove(t.id(), &erreur)) {
+        QMessageBox::warning(this, tr("Erreur"), erreur);
+        return;
+    }
+
+    rafraichir();
+}
