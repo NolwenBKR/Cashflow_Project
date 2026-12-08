@@ -19,7 +19,7 @@
 #include <QSizePolicy>
 #include <QStringList>
 #include <QVBoxLayout>
-
+#include <QGridLayout>
 #include <algorithm>
 
 namespace {
@@ -57,12 +57,14 @@ TableauDeBordPage::TableauDeBordPage(QWidget *parent)
     m_erreur->setWordWrap(true);
     m_erreur->hide();
 
-    auto *cartes = new QHBoxLayout;
+    auto *cartes = new QGridLayout;
     cartes->setSpacing(12);
-    cartes->addWidget(creerCarte(this, tr("Solde total"), &m_total));
-    cartes->addWidget(creerCarte(this, tr("Revenus du mois"), &m_revenus));
-    cartes->addWidget(creerCarte(this, tr("Dépenses du mois"), &m_depenses));
-    cartes->addWidget(creerCarte(this, tr("Bilan du mois"), &m_bilan));
+    cartes->addWidget(creerCarte(this, tr("Solde total"), &m_total), 0, 0);
+    cartes->addWidget(creerCarte(this, tr("Revenus du mois"), &m_revenus), 0, 1);
+    cartes->addWidget(creerCarte(this, tr("Dépenses du mois"), &m_depenses), 1, 0);
+    cartes->addWidget(creerCarte(this, tr("Bilan du mois"), &m_bilan), 1, 1);
+    cartes->setColumnStretch(0, 1);
+    cartes->setColumnStretch(1, 1);
     m_revenus->setProperty("role", QStringLiteral("financial-positive"));
     m_depenses->setProperty("role", QStringLiteral("financial-negative"));
 
