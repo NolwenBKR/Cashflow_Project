@@ -28,6 +28,8 @@ SOURCES += \
     src/main.cpp \
     src/resources/routes/routes.cpp \
     src/ui/components/table.cpp \
+    src/ui/components/CategoryBadge.cpp \
+    src/ui/components/TagBadge.cpp \
     src/ui/dialogs/BudgetDialog.cpp \
     src/ui/dialogs/RecurrenceDialog.cpp \
     src/ui/dialogs/TransactionDialog.cpp \
@@ -75,6 +77,8 @@ HEADERS += \
     src/database/repositories/TransactionRepository.h \
     src/resources/routes/routes.h \
     src/ui/components/table.h \
+    src/ui/components/CategoryBadge.h \
+    src/ui/components/TagBadge.h \
     src/ui/dialogs/BudgetDialog.h \
     src/ui/dialogs/RecurrenceDialog.h \
     src/ui/dialogs/TransactionDialog.h \

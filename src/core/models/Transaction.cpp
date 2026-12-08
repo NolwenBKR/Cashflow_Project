@@ -9,7 +9,8 @@ Transaction::Transaction(int id,
                          int categoryId,
                          int accountId,
                          Type type,
-                         int recurrenceId)
+                         int recurrenceId,
+                         const QList<int> &etiquetteIds)
     : m_date(date)
     , m_time(time)
     , m_nom(nom)
@@ -19,6 +20,7 @@ Transaction::Transaction(int id,
     , m_accountId(accountId)
     , m_type(type)
     , m_recurrenceId(recurrenceId)
+    , m_etiquetteIds(etiquetteIds)
 {
     setId(id);
 }
@@ -54,6 +56,9 @@ void Transaction::setType(Type type) { m_type = type; }
 
 int Transaction::recurrenceId() const { return m_recurrenceId; }
 void Transaction::setRecurrenceId(int recurrenceId) { m_recurrenceId = recurrenceId; }
+
+QList<int> Transaction::etiquetteIds() const { return m_etiquetteIds; }
+void Transaction::setEtiquetteIds(const QList<int> &etiquetteIds) { m_etiquetteIds = etiquetteIds; }
 
 QString Transaction::typeToString(Type type)
 {

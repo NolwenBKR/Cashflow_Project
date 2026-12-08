@@ -1,6 +1,7 @@
 #include "BudgetDialog.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDateEdit>
 #include <QFrame>
 #include <QGridLayout>
@@ -108,9 +109,9 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     catsOuterLayout->addWidget(scrollArea);
     rootLayout->addWidget(catsFrame);
 
-    // 3. Plafond + Date de début + Date de fin
-    auto *rowDatesPlafond = new QHBoxLayout();
-    rowDatesPlafond->setSpacing(12);
+    // 3. Plafond + période
+    auto *rowPlafondPeriode = new QHBoxLayout();
+    rowPlafondPeriode->setSpacing(12);
 
     auto *plafondCol = new QVBoxLayout();
     plafondCol->setSpacing(6);
@@ -124,11 +125,32 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     plafondCol->addWidget(plafondLabel);
     plafondCol->addWidget(m_plafondSpin);
 
+    auto *periodeCol = new QVBoxLayout();
+    periodeCol->setSpacing(6);
+    auto *periodeLabel = new QLabel(tr("Période"), this);
+    periodeLabel->setProperty("role", QStringLiteral("field-label"));
+    m_periodeCombo = new QComboBox(this);
+    m_periodeCombo->setObjectName(QStringLiteral("budgetPeriod"));
+    m_periodeCombo->addItem(tr("Hebdomadaire"), QStringLiteral("hebdomadaire"));
+    m_periodeCombo->addItem(tr("Mensuelle"), QStringLiteral("mensuelle"));
+    m_periodeCombo->addItem(tr("Annuelle"), QStringLiteral("annuelle"));
+    periodeCol->addWidget(periodeLabel);
+    periodeCol->addWidget(m_periodeCombo);
+
+    rowPlafondPeriode->addLayout(plafondCol, 1);
+    rowPlafondPeriode->addLayout(periodeCol, 1);
+    rootLayout->addLayout(rowPlafondPeriode);
+
+    // 4. Période couverte, calculée depuis sa date de début
+    auto *rowDates = new QHBoxLayout();
+    rowDates->setSpacing(12);
+
     auto *debutCol = new QVBoxLayout();
     debutCol->setSpacing(6);
     auto *debutLabel = new QLabel(tr("Date de début"), this);
     debutLabel->setProperty("role", QStringLiteral("field-label"));
     m_dateDebutEdit = new QDateEdit(this);
+    m_dateDebutEdit->setObjectName(QStringLiteral("budgetStartDate"));
     m_dateDebutEdit->setCalendarPopup(true);
     m_dateDebutEdit->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
     debutCol->addWidget(debutLabel);
@@ -136,21 +158,22 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
 
     auto *finCol = new QVBoxLayout();
     finCol->setSpacing(6);
-    auto *finLabel = new QLabel(tr("Date de fin"), this);
+    auto *finLabel = new QLabel(tr("Fin de période"), this);
     finLabel->setProperty("role", QStringLiteral("field-label"));
     m_dateFinEdit = new QDateEdit(this);
     m_dateFinEdit->setCalendarPopup(true);
     m_dateFinEdit->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
+    m_dateFinEdit->setEnabled(false);
     finCol->addWidget(finLabel);
     finCol->addWidget(m_dateFinEdit);
 
-    rowDatesPlafond->addLayout(plafondCol, 2);
-    rowDatesPlafond->addLayout(debutCol, 1);
-    rowDatesPlafond->addLayout(finCol, 1);
-    rootLayout->addLayout(rowDatesPlafond);
+    rowDates->addLayout(debutCol, 1);
+    rowDates->addLayout(finCol, 1);
+    rootLayout->addLayout(rowDates);
 
     connect(m_dateDebutEdit, &QDateEdit::dateChanged, this, &BudgetDialog::onDateDebutChanged);
-    connect(m_dateFinEdit, &QDateEdit::dateChanged, this, &BudgetDialog::mettreAJourEtatValidation);
+    connect(m_periodeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &BudgetDialog::onPeriodeChanged);
 
     // 4. Seuil d'alerte
     m_seuilLabel = new QLabel(this);
@@ -193,12 +216,12 @@ void BudgetDialog::peuplerDepuisBudget(const Budget &budget)
 {
     const QDate aujourdhui = QDate::currentDate();
     const QDate debutDefaut(aujourdhui.year(), aujourdhui.month(), 1);
-    const QDate finDefaut(aujourdhui.year(), aujourdhui.month(), aujourdhui.daysInMonth());
 
     if (budget.isNull()) {
         m_plafondSpin->setValue(50000);
         m_dateDebutEdit->setDate(debutDefaut);
-        m_dateFinEdit->setDate(finDefaut);
+        m_periodeCombo->setCurrentIndex(m_periodeCombo->findData(QStringLiteral("mensuelle")));
+        mettreAJourDateFin();
         m_seuilSlider->setValue(80);
         onSeuilChanged(80);
         return;
@@ -206,11 +229,14 @@ void BudgetDialog::peuplerDepuisBudget(const Budget &budget)
 
     m_nomEdit->setText(budget.nom());
     m_plafondSpin->setValue(static_cast<int>(budget.plafond()));
+    const int periodeIndex = m_periodeCombo->findData(budget.periode());
+    m_periodeCombo->setCurrentIndex(periodeIndex >= 0
+                                        ? periodeIndex
+                                        : m_periodeCombo->findData(QStringLiteral("mensuelle")));
 
     const QDate debut = budget.dateDebut().isValid() ? budget.dateDebut() : debutDefaut;
-    const QDate fin = budget.dateFin().isValid() ? budget.dateFin() : finDefaut;
     m_dateDebutEdit->setDate(debut);
-    m_dateFinEdit->setDate(fin < debut ? debut : fin);
+    mettreAJourDateFin();
 
     const int seuil = qBound(10, budget.seuilAlerte(), 100);
     m_seuilSlider->setValue(seuil);
@@ -223,10 +249,35 @@ void BudgetDialog::peuplerDepuisBudget(const Budget &budget)
 
 void BudgetDialog::onDateDebutChanged(const QDate &date)
 {
-    if (m_dateFinEdit && m_dateFinEdit->date() < date) {
-        m_dateFinEdit->setDate(date);
-    }
+    Q_UNUSED(date);
+    mettreAJourDateFin();
     mettreAJourEtatValidation();
+}
+
+void BudgetDialog::onPeriodeChanged(int index)
+{
+    Q_UNUSED(index);
+    mettreAJourDateFin();
+    mettreAJourEtatValidation();
+}
+
+void BudgetDialog::mettreAJourDateFin()
+{
+    if (!m_dateDebutEdit || !m_dateFinEdit || !m_periodeCombo) {
+        return;
+    }
+
+    const QDate debut = m_dateDebutEdit->date();
+    const QString periode = m_periodeCombo->currentData().toString();
+    QDate fin = debut;
+    if (periode == QStringLiteral("hebdomadaire")) {
+        fin = debut.addDays(6);
+    } else if (periode == QStringLiteral("annuelle")) {
+        fin = debut.addYears(1).addDays(-1);
+    } else {
+        fin = debut.addMonths(1).addDays(-1);
+    }
+    m_dateFinEdit->setDate(fin);
 }
 
 void BudgetDialog::onSeuilChanged(int valeur)
@@ -263,10 +314,7 @@ Budget BudgetDialog::budget() const
     resultat.setDateDebut(m_dateDebutEdit->date());
     resultat.setDateFin(m_dateFinEdit->date());
     resultat.setSeuilAlerte(m_seuilSlider->value());
-
-    if (resultat.periode().isEmpty()) {
-        resultat.setPeriode(QStringLiteral("mensuelle"));
-    }
+    resultat.setPeriode(m_periodeCombo->currentData().toString());
 
     QList<int> selectedIds;
     for (auto it = m_casesCategories.begin(); it != m_casesCategories.end(); ++it) {

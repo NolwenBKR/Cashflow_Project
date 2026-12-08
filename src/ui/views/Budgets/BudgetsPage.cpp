@@ -231,14 +231,23 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     badgesScroll->setProperty("role", QStringLiteral("badge-scroll"));
     topRow->addWidget(badgesScroll, 1);
 
-    // Affichage de dateDebut -> dateFin à la place de periode
+    // Afficher la fréquence avec l'intervalle exact couvert par ce budget.
     const QString debutStr = item.dateDebut.isValid()
         ? item.dateDebut.toString(QStringLiteral("dd/MM/yyyy"))
         : QStringLiteral("—");
     const QString finStr = item.dateFin.isValid()
         ? item.dateFin.toString(QStringLiteral("dd/MM/yyyy"))
         : QStringLiteral("—");
-    const QString datesTexte = tr("%1 → %2").arg(debutStr, finStr);
+    QString periodeLabel;
+    if (item.periode == QStringLiteral("hebdomadaire")) {
+        periodeLabel = tr("Hebdomadaire");
+    } else if (item.periode == QStringLiteral("annuelle")) {
+        periodeLabel = tr("Annuelle");
+    } else {
+        periodeLabel = tr("Mensuelle");
+    }
+    const QString datesTexte = tr("%1 · %2 → %3")
+        .arg(periodeLabel, debutStr, finStr);
 
     auto *datesLbl = new QLabel(datesTexte, card);
     datesLbl->setProperty("role", QStringLiteral("muted"));
@@ -422,6 +431,7 @@ void BudgetsPage::rafraichir()
         BudgetItemView view;
         view.id = b.id();
         view.nom = b.nom();
+        view.periode = b.periode();
         view.dateDebut = debutBudget;
         view.dateFin = finBudget;
         view.categoryIds = b.categoryIds();
@@ -449,9 +459,8 @@ void BudgetsPage::rafraichir()
             const QDate d = t.date();
             const bool apresDebut = !debutBudget.isValid() || d >= debutBudget;
             const bool avantFin = !finBudget.isValid() || d <= finBudget;
-            const bool dansMoisCourant = (d >= debutMois && d <= finMois);
 
-            if (apresDebut && avantFin && dansMoisCourant) {
+            if (apresDebut && avantFin) {
                 sommePeriode += t.montant();
                 if (!dateDerniere.isValid() || d >= dateDerniere) {
                     dateDerniere = d;

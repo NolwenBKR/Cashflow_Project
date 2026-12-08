@@ -3,6 +3,7 @@
 
 #include "../../../database/repositories/AccountRepository.h"
 #include "../../../database/repositories/CategoryRepository.h"
+#include "../../../database/repositories/EtiquetteRepository.h"
 #include "../../../database/repositories/TransactionRepository.h"
 #include "../../components/table.h"
 
@@ -37,20 +38,25 @@ private slots:
 
 private:
     void buildUi();
-    void chargerReferences();
+    bool chargerReferences(QString *errorMessage = nullptr);
     QString formaterMontant(const Transaction &t) const;
 
     AccountRepository m_comptesRepo;
     CategoryRepository m_categoriesRepo;
+    EtiquetteRepository m_etiquettesRepo;
     TransactionRepository m_transactionsRepo;
 
     QList<Compte> m_comptes;
     QList<Category> m_categories;
+    QList<Etiquette> m_etiquettes;
     QList<Transaction> m_toutes;
     QList<Transaction> m_affichees;
 
     QHash<int, QString> m_nomsComptes;
     QHash<int, QString> m_nomsCategories;
+    QHash<int, QString> m_couleursCategories;
+    QHash<int, QString> m_nomsEtiquettes;
+    QHash<int, QString> m_couleursEtiquettes;
 
     bool m_chargementEnCours = false;
 

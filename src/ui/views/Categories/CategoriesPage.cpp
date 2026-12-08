@@ -3,6 +3,7 @@
 #include "../../utils/Formatage.h"
 
 #include <QDate>
+#include <QColor>
 #include <QFontMetrics>
 #include <QFrame>
 #include <QHash>
@@ -149,7 +150,7 @@ void CategoriesPage::rafraichir()
                                      .arg(erreur));
             return;
         }
-        tagRows.append(TagRow(etiquette.id(), etiquette.nom(), nombreTransactions));
+        tagRows.append(TagRow(etiquette.id(), etiquette.nom(), etiquette.couleur(), nombreTransactions));
     }
 
     setCategories(categoryRows);
@@ -453,6 +454,10 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
 
         auto *pill = new QLabel(QStringLiteral("#%1").arg(tag.name), pillWrap);
         pill->setProperty("role", QStringLiteral("tag-pill"));
+        const QString tagColor = tag.colorHex.isEmpty() ? QStringLiteral("#0F766E") : tag.colorHex;
+        pill->setStyleSheet(QStringLiteral(
+            "QLabel { color: %1; border: 1px solid %1; border-radius: 5px; padding: 2px 6px; }"
+        ).arg(tagColor));
         pillLayout->addWidget(pill);
         m_tagsTable->setCellWidget(i, 0, pillWrap);
 
@@ -558,7 +563,7 @@ void CategoriesPage::enregistrerCreation(const CategoryTagDialog::Result &result
             return;
         }
     } else {
-        Etiquette etiquette(-1, result.name);
+        Etiquette etiquette(-1, result.name, result.colorHex);
         if (!m_etiquettes.create(etiquette, &erreur)) {
             QMessageBox::warning(this, tr("Erreur"), tr("Impossible de créer l'étiquette :\n%1").arg(erreur));
             return;
@@ -674,7 +679,9 @@ void CategoriesPage::modifierEtiquette(int tagId)
     }
 
     Etiquette modifiee = etiquette;
-    modifiee.setNom(dialogue.resultData().name);
+    const CategoryTagDialog::Result result = dialogue.resultData();
+    modifiee.setNom(result.name);
+    modifiee.setCouleur(result.colorHex);
     if (!m_etiquettes.update(modifiee, &erreur)) {
         QMessageBox::warning(this, tr("Erreur"), tr("Impossible de modifier l'étiquette :\n%1").arg(erreur));
         return;

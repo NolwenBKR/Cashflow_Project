@@ -32,16 +32,19 @@ public:
 private slots:
     void mettreAJourEtatValidation();
     void onDateDebutChanged(const QDate &date);
+    void onPeriodeChanged(int index);
     void onSeuilChanged(int valeur);
 
 private:
     void buildUi(const QList<Category> &categories);
     void peuplerDepuisBudget(const Budget &budget);
+    void mettreAJourDateFin();
 
     Budget m_budgetInitial;
     QLineEdit *m_nomEdit = nullptr;
     QMap<int, QCheckBox *> m_casesCategories;
     QSpinBox *m_plafondSpin = nullptr;
+    QComboBox *m_periodeCombo = nullptr;
     QDateEdit *m_dateDebutEdit = nullptr;
     QDateEdit *m_dateFinEdit = nullptr;
     QSlider *m_seuilSlider = nullptr;
