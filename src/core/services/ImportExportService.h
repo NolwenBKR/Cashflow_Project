@@ -50,7 +50,8 @@ public:
 
     // Insere les lignes valides dans une seule transaction SQL (tout ou rien).
     // Retourne le nombre importe, ou -1 en cas d'erreur.
-    int importer(const QList<LigneImport> &lignes, CategorieInconnue choix, QString *erreur) const;
+    int importer(const QList<LigneImport> &lignes, CategorieInconnue choix, QString *erreur,
+                 int *doublons = nullptr) const;
 };
 
 #endif // IMPORTEXPORTSERVICE_H

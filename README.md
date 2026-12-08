@@ -1,7 +1,61 @@
-# Cashflow_Project
+# Ca$hfl00d
 
-Trouver les DLLs sur :
-https://fr.dll-files.com/libcrypto-1_1.dll.html
-https://fr.dll-files.com/libssl-1_1.dll.html
+Application de gestion financière personnelle en C++11, Qt Widgets et SQLite. Projet académique Qt 2026-2027.
 
-On est reste sur la version 1.1 alors que la verson 4 est deja srti car c'est ce que supporte qt5
+## Environnement de référence
+
+- Qt **5.12.12** (version recommandée), kit Desktop 64 bits.
+- Modules Qt Core, GUI, Widgets, SQL avec pilote QSQLITE, Charts et Network.
+- Qt Creator, qmake, compilateur C++ compatible avec C++11, make (Linux) ou outil correspondant au kit Windows.
+- Internet nécessaire uniquement pour le suivi boursier et l'installation des dépendances.
+
+Qt Creator peut lui-même utiliser Qt 6 : le kit de compilation du projet doit cependant pointer vers Qt 5.12.12. Ne pas retirer Charts du fichier `.pro`.
+
+## Installation Linux (Ubuntu)
+
+Installer le compilateur et les outils de base :
+
+```bash
+sudo apt update
+sudo apt install build-essential git python3-venv gdb
+python3 -m venv ~/.venvs/aqt
+source ~/.venvs/aqt/bin/activate
+pip install aqtinstall
+aqt install-qt linux desktop 5.12.12 gcc_64 -m qtcharts -O "$HOME/Qt"
+```
+
+Si Qt est déjà installé, ne pas réinstaller. Vérifier :
+
+```bash
+QMAKE="$HOME/Qt/5.12.12/gcc_64/bin/qmake"
+"$QMAKE" --version
+test -f "$HOME/Qt/5.12.12/gcc_64/mkspecs/modules/qt_lib_charts.pri"
+```
+
+Installer Qt Creator via le gestionnaire de paquets ou l'installateur Qt. Les dépendances système peuvent varier selon la distribution (notamment le plugin de plateforme XCB et les bibliothèques OpenGL). Vérifier les bibliothèques manquantes avec `ldd` si nécessaire.
+
+```bash
+git clone https://github.com/NolwenBKR/Cashflow_Project.git
+cd Cashflow_Project
+mkdir -p build/qt512
+cd build/qt512
+"$HOME/Qt/5.12.12/gcc_64/bin/qmake" ../../CashflowProject.pro
+make -j2
+./CashflowProject
+```
+
+Utiliser un dossier de compilation distinct pour chaque kit. Dans Qt Creator, ajouter le chemin de qmake dans Préférences > Kits > Versions de Qt, sélectionner le kit Qt 5.12.12, ouvrir `CashflowProject.pro`, exécuter qmake, compiler puis lancer. Si `Unknown module(s) in QT: charts` apparaît, vérifier le kit actif et la présence du module Qt Charts de cette même version. Les avertissements `-Wdeprecated-copy` provenant des en-têtes de Qt avec GCC récent ne sont pas automatiquement des erreurs ; lire la fin du journal de compilation.
+
+## Windows
+
+Installer Qt 5.12.12 avec Qt Charts, un kit Desktop et le compilateur correspondant exactement au kit (MinGW ou MSVC, même architecture). Ouvrir `CashflowProject.pro` dans Qt Creator et sélectionner ce kit. Ne pas mélanger les DLL de Qt de versions ou architectures différentes.
+
+La branche intégrée contient des DLL OpenSSL 1.1 pour Windows. Leur provenance et leur intégrité doivent être vérifiées avant livraison. Ne pas télécharger des DLL au hasard sur des sites tiers. Qt 5.12.12 et OpenSSL 1.1 sont des dépendances anciennes ; le module Bourse doit être testé sur chaque environnement et ne doit pas désactiver la validation TLS pour contourner une incompatibilité. Les fonctionnalités locales peuvent être testées indépendamment de la Bourse. Aucune compatibilité Windows complète n'est attestée par ce document.
+
+## Données locales et tests
+
+Le fichier `cashflood.db` est placé dans `QStandardPaths::AppDataLocation`. Sous Linux, l'emplacement habituel est `~/.local/share/Cashflood/Cashflood/cashflood.db`. Fermer l'application avant toute copie de la base. Les exports ne constituent pas une sauvegarde intégrale : ils transportent les transactions, pas l'ensemble des comptes, étiquettes, budgets, récurrences ou préférences.
+
+Les formats acceptés sont CSV (UTF-8, en-tête `date;nom;description;montant;type;compte;categorie`), JSON (objet avec tableau `transactions`) et XML (racine `cashflood`). Montants en FCFA entiers, dates ISO `AAAA-MM-JJ`, comptes existants. Les catégories sont associées selon le nom et le type. La protection contre les doublons compare les données normalisées et leur multiplicité, sans identifiant externe stable. Les vrais doublons ne sont pas toujours distinguables d'opérations légitimes identiques ; vérifier les imports. Le CSV V1 aplatit les retours ligne et ne doit pas être ouvert comme contenu de confiance dans un tableur lorsqu'il provient d'une source inconnue.
+
+Consulter [la recette Edna](docs/RECETTE_EDNA.md) et [le protocole d'intégration](docs/INTEGRATION.md).

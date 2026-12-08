@@ -92,6 +92,8 @@ private:
      * @return true si toutes les requêtes de création réussissent, false sinon.
      */
     bool createTables();
+    bool migrerSchema();
+    bool possedeColonne(const QString &table, const QString &colonne, bool &presente);
     bool insererDonneesParDefaut();
 
     // Exécute une requête SQL brute interne et met à jour lastError en cas d'échec.
