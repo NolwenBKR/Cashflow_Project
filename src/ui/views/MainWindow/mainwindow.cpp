@@ -1,7 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "../../../core/router/AppRouter.h"
-
+#include "../Transactions/TransactionsPage.h"
 #include <QDebug>
 
 namespace {
@@ -128,7 +128,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->setObjectName("stackedPages");
 
     pages->addWidget(new TableauDeBordPage(pages));                     // 0
-    pages->addWidget(pageAVenir(tr("Transactions"), pages));            // 1
+    pages->addWidget(new TransactionsPage(pages));                      // 1
     pages->addWidget(new ComptesPage(pages));                           // 2
     pages->addWidget(new CategoriesPage(pages));  // 3
     pages->addWidget(pageAVenir(tr("Budgets"), pages));                 // 4

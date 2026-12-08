@@ -16,7 +16,7 @@
 #include "../../ui/views/Categories/CategoriesPage.h"
 #include "../../ui/views/ImportExport/ImportExportPage.h"
 #include "../../ui/views/TableauDeBord/TableauDeBordPage.h"
-
+#include "../../ui/views/Transactions/TransactionsPage.h"
 namespace {
 
 QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
@@ -78,7 +78,14 @@ QList<Route> buildAppRoutes() {
                 return new TableauDeBordPage();
             }
         ),
-        makeRoute(QStringLiteral("transactions"),  QObject::tr("Transactions"),            QStringLiteral("view-history")),
+                Route(
+                    QStringLiteral("transactions"),
+                    QObject::tr("Transactions"),
+                    QIcon::fromTheme(QStringLiteral("view-history")),
+                    [](const QVariantMap &params) -> QWidget* {
+                        return new TransactionsPage();
+                    }
+                ),
         // Comptes
         Route(
             QStringLiteral("accounts"),
