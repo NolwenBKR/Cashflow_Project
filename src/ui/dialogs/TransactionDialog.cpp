@@ -6,6 +6,7 @@
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QLineEdit>
+#include <QLabel>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -21,7 +22,7 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     const bool edition = transaction.id() > 0;
     setWindowTitle(edition ? tr("Modifier la transaction") : tr("Nouvelle transaction"));
     setModal(true);
-    setMinimumWidth(400);
+    setMinimumWidth(460);
 
     m_nom = new QLineEdit(this);
     m_nom->setPlaceholderText(tr("Ex. Courses, Approvisionnement caisse..."));
@@ -52,6 +53,9 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     m_categorie = new QComboBox(this);
 
     auto *form = new QFormLayout;
+    form->setHorizontalSpacing(16);
+    form->setVerticalSpacing(12);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->addRow(tr("Type"), m_type);
     form->addRow(tr("Libellé"), m_nom);
     form->addRow(tr("Montant"), m_montant);
@@ -61,10 +65,20 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     form->addRow(tr("Description"), m_description);
 
     auto *boutons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, this);
-    boutons->button(QDialogButtonBox::Save)->setText(tr("Enregistrer"));
+    boutons->button(QDialogButtonBox::Save)->setText(edition ? tr("Enregistrer") : tr("Créer la transaction"));
+    boutons->button(QDialogButtonBox::Save)->setProperty("variant", QStringLiteral("primary"));
     boutons->button(QDialogButtonBox::Cancel)->setText(tr("Annuler"));
 
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(24, 24, 24, 24);
+    layout->setSpacing(16);
+    auto *titre = new QLabel(edition ? tr("Modifier une opération") : tr("Nouvelle opération"), this);
+    titre->setProperty("role", QStringLiteral("page-title"));
+    auto *aide = new QLabel(tr("Renseignez le montant en FCFA, le compte et la catégorie."), this);
+    aide->setProperty("role", QStringLiteral("muted"));
+    aide->setWordWrap(true);
+    layout->addWidget(titre);
+    layout->addWidget(aide);
     layout->addLayout(form);
     layout->addWidget(boutons);
 

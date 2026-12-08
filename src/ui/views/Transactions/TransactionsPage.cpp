@@ -1,6 +1,7 @@
 #include "TransactionsPage.h"
 
 #include "../../dialogs/TransactionDialog.h"
+#include "../../../core/services/DataNotifier.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -19,6 +20,8 @@ TransactionsPage::TransactionsPage(QWidget *parent)
     : QWidget(parent)
 {
     buildUi();
+    connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
+            this, &TransactionsPage::rafraichir);
     rafraichir();
 }
 
@@ -31,9 +34,15 @@ void TransactionsPage::buildUi()
     f.setBold(true);
     titre->setFont(f);
 
-    auto *btnAjouter = new QPushButton(tr("+ Ajouter"), this);
+    auto *btnAjouter = new QPushButton(tr("+ Nouvelle transaction"), this);
+    btnAjouter->setProperty("variant", QStringLiteral("primary"));
+    btnAjouter->setCursor(Qt::PointingHandCursor);
     m_btnModifier = new QPushButton(tr("Modifier"), this);
     m_btnSupprimer = new QPushButton(tr("Supprimer"), this);
+    m_btnModifier->setProperty("variant", QStringLiteral("secondary"));
+    m_btnSupprimer->setProperty("variant", QStringLiteral("secondary"));
+    m_btnModifier->setEnabled(false);
+    m_btnSupprimer->setEnabled(false);
 
     auto *entete = new QHBoxLayout;
     entete->addWidget(titre);
@@ -47,7 +56,7 @@ void TransactionsPage::buildUi()
     m_filtreCategorie = new QComboBox(this);
 
     m_filtreType = new QComboBox(this);
-    m_filtreType->addItem(tr("Tous les types"), 0);
+    m_filtreType->addItem(tr("Tous les types"), -1);
     m_filtreType->addItem(tr("Dépenses"), static_cast<int>(Transaction::Type::Depense));
     m_filtreType->addItem(tr("Approvisionnements"), static_cast<int>(Transaction::Type::Approvisionnement));
 
@@ -101,6 +110,8 @@ void TransactionsPage::buildUi()
     m_table = new Table(this);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setFocusPolicy(Qt::StrongFocus);
+    m_table->setAlternatingRowColors(true);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     QVector<TableColumn<Transaction>> colonnes;
@@ -145,6 +156,10 @@ void TransactionsPage::buildUi()
     layout->setContentsMargins(24, 24, 24, 24);
     layout->setSpacing(12);
     layout->addLayout(entete);
+    auto *sousTitre = new QLabel(tr("Suivez vos revenus et dépenses. Utilisez les filtres pour retrouver une opération."), this);
+    sousTitre->setProperty("role", QStringLiteral("muted"));
+    sousTitre->setWordWrap(true);
+    layout->addWidget(sousTitre);
     layout->addLayout(filtres1);
     layout->addLayout(filtres2);
     layout->addWidget(m_table, 1);
@@ -155,7 +170,11 @@ void TransactionsPage::buildUi()
     connect(m_btnSupprimer, &QPushButton::clicked, this, &TransactionsPage::onSupprimer);
     connect(btnResetFiltres, &QPushButton::clicked, this, &TransactionsPage::reinitialiserFiltres);
     connect(m_table, &Table::rowDoubleClicked, this, [this](int) { onModifier(); });
-    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { onModifier(); });
+    connect(m_table, &QTableWidget::itemSelectionChanged, this, [this] {
+        const bool selection = !m_table->selectedItems().isEmpty();
+        m_btnModifier->setEnabled(selection);
+        m_btnSupprimer->setEnabled(selection);
+    });
 
     auto surFiltre = [this] {
         if (!m_chargementEnCours) {
@@ -252,7 +271,7 @@ void TransactionsPage::appliquerFiltres()
     for (const Transaction &t : m_toutes) {
         if (compteId != 0 && t.accountId() != compteId) continue;
         if (categorieId != 0 && t.categoryId() != categorieId) continue;
-        if (typeFiltre != 0 && static_cast<int>(t.type()) != typeFiltre) continue;
+        if (typeFiltre != -1 && static_cast<int>(t.type()) != typeFiltre) continue;
         if (periode && (t.date() < debut || t.date() > fin)) continue;
         if (minUnites > 0 && t.montant() < minUnites) continue;
         if (maxUnites > 0 && t.montant() > maxUnites) continue;
@@ -277,7 +296,11 @@ void TransactionsPage::appliquerFiltres()
                   return a.time() > b.time();
               });
 
+    m_table->clearSelection();
     m_table->setData<Transaction>(QVector<Transaction>::fromList(m_affichees));
+    m_table->clearSelection();
+    m_btnModifier->setEnabled(false);
+    m_btnSupprimer->setEnabled(false);
 
     const QLocale fr(QLocale::French);
     m_info->setText(
@@ -317,6 +340,17 @@ QString TransactionsPage::formaterMontant(const Transaction &t) const
 
 void TransactionsPage::onAjouter()
 {
+    chargerReferences();
+    if (m_comptes.isEmpty()) {
+        QMessageBox::information(this, tr("Aucun compte"),
+                                 tr("Créez d’abord un compte dans la rubrique Comptes."));
+        return;
+    }
+    if (m_categories.isEmpty()) {
+        QMessageBox::information(this, tr("Aucune catégorie"),
+                                 tr("Créez d’abord une catégorie dans la rubrique Catégories."));
+        return;
+    }
     TransactionDialog dlg(m_comptes, m_categories, Transaction(), this);
     if (dlg.exec() != QDialog::Accepted) {
         return;
@@ -325,11 +359,17 @@ void TransactionsPage::onAjouter()
     Transaction t = dlg.transaction();
     QString erreur;
     if (!m_transactionsRepo.create(t, &erreur)) {
-        QMessageBox::warning(this, tr("Erreur"), erreur);
+        QMessageBox::warning(this, tr("Enregistrement impossible"),
+                             tr("La transaction n’a pas été créée :\n%1").arg(erreur));
         return;
     }
 
-    rafraichir();
+    DataNotifier::instance().notifier();
+    const bool visible = std::any_of(m_affichees.cbegin(), m_affichees.cend(),
+                                     [&t](const Transaction &item) { return item.id() == t.id(); });
+    if (!visible) {
+        reinitialiserFiltres();
+    }
 }
 
 void TransactionsPage::onModifier()
@@ -351,7 +391,7 @@ void TransactionsPage::onModifier()
         return;
     }
 
-    rafraichir();
+    DataNotifier::instance().notifier();
 }
 
 void TransactionsPage::onSupprimer()
@@ -375,5 +415,5 @@ void TransactionsPage::onSupprimer()
         return;
     }
 
-    rafraichir();
+    DataNotifier::instance().notifier();
 }

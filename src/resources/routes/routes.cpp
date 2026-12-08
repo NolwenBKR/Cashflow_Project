@@ -1,6 +1,9 @@
 #include "routes.h"
 
 #include <QIcon>
+#include <QPushButton>
+#include <QFrame>
+#include "../../ui/dialogs/ResetDialog.h"
 #include <QLabel>
 #include <QList>
 #include <QString>
@@ -150,6 +153,41 @@ QList<Route> buildAppRoutes() {
                 return new ImportExportPage();
             }
         ),
-        makeRoute(QStringLiteral("settings"), QObject::tr("Paramètres"), QStringLiteral("configure"), false),
+        Route(QStringLiteral("settings"), QObject::tr("Paramètres"),
+              QIcon::fromTheme(QStringLiteral("configure")),
+              [](const QVariantMap &) -> QWidget* {
+                  auto *page = new QWidget();
+                  auto *layout = new QVBoxLayout(page);
+                  layout->setContentsMargins(24, 24, 24, 24);
+                  layout->setSpacing(16);
+                  auto *titre = new QLabel(QObject::tr("Paramètres"), page);
+                  titre->setProperty("role", QStringLiteral("page-title"));
+                  auto *intro = new QLabel(QObject::tr("Gérez vos données locales et les préférences de l’application."), page);
+                  intro->setProperty("role", QStringLiteral("muted"));
+                  intro->setWordWrap(true);
+                  layout->addWidget(titre);
+                  layout->addWidget(intro);
+                  auto *carte = new QFrame(page);
+                  carte->setObjectName(QStringLiteral("kpiCard"));
+                  auto *bloc = new QVBoxLayout(carte);
+                  bloc->setContentsMargins(18, 18, 18, 18);
+                  bloc->setSpacing(12);
+                  auto *danger = new QLabel(QObject::tr("Réinitialisation des données"), carte);
+                  danger->setProperty("role", QStringLiteral("card-title"));
+                  auto *description = new QLabel(QObject::tr("Cette action efface les données financières locales. Vérifiez vos sauvegardes avant de continuer."), carte);
+                  description->setWordWrap(true);
+                  auto *bouton = new QPushButton(QObject::tr("Réinitialiser les données…"), carte);
+                  bouton->setStyleSheet(QStringLiteral("QPushButton { background-color: #B42318; color: white; padding: 10px 16px; border-radius: 6px; } QPushButton:hover { background-color: #912018; }"));
+                  bouton->setCursor(Qt::PointingHandCursor);
+                  QObject::connect(bouton, &QPushButton::clicked, page, [page] {
+                      ResetDialog::demanderEtReinitialiser(page);
+                  });
+                  bloc->addWidget(danger);
+                  bloc->addWidget(description);
+                  bloc->addWidget(bouton, 0, Qt::AlignLeft);
+                  layout->addWidget(carte);
+                  layout->addStretch();
+                  return page;
+              }, false),
     };
 }

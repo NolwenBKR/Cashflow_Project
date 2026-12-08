@@ -141,7 +141,6 @@ int main(int argc, char *argv[])
     MainWindow w;
     w.show();
 
-    AppRouter::instance().navigateTo(QStringLiteral("home"));
 
     return a.exec();
 }

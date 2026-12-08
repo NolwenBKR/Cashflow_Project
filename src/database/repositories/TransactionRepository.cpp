@@ -42,10 +42,13 @@ bool TransactionRepository::create(Transaction &transaction, QString *errorMessa
     }
 
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare(R"(
+    if (!query.prepare(R"(
         INSERT INTO transactions (date, time, nom, description, montant, category_id, account_id, type, recurrence_id)
         VALUES (:date, :time, :nom, :description, :montant, :category_id, :account_id, :type, :recurrence_id);
-    )");
+    )")) {
+        setError(errorMessage, query.lastError().text());
+        return false;
+    }
     query.bindValue(":date", transaction.date().toString(Qt::ISODate));
     query.bindValue(":time", transaction.time().isValid() ? QVariant(transaction.time().toString("HH:mm")) : QVariant());
     query.bindValue(":nom", transaction.nom());
@@ -74,7 +77,7 @@ bool TransactionRepository::update(const Transaction &transaction, QString *erro
     }
 
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare(R"(
+    if (!query.prepare(R"(
         UPDATE transactions
         SET date = :date,
             time = :time,
@@ -86,7 +89,10 @@ bool TransactionRepository::update(const Transaction &transaction, QString *erro
             type = :type,
             recurrence_id = :recurrence_id
         WHERE id = :id;
-    )");
+    )")) {
+        setError(errorMessage, query.lastError().text());
+        return false;
+    }
     query.bindValue(":id", transaction.id());
     query.bindValue(":date", transaction.date().toString(Qt::ISODate));
     query.bindValue(":time", transaction.time().isValid() ? QVariant(transaction.time().toString("HH:mm")) : QVariant());
