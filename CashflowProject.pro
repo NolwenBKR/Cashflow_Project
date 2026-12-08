@@ -44,9 +44,10 @@ SOURCES += \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/Rapports/rapportspage.cpp \
     src/ui/views/TableauDeBord/TableauDeBordPage.cpp \
+    src/ui/views/Bourse/BoursePage.cpp \
     src/ui/views/Transactions/TransactionsPage.cpp
 
- HEADERS += \
+HEADERS += \
     src/core/interfaces/IRecurrenceRepository.h \
     src/core/models/Recurrence.h \
     src/core/services/BourseService.h \
@@ -90,6 +91,7 @@ SOURCES += \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/Rapports/rapportspage.h \
     src/ui/views/TableauDeBord/TableauDeBordPage.h \
+    src/ui/views/Bourse/BoursePage.h \
     src/ui/views/Transactions/TransactionsPage.h
 
 FORMS += \
@@ -103,7 +105,6 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 RESOURCES += \
     src/resources/ressources.qrc \
     src/ui/themes/themes.qrc
-QT += charts
 
 DISTFILES += \
     src/resources/styles/light.qss
