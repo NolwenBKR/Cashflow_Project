@@ -1,11 +1,18 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "../../../core/router/AppRouter.h"
+
+#include <QDebug>
+
+namespace {
+constexpr int RouteNameRole = Qt::UserRole + 1;
+}
 #include "../Rapports/rapportspage.h"
 #include "../Comptes/ComptesPage.h"
+#include "../Categories/CategoriesPage.h"
 #include "../../dialogs/ResetDialog.h"
 #include "../ImportExport/ImportExportPage.h"
 #include "../TableauDeBord/TableauDeBordPage.h"
-#include "../Bourse/BoursePage.h"
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -15,7 +22,7 @@
 #include <QVBoxLayout>
 #include <QComboBox>
 #include "../../utils/theme.h"
-namespace {
+/* namespace {
 
 // Page vide en attendant la vraie page du membre concerné
 QWidget *pageAVenir(const QString &titre, QWidget *parent)
@@ -28,13 +35,34 @@ QWidget *pageAVenir(const QString &titre, QWidget *parent)
     return page;
 }
 
-} // namespace
+} // namespace */
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->centralwidget->layout()->setContentsMargins(0, 0, 0, 0);
+    ui->centralwidget->layout()->setSpacing(0);
+
+    updateThemeButtonText();
+
+    setRoutes(AppRouter::instance().routes());
+
+    connect(ui->navList, &QListWidget::itemClicked, this, &MainWindow::onItemClicked);
+    ui->navList->setCurrentRow(0);
+
+    connect(ui->btnSettings, &QPushButton::clicked, this, [] {
+        AppRouter::instance().navigateTo(QStringLiteral("settings"));
+    });
+
+    connect(&AppRouter::instance(), &AppRouter::routeChanged,
+            this, &MainWindow::displayPage);
+
+    connect(ui->btnTheme, &QPushButton::clicked, this, &MainWindow::onToggleTheme);
+
+    AppRouter::instance().navigateTo("dashboard");
+/*
     setWindowTitle(QStringLiteral("Ca$hfl00d"));
     resize(1100, 700);
 
@@ -65,7 +93,6 @@ MainWindow::MainWindow(QWidget *parent)
         tr("Budgets"),
         tr("Récurrences"),
         tr("Rapports"),
-        tr("Bourse"),
         tr("Import / Export")
     });
 
@@ -103,11 +130,10 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(new TableauDeBordPage(pages));                     // 0
     pages->addWidget(pageAVenir(tr("Transactions"), pages));            // 1
     pages->addWidget(new ComptesPage(pages));                           // 2
-    pages->addWidget(pageAVenir(tr("Catégories & étiquettes"), pages));  // 3
+    pages->addWidget(new CategoriesPage(pages));  // 3
     pages->addWidget(pageAVenir(tr("Budgets"), pages));                 // 4
     pages->addWidget(pageAVenir(tr("Récurrences"), pages));             // 5
     pages->addWidget(new RapportsPage(pages));                          // 6
-    pages->addWidget(new BoursePage(pages));                            // 7
     pages->addWidget(new ImportExportPage(pages));                      // 8
 
     auto *parametres = new QWidget(pages);
@@ -146,13 +172,70 @@ MainWindow::MainWindow(QWidget *parent)
         boutonParametres->setChecked(true);
         navList->clearSelection();
         navList->setCurrentRow(-1);
-        pages->setCurrentIndex(9);
+        pages->setCurrentIndex(8);
     });
 
     navList->setCurrentRow(0);
+*/
 }
 
 MainWindow::~MainWindow()
 {
     delete ui;
+}
+
+
+void MainWindow::setRoutes(const QList<Route> &routes) {
+    ui->navList->clear();
+    for (const Route &route : routes) {
+        if (!route.onSidebar()) continue;
+        auto *item = new QListWidgetItem(route.icon(), route.label(), ui->navList);
+        item->setData(RouteNameRole, route.name());
+    }
+}
+
+void MainWindow::displayPage(const QString &routeName, QWidget *page) {
+    if (!page) {
+        return;
+    }
+    if (routeName != "settings") {
+        ui->btnSettings->setChecked(false);
+    }
+    if (ui->stackedPages->indexOf(page) == -1) {
+        ui->stackedPages->addWidget(page);
+    }
+    ui->stackedPages->setCurrentWidget(page);
+    setActiveRoute(routeName);
+}
+
+
+void MainWindow::setActiveRoute(const QString &routeName) {
+    for (int i = 0; i < ui->navList->count(); ++i) {
+        QListWidgetItem *item = ui->navList->item(i);
+        if (item && item->data(RouteNameRole).toString() == routeName) {
+            ui->navList->setCurrentRow(i);
+            return;
+        }
+    }
+    ui->navList->clearSelection();
+}
+
+void MainWindow::onItemClicked(QListWidgetItem *item) {
+    if (!item) {
+        return;
+    }
+    const QString routeName = item->data(RouteNameRole).toString();
+    if (!routeName.isEmpty()) {
+        AppRouter::instance().navigateTo(routeName);
+    }
+}
+
+void MainWindow::onToggleTheme() {
+    Theme::appliquer((Theme::courant() == Theme::Mode::Sombre) ? Theme::Mode::Clair : Theme::Mode::Sombre);
+    updateThemeButtonText();
+}
+
+
+void MainWindow::updateThemeButtonText() {
+    ui->btnTheme->setText(Theme::courant() == Theme::Mode::Sombre ? QObject::tr("Thème : Sombre") : QObject::tr("Thème : Clair"));
 }

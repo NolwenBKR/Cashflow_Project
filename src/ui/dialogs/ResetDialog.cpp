@@ -35,9 +35,7 @@ ResetDialog::ResetDialog(QWidget *parent)
     auto *boutons = new QDialogButtonBox(this);
     boutons->addButton(tr("Annuler"), QDialogButtonBox::RejectRole);
     m_boutonReinitialiser = boutons->addButton(tr("Réinitialiser"), QDialogButtonBox::AcceptRole);
-    m_boutonReinitialiser->setStyleSheet(QStringLiteral(
-        "QPushButton { background: #B42318; color: white; padding: 6px 14px; border-radius: 6px; }"
-        "QPushButton:disabled { background: #E8B4AF; }"));
+    m_boutonReinitialiser->setProperty("variant", QStringLiteral("danger"));
     connect(boutons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(boutons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 

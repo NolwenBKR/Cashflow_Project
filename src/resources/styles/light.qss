@@ -1,0 +1,693 @@
+/* Base & barre latérale (layout principal) */
+QWidget {
+    font-family: "Inter";
+    font-size: 14px;
+}
+
+QMainWindow, QDialog {
+    background: #F4F6F6;
+}
+
+QStackedWidget,
+QStackedWidget#stackedPages {
+    background: #F4F6F6;
+}
+
+QFrame#sidebar {
+    background: #0E1C1B;
+}
+
+QLabel#lblLogoIcon {
+    background: #2DD4BF;
+    color: #0E1C1B;
+    border-radius: 8px;
+    font-family: "Space Grotesk";
+    font-weight: 700;
+}
+
+QLabel#lblAppName {
+    color: #FFFFFF;
+    font-family: "Space Grotesk";
+    font-size: 18px;
+    font-weight: 700;
+}
+
+QListWidget#navList {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #D5DEDD;
+}
+
+QListWidget#navList::item {
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+
+QListWidget#navList::item:hover {
+    background: #16302D;
+}
+
+QListWidget#navList::item:selected {
+    background: #1B3A36;
+    color: #FFFFFF;
+}
+
+QFrame#sidebarSeparator {
+    background: #1E3330;
+    border: none;
+    max-height: 1px;
+}
+
+QPushButton#btnSettings {
+    background: transparent;
+    color: #D5DEDD;
+    text-align: left;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+QPushButton#btnSettings:checked {
+    background: #1B3A36;
+    color: #FFFFFF;
+}
+
+QPushButton#btnTheme {
+    background: transparent;
+    color: #9FB0AE;
+    text-align: left;
+    border: none;
+    padding: 8px 12px;
+}
+
+/* Contrôles, formulaires et listes (palette claire) */
+QLabel, QCheckBox, QRadioButton {
+    color: #13201F;
+    background: transparent;
+}
+
+QGroupBox {
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 10px;
+    margin-top: 14px;
+    padding: 12px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+}
+
+QListWidget, QTableWidget, QTreeWidget, QTextEdit, QPlainTextEdit {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+}
+
+QListWidget::item:selected, QTableWidget::item:selected {
+    background: #0F766E;
+    color: #FFFFFF;
+}
+
+QHeaderView::section {
+    background: #FFFFFF;
+    color: #5B6B6A;
+    border: none;
+    padding: 6px;
+}
+
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+    padding: 6px 8px;
+}
+
+QComboBox QAbstractItemView {
+    background: #FFFFFF;
+    color: #13201F;
+    selection-background-color: #0F766E;
+    selection-color: #FFFFFF;
+}
+
+QPushButton {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+
+QPushButton:hover {
+    background: #E8F1F0;
+}
+
+QPushButton:disabled {
+    color: #9AA8A7;
+}
+
+QProgressBar {
+    background: #E2E8E7;
+    border: none;
+    border-radius: 6px;
+    text-align: center;
+    color: #13201F;
+}
+
+QProgressBar::chunk {
+    background: #0F766E;
+    border-radius: 6px;
+}
+
+/* Cartes et sections partagées */
+QFrame#carteTdb,
+QFrame[role="card"] {
+    background: #FFFFFF;
+    border: 1px solid #E2E8E7;
+    border-radius: 12px;
+}
+
+QFrame[role="card"] {
+    padding: 16px;
+}
+
+QLabel#legendeTdb {
+    color: #5B6B6A;
+    font-size: 13px;
+}
+
+/* Boutons partagés */
+QPushButton[variant="primary"] {
+    background: #0F766E;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+}
+
+QPushButton[variant="primary"]:hover {
+    background: #115E59;
+}
+
+QPushButton[variant="primary"]:disabled {
+    background: #CBE3E0;
+    color: #9AA8A7;
+}
+
+QPushButton[variant="secondary"] {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 500;
+}
+
+QPushButton[variant="secondary"]:hover {
+    background: #E8F1F0;
+}
+
+QPushButton[variant="secondary"]:disabled {
+    color: #9AA8A7;
+}
+
+/* Table classique (avec en-tête visible) et HeadlessTable (sans en-tête) */
+QTableWidget[role="table"] {
+    background: transparent;
+    color: #13201F;
+    border: none;
+    gridline-color: transparent;
+}
+
+QTableWidget[role="headless-table"] {
+    border: none;
+    gridline-color: transparent;
+}
+
+QTableWidget[role="headless-table"] QHeaderView::section {
+    max-height: 0px;
+    padding: 0px;
+    border: none;
+}
+
+/* En-tête de table */
+QTableWidget[role="table"] QHeaderView::section {
+    background-color: transparent;
+    border: none;
+    border-bottom: 1px solid #E5E7EB;
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+}
+
+QTableWidget[role="table"]::item {
+    padding: 10px 12px;
+    border-bottom: 1px solid #F3F4F6;
+    background: transparent;
+}
+
+/* Boutons segmentés / filtres */
+QPushButton[role="filter-pill"] {
+    padding: 6px 14px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+    background-color: #F3F4F6;
+    color: #4B5563;
+    font-weight: 500;
+}
+
+QPushButton[role="filter-pill"]:hover {
+    background-color: #E5E7EB;
+    color: #111827;
+}
+
+QPushButton[role="filter-pill"]:checked {
+    background-color: #0F766E;
+    border: 1px solid #0F766E;
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+/* Textes atténués / descriptions */
+QLabel[role="muted"] {
+    color: #5B6B6A;
+    font-size: 13px;
+}
+
+/* Badges d'étiquettes */
+QLabel[role="tag-pill"] {
+    padding: 3px 9px;
+    border: 1px solid #E2E8E7;
+    border-radius: 6px;
+    background-color: #F4F6F6;
+    color: #13201F;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Boutons icônes compacts dans les tableaux */
+QPushButton[role="icon-btn"] {
+    border: 1px solid transparent;
+    background: transparent;
+    color: #5B6B6A;
+    border-radius: 6px;
+    padding: 0px;
+}
+
+QPushButton[role="icon-btn"]:hover {
+    color: #13201F;
+    background: #E8F1F0;
+    border-color: #E2E8E7;
+}
+
+/* Tableaux intégrés dans les cartes (Catégories & Étiquettes) */
+QTableWidget[role="card-table"] {
+    background: transparent;
+    border: none;
+    gridline-color: transparent;
+}
+
+QTableWidget[role="card-table"] QHeaderView::section {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #E2E8E7;
+    color: #5B6B6A;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    padding: 8px 6px;
+}
+
+QTableWidget[role="card-table"]::item {
+    border-bottom: 1px solid #EEF2F1;
+    padding: 4px 6px;
+    color: #13201F;
+}
+
+QTableWidget[role="card-table"]::item:selected {
+    background-color: #E8F1F0;
+    color: #13201F;
+}
+
+/* Cartes KPI & cartes de budget sur BudgetsPage */
+QFrame#kpiCard,
+QFrame#budgetRowCard {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+}
+
+QFrame#budgetRowCard {
+    border-radius: 10px;
+}
+
+QFrame#kpiCard QLabel,
+QFrame#budgetRowCard QLabel {
+    border: none;
+    border-radius: 0px;
+    background: transparent;
+}
+
+QLabel[role="kpi-title"] {
+    color: #6B7280;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+QLabel[role="kpi-value"] {
+    color: #111827;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel[role="kpi-value"][danger="true"] {
+    color: #DC2626;
+}
+
+QLabel[role="kpi-subtitle"] {
+    color: #6B7280;
+    font-size: 12px;
+}
+
+QLabel[role="card-title"] {
+    color: #111827;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QLabel[role="budget-amount"] {
+    color: #4B5563;
+    font-size: 13px;
+}
+
+/* Bannière d'alerte de dépassement */
+QFrame#budgetAlertBanner {
+    background-color: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: 10px;
+}
+
+QLabel#budgetAlertText {
+    color: #991B1B;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* Badges catégories dans une carte budget */
+QLabel#budgetCategoryBadge {
+    background-color: #F3F4F6;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Barre de progression de budget */
+QProgressBar[role="budget-bar"] {
+    background-color: #E5E7EB;
+    border: none;
+    border-radius: 4px;
+}
+
+QProgressBar[role="budget-bar"]::chunk {
+    border-radius: 4px;
+}
+
+QProgressBar[role="budget-bar"][status="ok"]::chunk {
+    background-color: #059669;
+}
+
+QProgressBar[role="budget-bar"][status="warn"]::chunk {
+    background-color: #D97706;
+}
+
+QProgressBar[role="budget-bar"][status="danger"]::chunk {
+    background-color: #DC2626;
+}
+
+QLabel[role="field-label"] {
+    font-weight: 600;
+    color: #13201F;
+}
+
+QFrame#categoriesBox {
+    border: 1px solid #D1D5DB;
+    border-radius: 10px;
+    background: #FFFFFF;
+}
+
+QFrame#categoriesBox QLabel {
+    border: none;
+    background: transparent;
+}
+
+QSlider::groove:horizontal {
+    height: 6px;
+    background: #E5E7EB;
+    border-radius: 3px;
+}
+
+QSlider::sub-page:horizontal {
+    background: #0F766E;
+    border-radius: 3px;
+}
+
+QSlider::handle:horizontal {
+    background: #0F766E;
+    width: 16px;
+    height: 16px;
+    margin: -5px 0;
+    border-radius: 8px;
+}
+
+QSlider::handle:horizontal:hover {
+    background: #115E59;
+}
+
+QComboBox#categorieCombo {
+    background: transparent;
+}
+
+#recurrencePreviewLabel {
+    background-color: #ECFDF5;
+    color: #065F46;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+QLabel[role="page-title"] {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+QLabel[role="section-title"] {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel[role="month-selector"] {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+QLabel[role="summary-value"] {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+QLabel[role="account-balance"] {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+QLabel[role="dashboard-value"] {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel[role="financial-positive"] {
+    color: #0F766E;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel[role="error-message"] {
+    color: #B42318;
+}
+
+QLabel[role="financial-negative"] {
+    color: #B42318;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel[role="error-message"] {
+    font-weight: 500;
+}
+
+QLabel[role="muted-small"] {
+    color: #6B7280;
+    font-size: 12px;
+}
+
+QLabel[role="color-value"] {
+    color: #374151;
+    font-family: monospace;
+    font-weight: 400;
+}
+
+QLabel[role="table-strong"],
+QLabel[role="recurrence-name"] {
+    font-weight: 700;
+}
+
+QFrame[role="transparent-content"],
+QWidget[role="transparent-content"] {
+    background: transparent;
+    border: none;
+}
+
+QScrollArea[role="badge-scroll"] {
+    background: transparent;
+    border: none;
+}
+
+QScrollArea[role="transparent-scroll"] {
+    background: transparent;
+    border: none;
+}
+
+QScrollArea[role="transparent-scroll"] > QWidget > QWidget {
+    background: transparent;
+}
+
+QScrollArea[role="badge-scroll"] > QWidget > QWidget {
+    background: transparent;
+}
+
+QScrollArea[role="badge-scroll"] QScrollBar:horizontal {
+    height: 4px;
+    background: transparent;
+}
+
+QScrollArea[role="badge-scroll"] QScrollBar::handle:horizontal {
+    background: #9AA8A7;
+    border-radius: 2px;
+}
+
+QScrollArea[role="badge-scroll"] QScrollBar::add-line:horizontal,
+QScrollArea[role="badge-scroll"] QScrollBar::sub-line:horizontal {
+    width: 0px;
+}
+
+QLabel[role="budget-status"][status="ok"],
+QLabel[role="recurrence-amount"][tone="positive"] {
+    color: #059669;
+}
+
+QLabel[role="budget-status"][status="warn"] {
+    color: #D97706;
+}
+
+QLabel[role="budget-status"][status="danger"],
+QLabel[role="recurrence-amount"][tone="negative"] {
+    color: #DC2626;
+}
+
+QLabel[role="budget-status"],
+QLabel[role="recurrence-amount"] {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QFrame[role="recurrence-row"] {
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+}
+
+QLabel[role="date-number"] {
+    color: #0F766E;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+QLabel[role="date-month"] {
+    color: #6B7280;
+    font-size: 11px;
+}
+
+QLabel[role="recurrence-meta"] {
+    color: #6B7280;
+    font-size: 12px;
+}
+
+QLabel[role="calendar-heading"] {
+    color: #6B7280;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLabel[role="calendar-day"] {
+    color: #374151;
+    font-size: 12px;
+}
+
+QLabel[role="calendar-day"][hasDue="true"] {
+    color: #0F766E;
+    font-weight: 700;
+}
+
+QLabel[role="calendar-day"][today="true"] {
+    background: #0F766E;
+    color: #FFFFFF;
+    border-radius: 6px;
+    font-weight: 700;
+}
+
+QPushButton[role="compact-button"] {
+    padding: 6px 12px;
+    font-weight: 600;
+}
+
+QPushButton[role="recurrence-status-toggle"] {
+    background: #ECFDF5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+    padding: 5px 8px;
+}
+
+QPushButton[role="recurrence-status-toggle"]:checked {
+    background: #0F766E;
+    color: #FFFFFF;
+    border-color: #0F766E;
+}
+
+QPushButton[variant="danger"] {
+    background: #B42318;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 600;
+}
+
+QPushButton[variant="danger"]:hover {
+    background: #912018;
+}
+
+QPushButton[variant="danger"]:disabled {
+    background: #E8B4AF;
+    color: #FFFFFF;
+}
+
