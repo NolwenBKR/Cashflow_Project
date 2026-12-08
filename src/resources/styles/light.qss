@@ -244,7 +244,6 @@ QTableWidget[role="table"] QHeaderView::section {
     padding: 10px 12px;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.4px;
 }
 
 QTableWidget[role="table"]::item {
@@ -321,7 +320,6 @@ QTableWidget[role="card-table"] QHeaderView::section {
     color: #5B6B6A;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.4px;
     padding: 8px 6px;
 }
 

@@ -8,5 +8,7 @@
         <file>styles/dark.qss</file>
         <file>openssl/x86/libcrypto-1_1.dll</file>
         <file>openssl/x86/libssl-1_1.dll</file>
+        <file>openssl/x64/libcrypto-1_1.dll</file>
+        <file>openssl/x64/libssl-1_1.dll</file>
     </qresource>
 </RCC>

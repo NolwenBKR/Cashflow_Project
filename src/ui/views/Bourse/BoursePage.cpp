@@ -493,7 +493,7 @@ void BoursePage::onErreurReseau(const QString &symbole, const QString &message)
 {
     const QString horodatage = QDateTime::currentDateTime().toString(QStringLiteral("dd/MM/yyyy à HH:mm"));
     afficherAlerte(tr("<b>Connexion indisponible (%1) :</b> %2 — affichage des dernières données connues (%3).")
-                       .arg(symbole, message, horodatage));
+                       .arg(symbole.toHtmlEscaped(), message.toHtmlEscaped(), horodatage.toHtmlEscaped()));
 }
 
 void BoursePage::rafraichirTableau()
