@@ -75,3 +75,12 @@ Thumbs.db
 !src/resources/openssl/x64/libcrypto-1_1.dll
 !src/resources/openssl/x64/libssl-1_1.dll
 /build
+
+# Tests internes et documents de recette
+/tests/
+/docs/RECETTE_EDNA.md
+
+# Scripts de correction locaux
+/cashflow_correctifs.py
+/cashflow_edna_v2.py
+/cashflow_andre_fix.py
