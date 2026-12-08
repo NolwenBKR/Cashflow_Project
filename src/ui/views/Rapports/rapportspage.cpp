@@ -145,6 +145,17 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
     auto *serie = new QBarSeries;
     serie->append(revenus);
     serie->append(depenses);
+    QObject::connect(serie, &QBarSeries::hovered, serie,
+                     [mois](bool survol, int index, QBarSet *ensemble) {
+        if (!survol || !ensemble || index < 0 || index >= mois.size()) {
+            QToolTip::hideText();
+            return;
+        }
+        QToolTip::showText(QCursor::pos(),
+                           QStringLiteral("%1 - %2\n%3")
+                               .arg(mois.at(index), ensemble->label(),
+                                    Formatage::montant(qint64(ensemble->at(index)))));
+    });
 
     QChart *graphique = nouveauGraphique(QObject::tr("Revenus et dépenses par mois"));
     graphique->addSeries(serie);
@@ -179,6 +190,19 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
 
     auto *courbe = new QLineSeries;
     courbe->setColor(QColor("#0F766E"));
+    courbe->setPointsVisible(true);
+    QObject::connect(courbe, &QLineSeries::hovered, courbe,
+                     [](const QPointF &point, bool survol) {
+        if (!survol) {
+            QToolTip::hideText();
+            return;
+        }
+        const QDate jour = QDateTime::fromMSecsSinceEpoch(qint64(point.x())).date();
+        QToolTip::showText(QCursor::pos(),
+                           QStringLiteral("%1\nSolde : %2")
+                               .arg(jour.toString(QStringLiteral("dd/MM/yyyy")),
+                                    Formatage::montant(qint64(point.y()))));
+    });
 
     qint64 solde = soldeDepart;
     qint64 minimum = solde;
@@ -389,10 +413,31 @@ void RapportsPage::exporterPdf()
                      tr("Période : %1  -  généré le %2")
                          .arg(m_periode->currentText(),
                               QDate::currentDate().toString(QStringLiteral("dd/MM/yyyy"))));
+    QDate debutPeriode;
+    QDate finPeriode;
+    bornesPeriode(m_periode->currentIndex(), debutPeriode, finPeriode);
 
-    dessiner(m_camembert, 180, 720);
-    dessiner(m_barres, 940, 720);
+    qint64 totalRevenus = 0;
+    qint64 totalDepenses = 0;
+    TransactionRepository depotTransactions;
+    const QList<Transaction> toutes = depotTransactions.findAll();
+    for (const Transaction &t : toutes) {
+        if (t.date() < debutPeriode || t.date() > finPeriode)
+            continue;
+        if (t.type() == Transaction::Type::Approvisionnement)
+            totalRevenus += t.montant();
+        else
+            totalDepenses += t.montant();
+    }
 
+    peintre.drawText(QRect(0, 150, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("Revenus : %1").arg(Formatage::montant(totalRevenus)));
+    peintre.drawText(QRect(0, 210, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("Dépenses : %1").arg(Formatage::montant(totalDepenses)));
+    peintre.drawText(QRect(0, 270, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("Bilan : %1").arg(Formatage::montant(totalRevenus - totalDepenses)));
+    dessiner(m_camembert, 350, 580);
+    dessiner(m_barres, 950, 580);
     pdf.newPage();
     dessiner(m_courbe, 0, 720);
     peintre.end();
