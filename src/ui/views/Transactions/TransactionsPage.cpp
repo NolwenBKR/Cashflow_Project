@@ -113,13 +113,15 @@ void TransactionsPage::buildUi()
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setFocusPolicy(Qt::StrongFocus);
-    m_table->setAlternatingRowColors(true);
+    m_table->setAlternatingRowColors(false);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
 
     QVector<TableColumn<Transaction>> colonnes;
 
     TableColumn<Transaction> cDate;
     cDate.title = tr("Date");
+    cDate.resizeMode = QHeaderView::Fixed;
+    cDate.fixedWidth = 105;
     cDate.textValue = [](const Transaction &t, int) {
         return t.date().toString(QStringLiteral("dd/MM/yyyy"));
     };
@@ -132,18 +134,22 @@ void TransactionsPage::buildUi()
 
     TableColumn<Transaction> cMontant;
     cMontant.title = tr("Montant");
+    cMontant.resizeMode = QHeaderView::Fixed;
+    cMontant.fixedWidth = 135;
     cMontant.alignment = Qt::AlignRight | Qt::AlignVCenter;
     cMontant.textValue = [this](const Transaction &t, int) { return formaterMontant(t); };
     colonnes.append(cMontant);
 
     TableColumn<Transaction> cCat;
     cCat.title = tr("Catégorie");
+    cCat.resizeMode = QHeaderView::Fixed;
+    cCat.fixedWidth = 160;
     cCat.renderCell = [this](const Transaction &t, int, QWidget *parent) -> QWidget * {
         auto *cell = new QWidget(parent);
         cell->setAttribute(Qt::WA_TransparentForMouseEvents);
         auto *layout = new QHBoxLayout(cell);
         layout->setContentsMargins(4, 0, 4, 0);
-        layout->addWidget(new CategoryBadge(m_nomsCategories.value(t.categoryId()),
+        layout->addWidget(new CategoryBadge(m_nomsCategories.value(t.categoryId(), tr("Sans catégorie")),
                                             m_couleursCategories.value(t.categoryId()),
                                             cell));
         layout->addStretch();
@@ -153,24 +159,36 @@ void TransactionsPage::buildUi()
 
     TableColumn<Transaction> cEtiquettes;
     cEtiquettes.title = tr("Étiquettes");
+    cEtiquettes.resizeMode = QHeaderView::Stretch;
     cEtiquettes.renderCell = [this](const Transaction &t, int, QWidget *parent) -> QWidget * {
         auto *badges = new QWidget(parent);
         badges->setAttribute(Qt::WA_TransparentForMouseEvents);
         auto *layout = new QHBoxLayout(badges);
         layout->setContentsMargins(4, 0, 4, 0);
         layout->setSpacing(6);
+        QStringList noms;
+        int affichees = 0;
         for (int id : t.etiquetteIds()) {
             if (m_nomsEtiquettes.contains(id)) {
+                noms.append(m_nomsEtiquettes.value(id));
+                if (affichees >= 2)
+                    continue;
                 layout->addWidget(new TagBadge(m_nomsEtiquettes.value(id),
                                                m_couleursEtiquettes.value(id),
                                                badges));
+                ++affichees;
             }
         }
-        if (layout->count() == 0) {
+        if (affichees == 0) {
             auto *sansEtiquette = new QLabel(QStringLiteral("—"), badges);
             sansEtiquette->setProperty("role", QStringLiteral("muted"));
             layout->addWidget(sansEtiquette);
+        } else if (noms.size() > affichees) {
+            auto *reste = new QLabel(QStringLiteral("+%1").arg(noms.size() - affichees), badges);
+            reste->setProperty("role", QStringLiteral("muted"));
+            layout->addWidget(reste);
         }
+        badges->setToolTip(noms.join(QStringLiteral(", ")));
         layout->addStretch();
         return badges;
     };
@@ -178,6 +196,8 @@ void TransactionsPage::buildUi()
 
     TableColumn<Transaction> cCompte;
     cCompte.title = tr("Compte");
+    cCompte.resizeMode = QHeaderView::Fixed;
+    cCompte.fixedWidth = 140;
     cCompte.textValue = [this](const Transaction &t, int) {
         return m_nomsComptes.value(t.accountId());
     };

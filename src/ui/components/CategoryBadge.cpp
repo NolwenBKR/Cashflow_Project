@@ -30,12 +30,4 @@ CategoryBadge::CategoryBadge(const QString &name,
     auto *label = new QLabel(name, this);
     layout->addWidget(dot);
     layout->addWidget(label);
-
-    setStyleSheet(QStringLiteral(
-        "QWidget#categoryBadge {"
-        " background-color: #F4F7F6;"
-        " border: 1px solid #DDE5E3;"
-        " border-radius: 15px;"
-        "}"
-    ));
 }

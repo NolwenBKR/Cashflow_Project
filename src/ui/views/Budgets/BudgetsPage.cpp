@@ -1,6 +1,7 @@
 #include "BudgetsPage.h"
 
 #include "../../../core/services/DataNotifier.h"
+#include "../../components/CategoryBadge.h"
 #include "../../dialogs/BudgetDialog.h"
 #include "../../utils/Formatage.h"
 
@@ -214,9 +215,7 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     badgesLayout->setSpacing(6);
 
     for (const Category &cat : item.categories) {
-        auto *badge = new QLabel(cat.nom(), badgesContent);
-        badge->setObjectName(QStringLiteral("budgetCategoryBadge"));
-        badgesLayout->addWidget(badge);
+        badgesLayout->addWidget(new CategoryBadge(cat.nom(), cat.couleur(), badgesContent));
     }
     badgesLayout->addStretch();
 

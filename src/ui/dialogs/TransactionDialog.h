@@ -10,6 +10,7 @@
 #include <QList>
 
 class QComboBox;
+class QCheckBox;
 class QDateEdit;
 class QDoubleSpinBox;
 class QLineEdit;
@@ -50,6 +51,8 @@ private:
     QComboBox *m_compte = nullptr;
     QComboBox *m_categorie = nullptr;
     QListWidget *m_etiquettes = nullptr;
+    QList<QCheckBox *> m_etiquetteCases;
+    QList<int> m_etiquetteIds;
 };
 
 #endif // TRANSACTIONDIALOG_H

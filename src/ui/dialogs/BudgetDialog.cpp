@@ -1,5 +1,7 @@
 #include "BudgetDialog.h"
 
+#include "../components/CategoryBadge.h"
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateEdit>
@@ -8,11 +10,44 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+namespace {
+
+class CategorySelectionRow : public QWidget
+{
+public:
+    explicit CategorySelectionRow(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+    }
+
+    void setCheckBox(QCheckBox *checkBox)
+    {
+        m_checkBox = checkBox;
+    }
+
+protected:
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton && m_checkBox) {
+            m_checkBox->setChecked(!m_checkBox->isChecked());
+            event->accept();
+            return;
+        }
+        QWidget::mousePressEvent(event);
+    }
+
+private:
+    QCheckBox *m_checkBox = nullptr;
+};
+
+} // namespace
 
 BudgetDialog::BudgetDialog(const QList<Category> &categories,
                            const Budget &budget,
@@ -56,6 +91,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     catsOuterLayout->setContentsMargins(12, 10, 12, 10);
 
     auto *gridWidget = new QWidget(catsFrame);
+    gridWidget->setStyleSheet(QStringLiteral("background: transparent;"));
     auto *gridLayout = new QGridLayout(gridWidget);
     gridLayout->setContentsMargins(0, 0, 0, 0);
     gridLayout->setHorizontalSpacing(16);
@@ -67,25 +103,21 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
             continue;
         }
 
-        auto *cellWidget = new QWidget(gridWidget);
+        auto *cellWidget = new CategorySelectionRow(gridWidget);
         auto *cellLayout = new QHBoxLayout(cellWidget);
         cellLayout->setContentsMargins(0, 0, 0, 0);
         cellLayout->setSpacing(8);
 
-        auto *chk = new QCheckBox(cat.nom(), cellWidget);
+        auto *chk = new QCheckBox(cellWidget);
         chk->setCursor(Qt::PointingHandCursor);
-
-        auto *dot = new QLabel(cellWidget);
-        dot->setFixedSize(10, 10);
-        const QString couleur = cat.couleur().isEmpty() ? QStringLiteral("#0F766E") : cat.couleur();
-        dot->setStyleSheet(QStringLiteral(
-            "background-color: %1; border-radius: 5px;"
-        ).arg(couleur));
+        chk->setAccessibleName(cat.nom());
+        chk->setFixedWidth(20);
+        static_cast<CategorySelectionRow *>(cellWidget)->setCheckBox(chk);
 
         connect(chk, &QCheckBox::toggled, this, &BudgetDialog::mettreAJourEtatValidation);
 
         cellLayout->addWidget(chk);
-        cellLayout->addWidget(dot);
+        cellLayout->addWidget(new CategoryBadge(cat.nom(), cat.couleur(), cellWidget));
         cellLayout->addStretch();
 
         const int row = index / 2;

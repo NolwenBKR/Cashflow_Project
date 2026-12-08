@@ -28,7 +28,6 @@ TagBadge::TagBadge(const QString &name,
     setStyleSheet(QStringLiteral(
         "QWidget#tagBadge {"
         " color: %1;"
-        " background-color: transparent;"
         " border: 1px solid %1;"
         " border-radius: 8px;"
         "}"
