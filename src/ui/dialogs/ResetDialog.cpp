@@ -19,7 +19,7 @@ ResetDialog::ResetDialog(QWidget *parent)
 
     auto *avertissement = new QLabel(
         tr("<b>Toutes vos données vont être supprimées.</b><br>"
-           "Transactions, comptes, budgets et récurrences seront effacés définitivement. "
+           "Transactions, comptes, budgets, récurrences et suivi boursier seront effacés définitivement. "
            "Pensez à exporter une sauvegarde avant."),
         this);
     avertissement->setWordWrap(true);
