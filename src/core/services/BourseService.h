@@ -1,7 +1,10 @@
 #ifndef BOURSESERVICE_H
 #define BOURSESERVICE_H
 
+#include <QByteArray>
+#include <QSet>
 #include <QDate>
+#include <QDateTime>
 #include <QObject>
 #include <QString>
 #include <QVector>
@@ -22,6 +25,8 @@ struct ActionCotee {
     QString symbole;
     QString nom;
     QString place;     // ex. NASDAQ
+    QString source;
+    QDateTime reception;
     QString devise;    // ex. USD
     double coursActuel = 0.0;
     double variationAbs = 0.0;
@@ -53,6 +58,11 @@ private slots:
     void onReplyFinished(QNetworkReply *reply);
 
 private:
+    void traiterReponse(const QString &symbole, const QString &range, bool twelve,
+                        int status, const QByteArray &payload);
+    void traiterTwelveData(const QString &symbole, const QString &range, const QByteArray &payload);
+    QSet<QString> m_requetesEnCours;
+    qint64 m_repriseApres = 0;
     QNetworkAccessManager *m_nam = nullptr;
 };
 

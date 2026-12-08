@@ -58,4 +58,21 @@ Le fichier `cashflood.db` est placé dans `QStandardPaths::AppDataLocation`. Sou
 
 Les formats acceptés sont CSV (UTF-8, en-tête `date;nom;description;montant;type;compte;categorie`), JSON (objet avec tableau `transactions`) et XML (racine `cashflood`). Montants en FCFA entiers, dates ISO `AAAA-MM-JJ`, comptes existants. Les catégories sont associées selon le nom et le type. La protection contre les doublons compare les données normalisées et leur multiplicité, sans identifiant externe stable. Les vrais doublons ne sont pas toujours distinguables d'opérations légitimes identiques ; vérifier les imports. Le CSV V1 aplatit les retours ligne et ne doit pas être ouvert comme contenu de confiance dans un tableur lorsqu'il provient d'une source inconnue.
 
-Consulter [la recette Edna](docs/RECETTE_EDNA.md) et [le protocole d'intégration](docs/INTEGRATION.md).
+Consulter [le protocole d'intégration](docs/INTEGRATION.md).
+
+## Configuration du suivi boursier
+
+Sous Linux, le module Bourse utilise `curl` et les certificats du système. Installer au besoin `sudo apt install curl ca-certificates`. La validation HTTPS reste active.
+
+Pour utiliser Twelve Data, récupérer une clé personnelle depuis le tableau de bord du fournisseur, puis lancer l'application dans le même terminal :
+
+```bash
+read -rsp "Clé API Twelve Data : " CASHFLOW_TWELVE_DATA_KEY
+echo
+export CASHFLOW_TWELVE_DATA_KEY
+./CashflowProject
+```
+
+Ne jamais enregistrer la clé dans Git, dans le code source ou dans un rapport. Sans clé, le service utilise Yahoo Finance, dont l'accès peut être limité (HTTP 429). Les données Twelve Data affichées sont des clôtures journalières, pas une garantie de cotation en temps réel. Les titres suivis et les historiques reçus sont enregistrés dans SQLite. Les périodes sont calculées localement à partir de l’historique annuel, sans requêtes supplémentaires lors du changement de période. Les cours enregistrés restent consultables hors connexion ; la date de dernière réception est indiquée. La configuration Windows et les tests d’exécution restent à valider.
+
+La page Paramètres permet également de saisir ou d'oublier la clé pour la session courante (sans stockage permanent de la clé), de choisir le thème, de sauvegarder la base SQLite avec `VACUUM INTO` si le pilote le prend en charge, et de réinitialiser les données. Une réinitialisation efface aussi le suivi boursier.

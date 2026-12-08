@@ -1,4 +1,12 @@
 #include "BoursePage.h"
+#include "../../../database/DatabaseManager.h"
+#include "../../../core/services/DataNotifier.h"
+#include <QSqlQuery>
+#include <QSqlError>
+#include <QVariant>
+#include <QScrollArea>
+#include <QRegularExpression>
+#include <QSizePolicy>
 
 #include <QButtonGroup>
 #include <QDateTime>
@@ -173,13 +181,6 @@ QFrame *makeStat(const QString &label, QLabel *&valueOut)
 BoursePage::BoursePage(QWidget *parent)
     : QWidget(parent)
     , m_service(new BourseService(this))
-    , m_symbolesSuivis({
-          QStringLiteral("AAPL"),
-          QStringLiteral("MSFT"),
-          QStringLiteral("TSLA"),
-          QStringLiteral("NVDA")
-      })
-    , m_symboleActif(QStringLiteral("AAPL"))
 {
     setObjectName(QStringLiteral("boursePage"));
     setAttribute(Qt::WA_StyledBackground, true);
@@ -190,14 +191,23 @@ BoursePage::BoursePage(QWidget *parent)
             this, &BoursePage::onErreurReseau);
 
     buildUi();
-    rafraichirTableau();
-    rafraichirDetail();
+    chargerSuivi();
+    connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
+            this, &BoursePage::chargerSuivi);
     onActualiserTout();
 }
 
 void BoursePage::buildUi()
 {
-    auto *principal = new QVBoxLayout(this);
+    auto *racine = new QVBoxLayout(this);
+    racine->setContentsMargins(0, 0, 0, 0);
+    auto *scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto *contenu = new QWidget;
+    scroll->setWidget(contenu);
+    racine->addWidget(scroll);
+    auto *principal = new QVBoxLayout(contenu);
     principal->setContentsMargins(24, 20, 24, 20);
     principal->setSpacing(14);
 
@@ -237,6 +247,8 @@ void BoursePage::buildUi()
     auto *ligneMaj = new QHBoxLayout;
     m_majLabel = new QLabel(tr("En attente de mise à jour…"), this);
     m_majLabel->setProperty("role", QStringLiteral("muted"));
+    m_majLabel->setWordWrap(true);
+    m_majLabel->setTextFormat(Qt::PlainText);
 
     auto *btnActualiser = new QPushButton(tr("↻ Actualiser"), this);
     btnActualiser->setProperty("variant", QStringLiteral("secondary"));
@@ -279,7 +291,7 @@ void BoursePage::buildUi()
     auto *listeTitre = new QLabel(tr("Liste de suivi"), carteListe);
     listeTitre->setProperty("role", QStringLiteral("section-title"));
 
-    auto *sourceInfo = new QLabel(tr("Données en ligne"), carteListe);
+    auto *sourceInfo = new QLabel(tr("Cours reçus ou enregistrés"), carteListe);
     sourceInfo->setProperty("role", QStringLiteral("muted-small"));
 
     listeEntete->addWidget(listeTitre);
@@ -319,10 +331,13 @@ void BoursePage::buildUi()
 
     m_detailTitre = new QLabel(tr("Sélectionnez une action"), carteDetail);
     m_detailTitre->setProperty("role", QStringLiteral("section-title"));
+    m_detailTitre->setTextFormat(Qt::PlainText);
     detailLayout->addWidget(m_detailTitre);
 
     m_detailSous = new QLabel(QStringLiteral("—"), carteDetail);
     m_detailSous->setProperty("role", QStringLiteral("muted-small"));
+    m_detailSous->setWordWrap(true);
+    m_detailSous->setTextFormat(Qt::PlainText);
     detailLayout->addWidget(m_detailSous);
 
     auto *ligneCours = new QHBoxLayout;
@@ -358,6 +373,8 @@ void BoursePage::buildUi()
     detailLayout->addLayout(ligneCours);
 
     m_graphContainer = new QWidget(carteDetail);
+    m_graphContainer->setMinimumHeight(240);
+    m_graphContainer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
     auto *graphLayout = new QVBoxLayout(m_graphContainer);
     graphLayout->setContentsMargins(0, 0, 0, 0);
     detailLayout->addWidget(m_graphContainer, 1);
@@ -370,7 +387,8 @@ void BoursePage::buildUi()
     stats->addWidget(makeStat(tr("Volume"), m_statVolume));
     detailLayout->addLayout(stats);
 
-    principal->addWidget(carteDetail, 1);
+    principal->addWidget(carteDetail);
+    principal->addStretch();
 }
 
 QString BoursePage::periodeVersRange(int index) const
@@ -416,29 +434,113 @@ void BoursePage::masquerAlerte()
     m_alerteFrame->hide();
 }
 
+void BoursePage::chargerSuivi()
+{
+    QSqlQuery q(DatabaseManager::instance().database());
+    if (!q.exec("SELECT a.symbole, a.nom, c.place, c.devise, c.source, c.reception, c.cours, c.variation_abs, c.variation_pct "
+                "FROM actions_suivies a LEFT JOIN bourse_cache c ON c.symbole=a.symbole ORDER BY a.ordre,a.symbole")) {
+        afficherAlerte(tr("Impossible de lire la liste de suivi : %1").arg(q.lastError().text().toHtmlEscaped()));
+        return;
+    }
+    QStringList symboles;
+    QHash<QString, ActionCotee> cache;
+    QString reception, source;
+    while (q.next()) {
+        ActionCotee a;
+        a.symbole=q.value(0).toString(); a.nom=q.value(1).toString();
+        a.place=q.value(2).toString(); a.devise=q.value(3).toString(); a.source=q.value(4).toString();
+        a.reception=QDateTime::fromString(q.value(5).toString(),Qt::ISODate);
+        if (q.value(5).toString() > reception) { reception=q.value(5).toString(); source=a.source; }
+        a.coursActuel=q.value(6).toDouble(); a.variationAbs=q.value(7).toDouble(); a.variationPct=q.value(8).toDouble();
+        symboles.append(a.symbole); cache.insert(a.symbole,a);
+    }
+    q.finish();
+    if (!q.exec("SELECT symbole,date,ouverture,plus_haut,plus_bas,cloture,volume FROM cours_bourse ORDER BY symbole,date")) {
+        afficherAlerte(tr("Impossible de lire les historiques : %1").arg(q.lastError().text().toHtmlEscaped()));
+        return;
+    }
+    while (q.next()) {
+        const QString sym=q.value(0).toString();
+        if (!cache.contains(sym)) continue;
+        CoursPoint p; p.date=QDate::fromString(q.value(1).toString(),Qt::ISODate);
+        p.ouverture=q.value(2).toDouble(); p.plusHaut=q.value(3).toDouble(); p.plusBas=q.value(4).toDouble();
+        p.cloture=q.value(5).toDouble(); p.volume=q.value(6).toLongLong();
+        if (p.date.isValid() && p.cloture>0) cache[sym].historique.append(p);
+    }
+    q.finish();
+    for (auto it=cache.begin(); it!=cache.end(); ++it) {
+        if (it.value().historique.isEmpty()) continue;
+        const CoursPoint p=it.value().historique.last();
+        it.value().ouverture=p.ouverture; it.value().plusHaut=p.plusHaut;
+        it.value().plusBas=p.plusBas; it.value().volume=p.volume;
+    }
+    m_symbolesSuivis=symboles; m_cacheActions=cache;
+    if (symboles.isEmpty()) { m_erreursReseau.clear(); masquerAlerte(); }
+    if (!symboles.contains(m_symboleActif)) m_symboleActif=symboles.value(0);
+    const QDateTime date=QDateTime::fromString(reception,Qt::ISODate);
+    m_majLabel->setText(date.isValid() ? tr("Dernière réception enregistrée : %1 · %2").arg(date.toLocalTime().toString("dd/MM/yyyy HH:mm"),source)
+                                     : tr("Aucun cours enregistré. Cliquez sur Actualiser."));
+    rafraichirTableau(); rafraichirDetail();
+}
+
+bool BoursePage::enregistrerAction(const ActionCotee &action, QString *erreur)
+{
+    DatabaseManager &db=DatabaseManager::instance();
+    if (!db.beginTransaction()) { *erreur=db.lastError(); return false; }
+    QSqlQuery q(db.database());
+    auto annuler=[&]() { *erreur=q.lastError().text(); db.rollbackTransaction(); return false; };
+    q.prepare("UPDATE actions_suivies SET nom=? WHERE symbole=?");
+    q.addBindValue(action.nom); q.addBindValue(action.symbole);
+    if (!q.exec()) return annuler();
+    // Ne pas mélanger des séries provenant de fournisseurs ou devises différents.
+    q.prepare("DELETE FROM cours_bourse WHERE symbole=? AND EXISTS (SELECT 1 FROM bourse_cache WHERE symbole=? AND (source<>? OR devise<>?))");
+    q.addBindValue(action.symbole); q.addBindValue(action.symbole); q.addBindValue(action.source); q.addBindValue(action.devise);
+    if (!q.exec()) return annuler();
+    q.prepare("INSERT OR REPLACE INTO bourse_cache(symbole,place,devise,source,reception,cours,variation_abs,variation_pct) VALUES(?,?,?,?,?,?,?,?)");
+    q.addBindValue(action.symbole); q.addBindValue(action.place); q.addBindValue(action.devise); q.addBindValue(action.source);
+    q.addBindValue(QDateTime::currentDateTimeUtc().toString(Qt::ISODate)); q.addBindValue(action.coursActuel);
+    q.addBindValue(action.variationAbs); q.addBindValue(action.variationPct);
+    if (!q.exec()) return annuler();
+    q.prepare("INSERT OR REPLACE INTO cours_bourse(symbole,date,ouverture,plus_haut,plus_bas,cloture,volume) VALUES(?,?,?,?,?,?,?)");
+    for (const CoursPoint &p : action.historique) {
+        q.bindValue(0,action.symbole); q.bindValue(1,p.date.toString(Qt::ISODate)); q.bindValue(2,p.ouverture);
+        q.bindValue(3,p.plusHaut); q.bindValue(4,p.plusBas); q.bindValue(5,p.cloture); q.bindValue(6,p.volume);
+        if (!q.exec()) return annuler();
+    }
+    q.finish();
+    if (!db.commitTransaction()) { *erreur=db.lastError(); db.rollbackTransaction(); return false; }
+    return true;
+}
+
 void BoursePage::onAjouterSymbole()
 {
     const QString sym = m_rechercheEdit->text().trimmed().toUpper();
-    if (sym.isEmpty()) return;
-
+    if (!QRegularExpression(QStringLiteral("^[A-Z0-9.^=:/-]{1,32}$")).match(sym).hasMatch()) {
+        afficherAlerte(tr("Symbole invalide (ex. AAPL, MSFT).")); return;
+    }
     m_rechercheEdit->clear();
     if (!m_symbolesSuivis.contains(sym)) {
-        m_symbolesSuivis.append(sym);
+        QSqlQuery q(DatabaseManager::instance().database());
+        q.prepare("INSERT INTO actions_suivies(symbole,nom,ordre) VALUES(?,?,(SELECT COALESCE(MAX(ordre),-1)+1 FROM actions_suivies))");
+        q.addBindValue(sym); q.addBindValue(sym);
+        if (!q.exec()) { afficherAlerte(tr("Ajout impossible : %1").arg(q.lastError().text().toHtmlEscaped())); return; }
+        chargerSuivi();
     }
     m_symboleActif = sym;
     rafraichirTableau();
     rafraichirDetail();
 
-    m_service->fetchAction(sym, periodeVersRange(m_periodeIndex), QStringLiteral("1d"));
+    m_service->fetchAction(sym, QStringLiteral("1y"), QStringLiteral("1d"));
 }
 
 void BoursePage::onActualiserTout()
 {
     if (m_symbolesSuivis.isEmpty()) return;
 
-    const QString range = periodeVersRange(m_periodeIndex);
+    m_erreursReseau.clear();
+    masquerAlerte();
     for (const QString &sym : m_symbolesSuivis) {
-        m_service->fetchAction(sym, range, QStringLiteral("1d"));
+        m_service->fetchAction(sym, QStringLiteral("1y"), QStringLiteral("1d"));
     }
 }
 
@@ -450,20 +552,22 @@ void BoursePage::onLigneSelectionnee(int row, int)
 
     const ActionCotee cached = m_cacheActions.value(m_symboleActif);
     if (cached.historique.size() < 2) {
-        m_service->fetchAction(m_symboleActif, periodeVersRange(m_periodeIndex), QStringLiteral("1d"));
+        m_service->fetchAction(m_symboleActif, QStringLiteral("1y"), QStringLiteral("1d"));
     }
 }
 
 void BoursePage::onPeriodeChangee(int id)
 {
     m_periodeIndex = id;
-    if (!m_symboleActif.isEmpty()) {
-        m_service->fetchAction(m_symboleActif, periodeVersRange(m_periodeIndex), QStringLiteral("1d"));
-    }
+    rafraichirDetail();
 }
 
 void BoursePage::onSupprimerSymbole(const QString &symbole)
 {
+    QSqlQuery q(DatabaseManager::instance().database());
+    q.prepare("DELETE FROM actions_suivies WHERE symbole=?");
+    q.addBindValue(symbole);
+    if (!q.exec()) { afficherAlerte(tr("Suppression impossible : %1").arg(q.lastError().text().toHtmlEscaped())); return; }
     m_symbolesSuivis.removeAll(symbole);
     m_cacheActions.remove(symbole);
 
@@ -477,23 +581,24 @@ void BoursePage::onSupprimerSymbole(const QString &symbole)
 
 void BoursePage::onActionChargee(const ActionCotee &action)
 {
-    m_cacheActions.insert(action.symbole, action);
-    masquerAlerte();
-
-    const QString horodatage = QDateTime::currentDateTime().toString(QStringLiteral("dd/MM/yyyy à HH:mm"));
-    m_majLabel->setText(tr("Dernière mise à jour : %1 · Source : Yahoo Finance").arg(horodatage));
-
-    rafraichirTableau();
-    if (action.symbole == m_symboleActif) {
-        rafraichirDetail();
+    if (!m_symbolesSuivis.contains(action.symbole)) return;
+    QString erreur;
+    if (!enregistrerAction(action, &erreur)) {
+        afficherAlerte(tr("Cours reçu mais sauvegarde impossible : %1").arg(erreur.toHtmlEscaped()));
+        return;
     }
+    chargerSuivi();
 }
 
 void BoursePage::onErreurReseau(const QString &symbole, const QString &message)
 {
-    const QString horodatage = QDateTime::currentDateTime().toString(QStringLiteral("dd/MM/yyyy à HH:mm"));
-    afficherAlerte(tr("<b>Connexion indisponible (%1) :</b> %2 — affichage des dernières données connues (%3).")
-                       .arg(symbole.toHtmlEscaped(), message.toHtmlEscaped(), horodatage.toHtmlEscaped()));
+    const bool disponible = m_cacheActions.contains(symbole) && m_cacheActions.value(symbole).coursActuel > 0.0;
+    const QString suite = disponible ? tr("Dernières données reçues conservées.")
+                                     : tr("Aucune donnée disponible pour ce titre.");
+    if (!m_symbolesSuivis.contains(symbole)) return;
+    const QString ligne=tr("<b>%1 :</b> %2 — %3").arg(symbole.toHtmlEscaped(),message.toHtmlEscaped(),suite.toHtmlEscaped());
+    if (!m_erreursReseau.contains(ligne)) m_erreursReseau.append(ligne);
+    afficherAlerte(m_erreursReseau.join(QStringLiteral("<br>")));
 }
 
 void BoursePage::rafraichirTableau()
@@ -532,7 +637,7 @@ void BoursePage::rafraichirTableau()
         coursItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
         m_table->setItem(i, 2, coursItem);
 
-        const QString jourStr = (act.coursActuel > 0.0)
+        const QString jourStr = (act.coursActuel > 0.0 && act.historique.size() >= 2)
             ? QStringLiteral("%1 %2 %")
                   .arg(hausse ? QStringLiteral("▲") : QStringLiteral("▼"),
                        fr.toString(std::abs(act.variationPct), 'f', 2))
@@ -597,13 +702,19 @@ void BoursePage::rafraichirDetail()
     const QLocale fr(QLocale::French);
 
     m_detailTitre->setText(act.nom.isEmpty()
-        ? act.symbole
+        ? m_symboleActif
         : QStringLiteral("%1 — %2").arg(m_symboleActif, act.nom));
 
     const QString placeStr = act.place.isEmpty() ? QStringLiteral("Marché") : act.place;
     const QString deviseStr = act.devise.isEmpty() ? QStringLiteral("USD") : act.devise;
-    m_detailSous->setText(QStringLiteral("%1 · %2 · %3")
-                              .arg(act.nom.isEmpty() ? m_symboleActif : act.nom, placeStr, deviseStr));
+    QString sousTitre = QStringLiteral("%1 · %2 · %3")
+                            .arg(act.nom.isEmpty() ? m_symboleActif : act.nom, placeStr, deviseStr);
+    if (act.reception.isValid()) {
+        sousTitre += tr(" · %1 · Reçu le %2").arg(act.source,act.reception.toLocalTime().toString("dd/MM/yyyy HH:mm"));
+        if (!act.historique.isEmpty())
+            sousTitre += tr(" · Dernière séance : %1").arg(act.historique.last().date.toString("dd/MM/yyyy"));
+    }
+    m_detailSous->setText(sousTitre);
 
     if (act.coursActuel > 0.0) {
         m_grosCoursLabel->setText(formaterPrix(act.coursActuel, deviseStr));
@@ -616,7 +727,9 @@ void BoursePage::rafraichirDetail()
     m_variationLabel->style()->unpolish(m_variationLabel);
     m_variationLabel->style()->polish(m_variationLabel);
 
-    m_variationLabel->setText(QStringLiteral("%1 %2 (%3 %)")
+    if (act.coursActuel <= 0.0 || act.historique.size() < 2) {
+        m_variationLabel->setText(QStringLiteral("—"));
+    } else m_variationLabel->setText(QStringLiteral("%1 %2 (%3 %)")
                                   .arg(hausse ? QStringLiteral("▲") : QStringLiteral("▼"),
                                        fr.toString(std::abs(act.variationAbs), 'f', 2),
                                        fr.toString(std::abs(act.variationPct), 'f', 2)));
@@ -628,11 +741,17 @@ void BoursePage::rafraichirDetail()
 
     QVector<double> valeurs;
     QStringList dates;
-    for (const CoursPoint &pt : act.historique) {
+    const QDate derniere = act.historique.isEmpty() ? QDate() : act.historique.last().date;
+    const QDate debut = m_periodeIndex == 3 ? derniere.addYears(-1) :
+                        derniere.addMonths(m_periodeIndex == 2 ? -3 : -1);
+    for (int i=0; i<act.historique.size(); ++i) {
+        const CoursPoint &pt=act.historique.at(i);
+        if (m_periodeIndex == 0 ? i < act.historique.size()-5 : pt.date < debut) continue;
         valeurs.append(pt.cloture);
         dates.append(fr.toString(pt.date, QStringLiteral("d MMM")));
     }
 
+    if (valeurs.size() < 2 && gl) { auto *vide=new QLabel(tr("Historique insuffisant pour cette période."),m_graphContainer); vide->setAlignment(Qt::AlignCenter); gl->addWidget(vide); }
     if (valeurs.size() >= 2 && gl) {
         const QColor lineColor = hausse ? QColor(QStringLiteral("#0F766E"))
                                         : QColor(QStringLiteral("#DC2626"));
