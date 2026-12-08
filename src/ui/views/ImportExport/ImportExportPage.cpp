@@ -185,14 +185,15 @@ void ImportExportPage::afficherApercu()
         m_apercu->setItem(i, 7, new QTableWidgetItem(ligne.categorie));
     }
 
-    m_boutonImporter->setText(tr("Importer %n transaction(s)", nullptr, aImporter));
+    m_boutonImporter->setText(tr("Importer jusqu’à %n transaction(s)", nullptr, aImporter));
     m_boutonImporter->setEnabled(aImporter > 0);
 }
 
 void ImportExportPage::importer()
 {
     QString erreur;
-    const int nombre = m_service.importer(m_lignes, choixCategorieInconnue(), &erreur);
+    int doublons = 0;
+    const int nombre = m_service.importer(m_lignes, choixCategorieInconnue(), &erreur, &doublons);
     if (nombre < 0) {
         QMessageBox::critical(this, tr("Import annulé"),
                               tr("Rien n'a été importé.\n%1").arg(erreur));
@@ -201,7 +202,8 @@ void ImportExportPage::importer()
 
     DataNotifier::instance().notifier();   // les autres ecrans se mettent a jour
     QMessageBox::information(this, tr("Import terminé"),
-                             tr("%n transaction(s) importée(s).", nullptr, nombre));
+                             tr("%1 transaction(s) importée(s).\n%2 doublon(s) probable(s) ignoré(s).")
+                                 .arg(nombre).arg(doublons));
 
     m_lignes.clear();
     m_fichierChoisi->setText(tr("Aucun fichier choisi (CSV, JSON ou XML)."));
