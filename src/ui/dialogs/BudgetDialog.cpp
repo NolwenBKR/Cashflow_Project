@@ -190,12 +190,13 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
 
     auto *finCol = new QVBoxLayout();
     finCol->setSpacing(6);
-    auto *finLabel = new QLabel(tr("Fin de période"), this);
+    auto *finLabel = new QLabel(tr("Date de fin (modifiable)"), this);
     finLabel->setProperty("role", QStringLiteral("field-label"));
     m_dateFinEdit = new QDateEdit(this);
     m_dateFinEdit->setCalendarPopup(true);
     m_dateFinEdit->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
-    m_dateFinEdit->setEnabled(false);
+    m_dateFinEdit->setObjectName(QStringLiteral("budgetEndDate"));
+    m_dateFinEdit->setToolTip(tr("Date suggérée selon la période, modifiable pour un budget personnalisé."));
     finCol->addWidget(finLabel);
     finCol->addWidget(m_dateFinEdit);
 
@@ -204,6 +205,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     rootLayout->addLayout(rowDates);
 
     connect(m_dateDebutEdit, &QDateEdit::dateChanged, this, &BudgetDialog::onDateDebutChanged);
+    connect(m_dateFinEdit, &QDateEdit::dateChanged, this, &BudgetDialog::mettreAJourEtatValidation);
     connect(m_periodeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &BudgetDialog::onPeriodeChanged);
 
@@ -268,7 +270,12 @@ void BudgetDialog::peuplerDepuisBudget(const Budget &budget)
 
     const QDate debut = budget.dateDebut().isValid() ? budget.dateDebut() : debutDefaut;
     m_dateDebutEdit->setDate(debut);
-    mettreAJourDateFin();
+    // Les anciens budgets pouvaient avoir des dates libres : ne pas les reecrire.
+    if (budget.dateFin().isValid() && budget.dateFin() >= debut) {
+        m_dateFinEdit->setDate(budget.dateFin());
+    } else {
+        mettreAJourDateFin();
+    }
 
     const int seuil = qBound(10, budget.seuilAlerte(), 100);
     m_seuilSlider->setValue(seuil);

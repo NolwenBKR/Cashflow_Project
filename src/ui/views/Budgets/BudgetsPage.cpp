@@ -238,12 +238,20 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
         ? item.dateFin.toString(QStringLiteral("dd/MM/yyyy"))
         : QStringLiteral("—");
     QString periodeLabel;
+    QDate finTheorique;
     if (item.periode == QStringLiteral("hebdomadaire")) {
         periodeLabel = tr("Hebdomadaire");
+        finTheorique = item.dateDebut.addDays(6);
     } else if (item.periode == QStringLiteral("annuelle")) {
         periodeLabel = tr("Annuelle");
+        finTheorique = item.dateDebut.addYears(1).addDays(-1);
     } else {
         periodeLabel = tr("Mensuelle");
+        finTheorique = item.dateDebut.addMonths(1).addDays(-1);
+    }
+    // La periode stockee reste un préréglage : les dates reelles font foi.
+    if (item.dateFin != finTheorique) {
+        periodeLabel = tr("Personnalisée");
     }
     const QString datesTexte = tr("%1 · %2 → %3")
         .arg(periodeLabel, debutStr, finStr);

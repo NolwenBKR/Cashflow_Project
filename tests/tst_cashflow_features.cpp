@@ -22,6 +22,8 @@ private slots:
     void transactionTagsPersistAndUpdateAtomically();
     void budgetDialogCalculatesAllPeriodEnds();
     void budgetSpendIncludesCategoriesWithinItsDateRange();
+    void repositoryRespectsOuterTransaction();
+    void budgetPreservesExistingCustomDates();
     void cleanupTestCase();
 
 private:
@@ -156,6 +158,73 @@ void CashflowFeaturesTest::budgetSpendIncludesCategoriesWithinItsDateRange()
     QVERIFY2(budgets.create(budget, &error), qPrintable(error));
     QCOMPARE(budgets.montantDepense(budget.id(), &error), qint64(4000));
     QVERIFY2(error.isEmpty(), qPrintable(error));
+}
+
+void CashflowFeaturesTest::repositoryRespectsOuterTransaction()
+{
+    DatabaseManager &db = DatabaseManager::instance();
+    TransactionRepository repo;
+    QString error;
+    const int initialCount = repo.findAll(&error).size();
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    Transaction tx(0, QDate(2026, 12, 8), QTime(), QStringLiteral("Outer transaction"),
+                   QString(), 100, m_expenseCategoryId, m_accountId, Transaction::Type::Depense);
+
+    QVERIFY2(db.beginTransaction(), qPrintable(db.lastError()));
+    const bool created = repo.create(tx, &error);
+    const QString createError = error;
+    const bool rolledBack = db.rollbackTransaction();
+    QVERIFY2(created, qPrintable(createError));
+    QVERIFY(rolledBack);
+    QCOMPARE(repo.findAll(&error).size(), initialCount);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+
+    QVERIFY2(db.beginTransaction(), qPrintable(db.lastError()));
+    tx.setId(0);
+    const bool createdAgain = repo.create(tx, &error);
+    const QString createAgainError = error;
+    if (!createdAgain) db.rollbackTransaction();
+    QVERIFY2(createdAgain, qPrintable(createAgainError));
+
+    Transaction invalid = tx;
+    invalid.setNom(QStringLiteral("Must not persist"));
+    invalid.setEtiquetteIds(QList<int>() << 999999);
+    const bool invalidAccepted = repo.update(invalid, &error);
+    const QString invalidError = error;
+    // Le rollback interne ne doit ni annuler ni valider la transaction externe.
+    Transaction loaded = repo.findById(tx.id(), &error);
+    const QString readError = error;
+    const bool committed = db.commitTransaction();
+    if (!committed) db.rollbackTransaction();
+    QVERIFY(!invalidAccepted);
+    QVERIFY(!invalidError.isEmpty());
+    QVERIFY2(readError.isEmpty(), qPrintable(readError));
+    QVERIFY(committed);
+    QCOMPARE(loaded.nom(), tx.nom());
+    QVERIFY(loaded.etiquetteIds().isEmpty());
+    QCOMPARE(repo.findAll(&error).size(), initialCount + 1);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QVERIFY2(repo.remove(tx.id(), &error), qPrintable(error));
+}
+
+void CashflowFeaturesTest::budgetPreservesExistingCustomDates()
+{
+    const QList<Category> categories;
+    const Budget existing(42, QStringLiteral("Budget existant"), 10000,
+                          QStringLiteral("mensuelle"), QDate(2026, 12, 10),
+                          QDate(2026, 12, 31), 80, QList<int>() << m_expenseCategoryId);
+    BudgetDialog dialog(categories, existing);
+    QCOMPARE(dialog.budget().dateDebut(), existing.dateDebut());
+    QCOMPARE(dialog.budget().dateFin(), existing.dateFin());
+    QDateEdit *endDate = dialog.findChild<QDateEdit *>(QStringLiteral("budgetEndDate"));
+    QVERIFY(endDate);
+    QVERIFY(endDate->isEnabled());
+    endDate->setDate(QDate(2027, 1, 15));
+    QCOMPARE(dialog.budget().dateFin(), QDate(2027, 1, 15));
+    QComboBox *period = dialog.findChild<QComboBox *>(QStringLiteral("budgetPeriod"));
+    QVERIFY(period);
+    period->setCurrentIndex(period->findData(QStringLiteral("hebdomadaire")));
+    QCOMPARE(dialog.budget().dateFin(), QDate(2026, 12, 16));
 }
 
 void CashflowFeaturesTest::cleanupTestCase()

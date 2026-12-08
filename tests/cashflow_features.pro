@@ -14,6 +14,8 @@ SOURCES += \
     ../src/database/DatabaseManager.cpp \
     ../src/database/repositories/BudgetRepository.cpp \
     ../src/database/repositories/TransactionRepository.cpp \
+    ../src/ui/components/CategoryBadge.cpp \
     ../src/ui/dialogs/BudgetDialog.cpp
 
-HEADERS += ../src/ui/dialogs/BudgetDialog.h
+HEADERS += ../src/ui/dialogs/BudgetDialog.h \
+    ../src/ui/components/CategoryBadge.h
