@@ -40,7 +40,7 @@ private slots:
 private:
     void buildUi(const QList<Compte> &comptes, const QList<Category> &categories);
     void peupler(const Recurrence &r);
-    QDate calculerProchaineOccurrence(const QDate &courante, const QString &freq) const;
+    Recurrence calendrier() const;
 
     Recurrence m_initial;
     QLineEdit *m_nomEdit = nullptr;

@@ -94,6 +94,18 @@ bool DatabaseManager::migrerSchema()
     if (!possedeColonne("transactions", "recurrence_id", presente)) return false;
     if (!presente && !executeQuery("ALTER TABLE transactions ADD COLUMN recurrence_id INTEGER REFERENCES recurrences(id) ON DELETE SET NULL;")) return false;
 
+    // Conserver les ancrages après février ou une année non bissextile.
+    if (!possedeColonne("recurrences", "jour_semaine", presente)) return false;
+    if (!presente && (!executeQuery("ALTER TABLE recurrences ADD COLUMN jour_semaine INTEGER;") ||
+        !executeQuery("UPDATE recurrences SET jour_semaine = ((CAST(strftime('%w', prochaine_date) AS INTEGER)+6)%7)+1;"))) return false;
+    if (!possedeColonne("recurrences", "jour_mois", presente)) return false;
+    if (!presente && (!executeQuery("ALTER TABLE recurrences ADD COLUMN jour_mois INTEGER;") ||
+        !executeQuery("UPDATE recurrences SET jour_mois = CAST(strftime('%d', prochaine_date) AS INTEGER);"))) return false;
+    if (!possedeColonne("recurrences", "mois_annee", presente)) return false;
+    if (!presente && (!executeQuery("ALTER TABLE recurrences ADD COLUMN mois_annee INTEGER;") ||
+        !executeQuery("UPDATE recurrences SET mois_annee = CAST(strftime('%m', prochaine_date) AS INTEGER);"))) return false;
+
+    if (!executeQuery("CREATE INDEX IF NOT EXISTS idx_transactions_recurrence_date ON transactions(recurrence_id,date);")) return false;
     // Ancien modèle : un budget par catégorie. Préserver les IDs, dates et plafonds.
     bool ancienBudget = false;
     if (!possedeColonne("budgets", "category_id", ancienBudget)) return false;

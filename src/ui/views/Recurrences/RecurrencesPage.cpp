@@ -1,4 +1,5 @@
 #include "RecurrencesPage.h"
+#include <algorithm>
 
 #include "../../../core/services/DataNotifier.h"
 #include "../../../database/DatabaseManager.h"
@@ -157,11 +158,7 @@ void RecurrencesPage::buildUi()
 
 QDate RecurrencesPage::prochaineOccurrence(const Recurrence &r) const
 {
-    const QDate d = r.prochaineDate().isValid() ? r.prochaineDate() : QDate::currentDate();
-    if (r.frequence() == QStringLiteral("quotidienne")) return d.addDays(1);
-    if (r.frequence() == QStringLiteral("hebdomadaire")) return d.addDays(7);
-    if (r.frequence() == QStringLiteral("annuelle")) return d.addYears(1);
-    return d.addMonths(1);
+    return r.occurrenceApres(r.prochaineDate());
 }
 
 void RecurrencesPage::rafraichir()
@@ -176,10 +173,16 @@ void RecurrencesPage::rafraichir()
     QSet<int> joursAvecEcheance;
     const QDate aujourdhui = QDate::currentDate();
     for (const Recurrence &r : items) {
-        if (r.isActive() && r.prochaineDate().isValid()
-            && r.prochaineDate().year() == aujourdhui.year()
-            && r.prochaineDate().month() == aujourdhui.month()) {
-            joursAvecEcheance.insert(r.prochaineDate().day());
+        if (!r.isActive()) continue;
+        QDate d=r.prochaineDate();
+        const QDate finMois(aujourdhui.year(),aujourdhui.month(),aujourdhui.daysInMonth());
+        // Limite défensive pour des dates historiques très éloignées.
+        for (int i=0;i<10000 && d.isValid() && d<=finMois;++i) {
+            if (r.dateFin().isValid() && d>r.dateFin()) break;
+            if (d.year()==aujourdhui.year() && d.month()==aujourdhui.month()) joursAvecEcheance.insert(d.day());
+            const QDate suivante=r.occurrenceApres(d);
+            if (!suivante.isValid() || suivante<=d) break;
+            d=suivante;
         }
     }
 
@@ -205,16 +208,34 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
         nomCompte.insert(c.id(), c.nom());
     }
 
+    QList<Recurrence> projections;
+    QHash<int,QDate> premieres;
+    for (const Recurrence &modele : items) {
+        if (!modele.isActive()) continue;
+        QDate d=modele.prochaineDate();
+        premieres.insert(modele.id(),d);
+        for (int i=0;i<10000 && d.isValid() && d<=limite;++i) {
+            if (modele.dateFin().isValid() && d>modele.dateFin()) break;
+            // Afficher le premier retard, puis les échéances à venir.
+            if (d>=aujourdhui || d==modele.prochaineDate()) {
+                Recurrence copie=modele; copie.setProchaineDate(d); projections.append(copie);
+            }
+            const QDate suivante=modele.occurrenceApres(d);
+            if (!suivante.isValid() || suivante<=d) break;
+            d=suivante;
+        }
+    }
+    std::sort(projections.begin(),projections.end(),[](const Recurrence &a,const Recurrence &b){
+        return a.prochaineDate()==b.prochaineDate()?a.id()<b.id():a.prochaineDate()<b.prochaineDate();
+    });
     int count = 0;
-    for (const Recurrence &r : items) {
-        if (!r.isActive() || !r.prochaineDate().isValid()) continue;
-        if (r.prochaineDate() > limite) continue;
+    for (const Recurrence &r : projections) {
 
         ++count;
         const int recId = r.id();
         const qint64 joursEcart = aujourdhui.daysTo(r.prochaineDate());
-        QString ecartStr = (joursEcart <= 0)
-            ? tr("aujourd'hui")
+        QString ecartStr = joursEcart < 0 ? tr("en retard de %n jour(s)",nullptr,static_cast<int>(-joursEcart))
+            : joursEcart == 0 ? tr("aujourd'hui")
             : tr("dans %n jour(s)", nullptr, static_cast<int>(joursEcart));
 
         auto *row = new QFrame(this);
@@ -250,10 +271,16 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
 
         // Bouton renommé "Valider" (au lieu de "Payer maintenant")
         auto *btnValider = new QPushButton(tr("Valider"), row);
+        btnValider->setEnabled(premieres.value(recId)==r.prochaineDate());
+        if (!btnValider->isEnabled()) btnValider->setToolTip(tr("Validez d’abord l’échéance précédente."));
         btnValider->setCursor(Qt::PointingHandCursor);
         btnValider->setProperty("variant", QStringLiteral("secondary"));
         btnValider->setProperty("role", QStringLiteral("compact-button"));
-        connect(btnValider, &QPushButton::clicked, this, [this, recId]() {
+        const QDate dateEcheance=r.prochaineDate();
+        connect(btnValider, &QPushButton::clicked, this, [this, recId, dateEcheance]() {
+            QString erreur;
+            const Recurrence actuelle=m_recurrences.findById(recId,&erreur);
+            if (!erreur.isEmpty() || actuelle.isNull() || actuelle.prochaineDate()!=dateEcheance) { rafraichir(); return; }
             onValiderEcheance(recId);
         });
 
@@ -402,45 +429,11 @@ void RecurrencesPage::onValiderEcheance(int id)
         QMessageBox::warning(this, tr("Échéance invalide"), tr("Cette récurrence n’est pas active ou sa date est invalide."));
         return;
     }
-    DatabaseManager &base = DatabaseManager::instance();
-    if (!base.beginTransaction()) {
-        QMessageBox::warning(this, tr("Erreur"), base.lastError());
-        return;
-    }
-
-    const Transaction::Type txType = (r.type() == Recurrence::Type::Approvisionnement)
-        ? Transaction::Type::Approvisionnement
-        : Transaction::Type::Depense;
-
-    const QDate dateOp = r.prochaineDate().isValid() ? r.prochaineDate() : QDate::currentDate();
-    Transaction tx(-1, dateOp, QTime::currentTime(), r.nom(),
-                   tr("Récurrence : %1").arg(r.nom()),
-                   r.montant(), r.categoryId(), r.accountId(), txType, r.id());
-
-    if (!m_transactions.create(tx, &erreur)) {
-        base.rollbackTransaction();
-        QMessageBox::warning(this, tr("Erreur"),
-                             tr("Impossible de créer la transaction :\n%1").arg(erreur));
-        return;
-    }
-
-    const QDate suivante = prochaineOccurrence(r);
-    r.setProchaineDate(suivante);
-    if (r.dateFin().isValid() && suivante > r.dateFin()) {
-        r.setActive(false);
-    }
-
-    if (!m_recurrences.update(r, &erreur)) {
-        base.rollbackTransaction();
-        QMessageBox::warning(this, tr("Erreur"), erreur);
-        return;
-    }
-
-    if (!base.commitTransaction()) {
-        const QString message = base.lastError();
-        base.rollbackTransaction();
-        QMessageBox::warning(this, tr("Erreur"), message);
-        return;
+    if (r.prochaineDate()>QDate::currentDate() &&
+        QMessageBox::question(this,tr("Validation anticipée"),tr("Enregistrer cette transaction à sa date d’échéance future ?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
+    int nombre=0;
+    if (!m_recurrences.genererEcheances(r.prochaineDate(),&nombre,&erreur,id)) {
+        QMessageBox::warning(this,tr("Erreur"),erreur); return;
     }
     DataNotifier::instance().notifier();
 }

@@ -5,6 +5,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSet>
+#include <QHash>
 #include <QVariant>
 
 namespace {
@@ -122,21 +123,19 @@ bool TransactionRepository::synchroniserEtiquettes(int transactionId,
 bool TransactionRepository::chargerEtiquettes(QList<Transaction> &transactions,
                                                QString *errorMessage) const
 {
+    if (transactions.isEmpty()) return true;
+    QSet<int> idsTransactions;
+    for (const Transaction &t : transactions) idsTransactions.insert(t.id());
+    QHash<int,QList<int>> etiquettes;
     QSqlQuery query(DatabaseManager::instance().database());
-    query.prepare("SELECT etiquette_id FROM transaction_etiquettes "
-                  "WHERE transaction_id = :transaction_id ORDER BY etiquette_id;");
-    for (Transaction &transaction : transactions) {
-        query.bindValue(":transaction_id", transaction.id());
-        if (!query.exec()) {
-            setError(errorMessage, query.lastError().text());
-            return false;
-        }
-        QList<int> ids;
-        while (query.next()) {
-            ids.append(query.value(0).toInt());
-        }
-        transaction.setEtiquetteIds(ids);
+    if (!query.exec("SELECT transaction_id, etiquette_id FROM transaction_etiquettes ORDER BY transaction_id, etiquette_id;")) {
+        setError(errorMessage,query.lastError().text()); return false;
     }
+    while (query.next()) {
+        const int id=query.value(0).toInt();
+        if (idsTransactions.contains(id)) etiquettes[id].append(query.value(1).toInt());
+    }
+    for (Transaction &t : transactions) t.setEtiquetteIds(etiquettes.value(t.id()));
     return true;
 }
 

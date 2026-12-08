@@ -335,6 +335,7 @@ void TransactionsPage::appliquerFiltres()
     const qint64 minUnites = static_cast<qint64>(m_montantMin->value()) * TransactionFormat::Diviseur;
     const qint64 maxUnites = static_cast<qint64>(m_montantMax->value()) * TransactionFormat::Diviseur;
     const QString texte = m_filtreTexte->text().trimmed();
+    const bool bornesInvalides = (periode && debut > fin) || (maxUnites > 0 && minUnites > maxUnites);
 
     qint64 totalEntrees = 0;
     qint64 totalSorties = 0;
@@ -342,6 +343,7 @@ void TransactionsPage::appliquerFiltres()
 
     m_affichees.clear();
     for (const Transaction &t : m_toutes) {
+        if (bornesInvalides) break;
         if (compteId != 0 && t.accountId() != compteId) continue;
         if (categorieId != 0 && t.categoryId() != categorieId) continue;
         if (typeFiltre != -1 && static_cast<int>(t.type()) != typeFiltre) continue;
@@ -366,7 +368,8 @@ void TransactionsPage::appliquerFiltres()
     std::sort(m_affichees.begin(), m_affichees.end(),
               [](const Transaction &a, const Transaction &b) {
                   if (a.date() != b.date()) return a.date() > b.date();
-                  return a.time() > b.time();
+                  if (a.time() != b.time()) return a.time() > b.time();
+                  return a.id() > b.id();
               });
 
     m_table->clearSelection();
@@ -376,6 +379,7 @@ void TransactionsPage::appliquerFiltres()
     m_btnSupprimer->setEnabled(false);
 
     const QLocale fr(QLocale::French);
+    if (bornesInvalides) { m_info->setText(tr("Filtres invalides : vérifiez les dates et les montants minimum/maximum.")); return; }
     m_info->setText(
         tr("%1 transaction(s) — Entrées : +%2 FCFA · Dépenses : -%3 FCFA · Solde sélection : %4 FCFA")
             .arg(m_affichees.size())

@@ -66,6 +66,38 @@ void Recurrence::setJourMois(int jourMois) { m_jourMois = jourMois; }
 int Recurrence::moisAnnee() const { return m_moisAnnee; }
 void Recurrence::setMoisAnnee(int moisAnnee) { m_moisAnnee = moisAnnee; }
 
+QDate Recurrence::occurrenceAuPlusTot(const QDate &date) const
+{
+    if (!date.isValid()) return QDate();
+    if (m_frequence == QLatin1String("quotidienne")) return date;
+    if (m_frequence == QLatin1String("hebdomadaire"))
+        return date.addDays((qBound(1,m_jourSemaine,7)-date.dayOfWeek()+7)%7);
+    if (m_frequence != QLatin1String("mensuelle") && m_frequence != QLatin1String("annuelle")) return QDate();
+    const bool annuel=m_frequence==QLatin1String("annuelle");
+    QDate mois(date.year(),annuel?qBound(1,m_moisAnnee,12):date.month(),1);
+    QDate candidat(mois.year(),mois.month(),qMin(qBound(1,m_jourMois,31),mois.daysInMonth()));
+    if (candidat < date) {
+        mois=annuel?mois.addYears(1):mois.addMonths(1);
+        candidat=QDate(mois.year(),mois.month(),qMin(qBound(1,m_jourMois,31),mois.daysInMonth()));
+    }
+    return candidat;
+}
+
+QDate Recurrence::occurrenceApres(const QDate &date) const
+{
+    if (!date.isValid()) return QDate();
+    const int n=qBound(1,m_intervalle,10000);
+    if (m_frequence == QLatin1String("quotidienne")) return date.addDays(n);
+    if (m_frequence == QLatin1String("hebdomadaire")) return date.addDays(7*n);
+    if (m_frequence == QLatin1String("mensuelle") || m_frequence == QLatin1String("annuelle")) {
+        QDate mois(date.year(),date.month(),1);
+        mois=m_frequence == QLatin1String("mensuelle") ? mois.addMonths(n) : mois.addYears(n);
+        if (!mois.isValid()) return QDate();
+        return QDate(mois.year(),mois.month(),qMin(qBound(1,m_jourMois,31),mois.daysInMonth()));
+    }
+    return QDate();
+}
+
 QDate Recurrence::prochaineDate() const { return m_prochaineDate; }
 void Recurrence::setProchaineDate(const QDate &date) { m_prochaineDate = date; }
 

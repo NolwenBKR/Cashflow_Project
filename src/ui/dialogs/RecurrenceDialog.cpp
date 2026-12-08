@@ -9,6 +9,8 @@
 #include <QLocale>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QSignalBlocker>
+#include <QStringList>
 #include <QVBoxLayout>
 
 RecurrenceDialog::RecurrenceDialog(const QList<Compte> &comptes,
@@ -25,6 +27,11 @@ RecurrenceDialog::RecurrenceDialog(const QList<Compte> &comptes,
     buildUi(comptes, categories);
     peupler(recurrence);
     mettreAJourChampsFrequence();
+    if (!recurrence.isNull()) {
+        const int jour=m_frequence==QLatin1String("hebdomadaire")?recurrence.jourSemaine():recurrence.jourMois();
+        if (m_jourCombo->findData(jour)>=0) m_jourCombo->setCurrentIndex(m_jourCombo->findData(jour));
+        if (m_moisCombo->findData(recurrence.moisAnnee())>=0) m_moisCombo->setCurrentIndex(m_moisCombo->findData(recurrence.moisAnnee()));
+    }
     mettreAJourApercuEcheances();
     mettreAJourValidation();
 }
@@ -86,7 +93,8 @@ void RecurrenceDialog::buildUi(const QList<Compte> &comptes, const QList<Categor
     m_categorieCombo = new QComboBox(this);
     m_categorieCombo->setObjectName(QStringLiteral("categorieCombo"));
     for (const Category &cat : categories) {
-        m_categorieCombo->addItem(cat.nom(), cat.id());
+        m_categorieCombo->addItem(cat.nom()+ (cat.type()==QLatin1String("approvisionnement") ? tr(" (revenu)") : tr(" (dépense)")), cat.id());
+        m_categorieCombo->setItemData(m_categorieCombo->count()-1,cat.type(),Qt::UserRole+1);
     }
     catCol->addWidget(catLbl);
     catCol->addWidget(m_categorieCombo);
@@ -212,7 +220,7 @@ void RecurrenceDialog::buildUi(const QList<Compte> &comptes, const QList<Categor
     connect(m_finModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &RecurrenceDialog::onFinOptionChanged);
     connect(m_dateFinEdit, &QDateEdit::dateChanged,
-            this, &RecurrenceDialog::mettreAJourValidation);
+            this, &RecurrenceDialog::mettreAJourApercuEcheances);
 
     // 6. Aperçu des prochaines échéances
     m_apercuLabel = new QLabel(this);
@@ -308,6 +316,8 @@ void RecurrenceDialog::onFinOptionChanged(int index)
 
 void RecurrenceDialog::mettreAJourChampsFrequence()
 {
+    const QSignalBlocker blocJour(m_jourCombo);
+    const QSignalBlocker blocMois(m_moisCombo);
     m_jourCombo->clear();
     m_freqDetailWidget->show();
 
@@ -359,60 +369,42 @@ void RecurrenceDialog::mettreAJourChampsFrequence()
     }
 }
 
-QDate RecurrenceDialog::calculerProchaineOccurrence(const QDate &courante, const QString &freq) const
+Recurrence RecurrenceDialog::calendrier() const
 {
-    if (!courante.isValid()) return QDate();
-    if (freq == QStringLiteral("quotidienne")) return courante.addDays(1);
-    if (freq == QStringLiteral("hebdomadaire")) return courante.addDays(7);
-    if (freq == QStringLiteral("annuelle")) return courante.addYears(1);
-    return courante.addMonths(1);
+    Recurrence r=m_initial;
+    const QDate debut=m_premiereEcheanceEdit->date();
+    r.setFrequence(m_frequence);
+    r.setIntervalle(m_initial.isNull()?1:qMax(1,m_initial.intervalle()));
+    r.setJourSemaine(m_frequence==QLatin1String("hebdomadaire")?m_jourCombo->currentData().toInt():debut.dayOfWeek());
+    r.setJourMois((m_frequence==QLatin1String("mensuelle")||m_frequence==QLatin1String("annuelle"))?m_jourCombo->currentData().toInt():debut.day());
+    r.setMoisAnnee(m_frequence==QLatin1String("annuelle")?m_moisCombo->currentData().toInt():debut.month());
+    r.setProchaineDate(r.occurrenceAuPlusTot(debut));
+    return r;
 }
 
 void RecurrenceDialog::mettreAJourApercuEcheances()
 {
-    QDate d1 = m_premiereEcheanceEdit->date();
-    if (!d1.isValid()) {
-        m_apercuLabel->clear();
-        return;
+    if (!m_premiereEcheanceEdit || !m_apercuLabel || !m_btnEnregistrer) return;
+    const Recurrence r=calendrier();
+    QStringList dates;
+    QDate d=r.prochaineDate();
+    for (int i=0;i<3 && d.isValid();++i) {
+        if (m_finModeCombo->currentData().toInt()==1 && d>m_dateFinEdit->date()) break;
+        dates.append(d.toString(QStringLiteral("dd/MM/yyyy")));
+        d=r.occurrenceApres(d);
     }
-
-    if (m_frequence == QStringLiteral("hebdomadaire") && m_jourCombo->currentData().isValid()) {
-        const int cible = m_jourCombo->currentData().toInt();
-        while (d1.dayOfWeek() != cible) {
-            d1 = d1.addDays(1);
-        }
-    } else if (m_frequence == QStringLiteral("mensuelle") && m_jourCombo->currentData().isValid()) {
-        const int jour = qMin(m_jourCombo->currentData().toInt(), d1.daysInMonth());
-        d1.setDate(d1.year(), d1.month(), jour);
-    } else if (m_frequence == QStringLiteral("annuelle")
-               && m_moisCombo->currentData().isValid()
-               && m_jourCombo->currentData().isValid()) {
-        const int mois = m_moisCombo->currentData().toInt();
-        const int maxJ = QDate(d1.year(), mois, 1).daysInMonth();
-        const int jour = qMin(m_jourCombo->currentData().toInt(), maxJ);
-        QDate candidate(d1.year(), mois, jour);
-        if (candidate < d1) {
-            const int nextMax = QDate(d1.year() + 1, mois, 1).daysInMonth();
-            candidate.setDate(d1.year() + 1, mois, qMin(jour, nextMax));
-        }
-        d1 = candidate;
-    }
-
-    const QDate d2 = calculerProchaineOccurrence(d1, m_frequence);
-    const QDate d3 = calculerProchaineOccurrence(d2, m_frequence);
-
-    m_apercuLabel->setText(tr("Prochaines échéances : %1 · %2 · %3")
-                               .arg(d1.toString(QStringLiteral("dd/MM/yyyy")),
-                                    d2.toString(QStringLiteral("dd/MM/yyyy")),
-                                    d3.toString(QStringLiteral("dd/MM/yyyy"))));
+    m_apercuLabel->setText(dates.isEmpty()?tr("Aucune échéance dans cette période."):tr("Prochaines échéances : %1").arg(dates.join(QStringLiteral(" · "))));
+    mettreAJourValidation();
 }
 
 void RecurrenceDialog::mettreAJourValidation()
 {
-    bool finOk = true;
+    if (!m_btnEnregistrer || !m_premiereEcheanceEdit || !m_dateFinEdit) return;
+    const QDate premiere=calendrier().prochaineDate();
+    bool finOk = premiere.isValid();
     if (m_finModeCombo->currentData().toInt() == 1) {
-        finOk = m_dateFinEdit->date().isValid()
-                && m_dateFinEdit->date() >= m_premiereEcheanceEdit->date();
+        finOk = premiere.isValid() && m_dateFinEdit->date().isValid()
+                && m_dateFinEdit->date() >= premiere;
     }
 
     const bool ok = !m_nomEdit->text().trimmed().isEmpty()
@@ -425,39 +417,12 @@ void RecurrenceDialog::mettreAJourValidation()
 
 Recurrence RecurrenceDialog::recurrence() const
 {
-    Recurrence r = m_initial;
+    Recurrence r=calendrier();
     r.setNom(m_nomEdit->text().trimmed());
     r.setMontant(static_cast<qint64>(m_montantSpin->value()));
     r.setAccountId(m_compteCombo->currentData().toInt());
     r.setCategoryId(m_categorieCombo->currentData().toInt());
-    r.setFrequence(m_frequence);
-    r.setIntervalle(1);
-
-    const int catId = r.categoryId();
-    // Si la catégorie sélectionnée est un approvisionnement, on aligne le type
-    r.setType(Recurrence::Type::Depense);
-    Q_UNUSED(catId);
-
-    const QDate debut = m_premiereEcheanceEdit->date();
-    r.setProchaineDate(debut);
-
-    if (m_frequence == QStringLiteral("hebdomadaire")) {
-        r.setJourSemaine(m_jourCombo->currentData().toInt());
-        r.setJourMois(debut.day());
-        r.setMoisAnnee(debut.month());
-    } else if (m_frequence == QStringLiteral("mensuelle")) {
-        r.setJourMois(m_jourCombo->currentData().toInt());
-        r.setJourSemaine(debut.dayOfWeek());
-        r.setMoisAnnee(debut.month());
-    } else if (m_frequence == QStringLiteral("annuelle")) {
-        r.setMoisAnnee(m_moisCombo->currentData().toInt());
-        r.setJourMois(m_jourCombo->currentData().toInt());
-        r.setJourSemaine(debut.dayOfWeek());
-    } else {
-        r.setJourSemaine(debut.dayOfWeek());
-        r.setJourMois(debut.day());
-        r.setMoisAnnee(debut.month());
-    }
+    r.setType(Recurrence::typeFromString(m_categorieCombo->currentData(Qt::UserRole+1).toString()));
 
     if (m_finModeCombo->currentData().toInt() == 1) {
         r.setDateFin(m_dateFinEdit->date());

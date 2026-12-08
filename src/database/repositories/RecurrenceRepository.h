@@ -14,6 +14,7 @@ public:
     Recurrence findById(int id, QString *errorMessage = nullptr) const override;
     QList<Recurrence> findAll(QString *errorMessage = nullptr) const override;
     bool setActive(int id, bool active, QString *errorMessage = nullptr) override;
+    bool genererEcheances(const QDate &limite, int *nombre = nullptr, QString *errorMessage = nullptr, int recurrenceId = 0);
 
 private:
     static Recurrence fromQuery(const class QSqlQuery &q);

@@ -64,6 +64,8 @@ public:
     int moisAnnee() const;
     void setMoisAnnee(int moisAnnee);
 
+    QDate occurrenceApres(const QDate &date) const;
+    QDate occurrenceAuPlusTot(const QDate &date) const;
     QDate prochaineDate() const;
     void setProchaineDate(const QDate &date);
 
