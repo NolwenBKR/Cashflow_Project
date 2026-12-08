@@ -15,6 +15,7 @@ class RapportsPage : public QWidget
 
 public:
     explicit RapportsPage(QWidget *parent = nullptr);
+    bool exporterPdfVers(const QString &chemin, QString *erreur = nullptr);
 
 public slots:
     void recharger();
@@ -25,6 +26,9 @@ protected:
 private:
     void exporterPdf();
 
+    bool m_donneesValides = false;
+    qint64 m_totalRevenus = 0;
+    qint64 m_totalDepenses = 0;
     QComboBox *m_periode = nullptr;
     QLabel *m_erreur = nullptr;
     QChartView *m_camembert = nullptr;

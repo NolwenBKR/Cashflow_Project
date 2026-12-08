@@ -771,6 +771,6 @@ QFrame#carteTdb {
     min-height: 72px;
 }
 
-QListWidget::item {
+QListWidget#tdbComptes::item, QListWidget#tdbDernieres::item {
     border-bottom: 1px solid rgba(128, 128, 128, 40);
 }
