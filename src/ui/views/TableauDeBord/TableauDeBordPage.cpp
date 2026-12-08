@@ -19,7 +19,7 @@
 #include <QSizePolicy>
 #include <QStringList>
 #include <QVBoxLayout>
-
+#include <QGridLayout>
 #include <algorithm>
 
 namespace {
@@ -57,21 +57,29 @@ TableauDeBordPage::TableauDeBordPage(QWidget *parent)
     m_erreur->setWordWrap(true);
     m_erreur->hide();
 
-    auto *cartes = new QHBoxLayout;
+    auto *cartes = new QGridLayout;
     cartes->setSpacing(12);
-    cartes->addWidget(creerCarte(this, tr("Solde total"), &m_total));
-    cartes->addWidget(creerCarte(this, tr("Revenus du mois"), &m_revenus));
-    cartes->addWidget(creerCarte(this, tr("Dépenses du mois"), &m_depenses));
-    cartes->addWidget(creerCarte(this, tr("Bilan du mois"), &m_bilan));
+    cartes->addWidget(creerCarte(this, tr("Solde total"), &m_total), 0, 0);
+    cartes->addWidget(creerCarte(this, tr("Revenus du mois"), &m_revenus), 0, 1);
+    cartes->addWidget(creerCarte(this, tr("Dépenses du mois"), &m_depenses), 1, 0);
+    cartes->addWidget(creerCarte(this, tr("Bilan du mois"), &m_bilan), 1, 1);
+    cartes->setColumnStretch(0, 1);
+    cartes->setColumnStretch(1, 1);
+    m_total->setObjectName(QStringLiteral("tdbSolde"));
+    m_revenus->setObjectName(QStringLiteral("tdbRevenus"));
+    m_depenses->setObjectName(QStringLiteral("tdbDepenses"));
+    m_bilan->setObjectName(QStringLiteral("tdbBilan"));
     m_revenus->setProperty("role", QStringLiteral("financial-positive"));
     m_depenses->setProperty("role", QStringLiteral("financial-negative"));
 
     m_comptes = new QListWidget(this);
+    m_comptes->setObjectName(QStringLiteral("tdbComptes"));
     m_comptes->setIconSize(QSize(14, 14));
     m_comptes->setSpacing(2);
     m_comptes->setSelectionMode(QAbstractItemView::NoSelection);
 
     m_dernieres = new QListWidget(this);
+    m_dernieres->setObjectName(QStringLiteral("tdbDernieres"));
     m_dernieres->setIconSize(QSize(14, 14));
     m_dernieres->setSpacing(2);
     m_dernieres->setSelectionMode(QAbstractItemView::NoSelection);
@@ -181,7 +189,8 @@ void TableauDeBordPage::recharger()
     std::sort(toutes.begin(), toutes.end(), [](const Transaction &a, const Transaction &b) {
         if (a.date() != b.date())
             return a.date() > b.date();
-        return a.time() > b.time();
+        if (a.time() != b.time()) return a.time() > b.time();
+        return a.id() > b.id();
     });
 
     m_dernieres->clear();
@@ -206,6 +215,7 @@ void TableauDeBordPage::recharger()
         date->setFixedWidth(42);
 
         auto *nom = new QLabel(t.nom(), ligne);
+        nom->setTextFormat(Qt::PlainText);
         nom->setMinimumWidth(0);
         nom->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
@@ -251,6 +261,7 @@ void TableauDeBordPage::recharger()
         ligneBadges->addStretch();
 
         auto *compte = new QLabel(nomsComptes.value(t.accountId()), ligne);
+        compte->setTextFormat(Qt::PlainText);
         compte->setProperty("role", QStringLiteral("muted"));
         ligneBadges->addWidget(compte);
         disposition->addLayout(ligneBadges);

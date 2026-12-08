@@ -532,19 +532,17 @@ QLabel[role="dashboard-value"] {
 
 QLabel[role="financial-positive"] {
     color: #2DD4BF;
-    font-size: 20px;
     font-weight: 700;
 }
 
 QLabel[role="error-message"] {
     color: #F87171;
 }
-
 QLabel[role="financial-negative"] {
     color: #F87171;
-    font-size: 20px;
     font-weight: 700;
 }
+
 
 QLabel[role="error-message"] {
     font-weight: 500;
@@ -758,4 +756,17 @@ QPushButton[role="bourse-period-btn"]:checked {
 QScrollArea { 
     background: transparent;
     border: none;
+}
+
+QFrame#carteTdb QLabel[role="financial-positive"],
+QFrame#carteTdb QLabel[role="financial-negative"] {
+    font-size: 20px;
+}
+
+QFrame#carteTdb {
+    min-height: 72px;
+}
+
+QListWidget#tdbComptes::item, QListWidget#tdbDernieres::item {
+    border-bottom: 1px solid rgba(128, 128, 128, 40);
 }
