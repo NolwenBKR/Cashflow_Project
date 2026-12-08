@@ -70,4 +70,8 @@ Thumbs.db
 # --------
 *.dll
 *.exe
+!src/resources/openssl/x86/libcrypto-1_1.dll
+!src/resources/openssl/x86/libssl-1_1.dll
+!src/resources/openssl/x64/libcrypto-1_1.dll
+!src/resources/openssl/x64/libssl-1_1.dll
 /build

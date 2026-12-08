@@ -8,7 +8,6 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-
 #include "../../ui/views/Rapports/rapportspage.h"
 #include "../../ui/views/Comptes/ComptesPage.h"
 #include "../../ui/views/Budgets/BudgetsPage.h"
@@ -17,6 +16,8 @@
 #include "../../ui/views/ImportExport/ImportExportPage.h"
 #include "../../ui/views/TableauDeBord/TableauDeBordPage.h"
 #include "../../ui/views/Transactions/TransactionsPage.h"
+#include "../../ui/views/Bourse/BoursePage.h"
+
 namespace {
 
 QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
@@ -129,6 +130,15 @@ QList<Route> buildAppRoutes() {
             QIcon::fromTheme(QStringLiteral("document-properties")),
             [](const QVariantMap &params) -> QWidget* {
                 return new RapportsPage();
+            }
+        ),
+        // Bourse
+        Route(
+            QStringLiteral("stock_market"),
+            QObject::tr("Bourse"),
+            QIcon::fromTheme(QStringLiteral("office-chart-line")),
+            [](const QVariantMap &params) -> QWidget* {
+                return new BoursePage();
             }
         ),
         // Import / Export

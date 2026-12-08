@@ -244,7 +244,6 @@ QTableWidget[role="table"] QHeaderView::section {
     padding: 10px 12px;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.4px;
 }
 
 QTableWidget[role="table"]::item {
@@ -321,7 +320,6 @@ QTableWidget[role="card-table"] QHeaderView::section {
     color: #5B6B6A;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.4px;
     padding: 8px 6px;
 }
 
@@ -689,5 +687,54 @@ QPushButton[variant="danger"]:hover {
 QPushButton[variant="danger"]:disabled {
     background: #E8B4AF;
     color: #FFFFFF;
+}
+
+/* Page Bourse */
+QFrame#bourseAlertBanner {
+    background-color: #FFF4EA;
+    border: 1px solid #E0A06A;
+    border-radius: 10px;
+}
+
+QFrame#bourseStatCard {
+    background-color: #F4F6F6;
+    border: 1px solid #E2E8E7;
+    border-radius: 8px;
+}
+
+QLabel[role="bourse-price"] {
+    font-size: 28px;
+    font-weight: 700;
+    color: #13201F;
+}
+
+QLabel[role="bourse-delta"][trend="up"] {
+    color: #059669;
+    font-weight: 700;
+}
+
+QLabel[role="bourse-delta"][trend="down"] {
+    color: #DC2626;
+    font-weight: 700;
+}
+
+QPushButton[role="bourse-period-btn"] {
+    background: transparent;
+    color: #5B6B6A;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-weight: 600;
+}
+
+QPushButton[role="bourse-period-btn"]:hover {
+    background: #E8F1F0;
+    color: #13201F;
+}
+
+QPushButton[role="bourse-period-btn"]:checked {
+    background: #FFFFFF;
+    color: #13201F;
+    border: 1px solid #D1D5DB;
 }
 
