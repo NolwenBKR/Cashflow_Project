@@ -23,11 +23,12 @@ bool DatabaseManager::initDatabase(const QString &dbPath)
 {
     // On recupere la connection par defaur si elle est deja ouverte.
     if (QSqlDatabase::contains(QSqlDatabase::defaultConnection)) {
-        m_db = QSqlDatabase::database();
+        m_db = QSqlDatabase::database(QSqlDatabase::defaultConnection, false);
     } else {
         m_db = QSqlDatabase::addDatabase("QSQLITE");
     }
 
+    if (m_db.isOpen()) m_db.close();
     m_db.setDatabaseName(dbPath);
 
     if (!m_db.open()) {
@@ -40,31 +41,87 @@ bool DatabaseManager::initDatabase(const QString &dbPath)
         return false;
     }
 
-    if (!createTables()) {
+    QSqlQuery version(m_db);
+    if (!version.exec("PRAGMA user_version;") || !version.next()) {
+        m_lastError = version.lastError().text();
         return false;
     }
-    // Compatibilité avec les bases créées avant l'ajout des récurrences.
-    // SQLite conserve toutes les transactions existantes lors de cet ALTER.
-    QSqlQuery colonnes(m_db);
-    if (!colonnes.exec("PRAGMA table_info(transactions);")) {
-        m_lastError = colonnes.lastError().text();
+    const int numeroVersion = version.value(0).toInt();
+    version.finish();
+    if (numeroVersion > 1) {
+        m_lastError = QStringLiteral("Base créée par une version plus récente de Cashflood.");
         return false;
     }
-    bool aRecurrence = false;
-    while (colonnes.next()) {
-        if (colonnes.value(1).toString() == QStringLiteral("recurrence_id"))
-            aRecurrence = true;
-    }
-    colonnes.finish();
-    if (!aRecurrence && !executeQuery(QStringLiteral(
-            "ALTER TABLE transactions ADD COLUMN recurrence_id INTEGER "
-            "REFERENCES recurrences(id) ON DELETE SET NULL;"))) {
+    if (!beginTransaction()) return false;
+    if (!createTables() || !migrerSchema() || !insererDonneesParDefaut() ||
+        !executeQuery("PRAGMA user_version = 1;") || !commitTransaction()) {
+        const QString erreur = m_lastError;
+        rollbackTransaction();
+        m_lastError = erreur;
         return false;
     }
-    if(!insererDonneesParDefaut()){
+    return true;
+}
+
+bool DatabaseManager::possedeColonne(const QString &table, const QString &colonne, bool &presente)
+{
+    QSqlQuery q(m_db);
+    if (!q.exec(QStringLiteral("PRAGMA table_info(") + table + QStringLiteral(");"))) {
+        m_lastError = q.lastError().text();
         return false;
     }
-    m_lastError.clear();
+    presente = false;
+    while (q.next()) {
+        if (q.value(1).toString() == colonne) presente = true;
+    }
+    return true;
+}
+
+bool DatabaseManager::migrerSchema()
+{
+    // Schéma historique de novembre : ajouts sans effacer les données.
+    bool presente = false;
+    if (!possedeColonne("accounts", "couleur", presente)) return false;
+    if (!presente && !executeQuery("ALTER TABLE accounts ADD COLUMN couleur TEXT;")) return false;
+    if (!possedeColonne("accounts", "ordre", presente)) return false;
+    if (!presente && (!executeQuery("ALTER TABLE accounts ADD COLUMN ordre INTEGER NOT NULL DEFAULT 0;") ||
+                      !executeQuery("UPDATE accounts SET ordre = id;"))) return false;
+    if (!possedeColonne("categories", "type", presente)) return false;
+    if (!presente) {
+        if (!executeQuery("ALTER TABLE categories ADD COLUMN type TEXT NOT NULL DEFAULT 'depense' CHECK (type IN ('depense', 'approvisionnement'));")) return false;
+        if (!executeQuery("UPDATE categories SET type = 'approvisionnement' WHERE EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id AND t.type = 'approvisionnement') AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id AND t.type = 'depense');")) return false;
+    }
+    if (!possedeColonne("transactions", "recurrence_id", presente)) return false;
+    if (!presente && !executeQuery("ALTER TABLE transactions ADD COLUMN recurrence_id INTEGER REFERENCES recurrences(id) ON DELETE SET NULL;")) return false;
+
+    // Ancien modèle : un budget par catégorie. Préserver les IDs, dates et plafonds.
+    bool ancienBudget = false;
+    if (!possedeColonne("budgets", "category_id", ancienBudget)) return false;
+    if (ancienBudget) {
+        const QStringList sql = {
+            "CREATE TEMP TABLE cashflood_liens_migration (budget_id INTEGER, category_id INTEGER, PRIMARY KEY(budget_id, category_id));",
+            "INSERT OR IGNORE INTO cashflood_liens_migration SELECT budget_id, category_id FROM budget_categories;",
+            "INSERT OR IGNORE INTO cashflood_liens_migration SELECT id, category_id FROM budgets;",
+            "CREATE TABLE cashflood_budgets_migration (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, plafond INTEGER NOT NULL, periode TEXT NOT NULL DEFAULT 'mensuelle' CHECK (periode IN ('hebdomadaire','mensuelle','annuelle')), date_debut DATE NOT NULL, date_fin DATE NOT NULL, seuil_alerte INTEGER NOT NULL DEFAULT 80);",
+            "INSERT INTO cashflood_budgets_migration (id, nom, plafond, periode, date_debut, date_fin) SELECT b.id, 'Budget ' || b.id || ' - ' || COALESCE(c.nom, ''), b.plafond, CASE WHEN julianday(b.date_fin)-julianday(b.date_debut) BETWEEN 0 AND 6 THEN 'hebdomadaire' WHEN julianday(b.date_fin)-julianday(b.date_debut) >= 364 THEN 'annuelle' ELSE 'mensuelle' END, b.date_debut, b.date_fin FROM budgets b LEFT JOIN categories c ON c.id=b.category_id;",
+            "DROP TABLE budget_categories;",
+            "DROP TABLE budgets;",
+            "ALTER TABLE cashflood_budgets_migration RENAME TO budgets;",
+            "CREATE TABLE budget_categories (budget_id INTEGER NOT NULL REFERENCES budgets(id) ON DELETE CASCADE, category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE, PRIMARY KEY (budget_id, category_id));",
+            "INSERT INTO budget_categories SELECT budget_id, category_id FROM cashflood_liens_migration;",
+            "DROP TABLE cashflood_liens_migration;"
+        };
+        for (const QString &requete : sql) if (!executeQuery(requete)) return false;
+    }
+    QSqlQuery q(m_db);
+    if (!q.exec("PRAGMA foreign_key_check;")) {
+        m_lastError = q.lastError().text();
+        return false;
+    }
+    if (q.next()) {
+        m_lastError = QStringLiteral("Migration refusée : relation invalide dans %1.").arg(q.value(0).toString());
+        return false;
+    }
     return true;
 }
 
@@ -93,26 +150,24 @@ bool DatabaseManager::resetAllData(bool garderCategories)
         return false;
     }
 
+    const auto annuler = [this]() -> bool {
+        const QString erreur = m_lastError;
+        rollbackTransaction();
+        m_lastError = erreur;
+        return false;
+    };
     for (const QString &table : tables) {
-        if (!executeQuery("DELETE FROM " + table + ";")) {
-            rollbackTransaction();
-            return false;
-        }
+        if (!executeQuery("DELETE FROM " + table + ";")) return annuler();
     }
 
     // Remet les compteurs d'identifiants a zero pour les tables videes
     if (!executeQuery("DELETE FROM sqlite_sequence WHERE name IN ('" + tables.join("', '") + "');")) {
-        rollbackTransaction();
-        return false;
+        return annuler();
     }
 
-    if (!commitTransaction()) {
-        rollbackTransaction();
-        return false;
-    }
-
-    // Si les categories ont ete effacees, les categories par defaut reviennent
-    return insererDonneesParDefaut();
+    // Les catégories par défaut sont recréées AVANT le commit du reset.
+    if (!insererDonneesParDefaut() || !commitTransaction()) return annuler();
+    return true;
 }
 
 bool DatabaseManager::beginTransaction()
@@ -335,10 +390,8 @@ bool DatabaseManager::insererDonneesParDefaut()
         { "Cadeaux reçus", "approvisionnement", "#9333EA" }
     };
 
-    if (!beginTransaction()) {
-        return false;
-    }
-
+    compte.finish();
+    // Le demandeur (initialisation ou reset) possède la transaction SQL.
     QSqlQuery insertion(m_db);
     insertion.prepare("INSERT INTO categories (nom, type, couleur) VALUES (:nom, :type, :couleur);");
     for (const CategorieParDefaut &c : categories) {
@@ -347,12 +400,11 @@ bool DatabaseManager::insererDonneesParDefaut()
         insertion.bindValue(":couleur", QString::fromUtf8(c.couleur));
         if (!insertion.exec()) {
             m_lastError = insertion.lastError().text();
-            rollbackTransaction();
             return false;
         }
     }
 
-    return commitTransaction();
+    return true;
 }
 
 bool DatabaseManager::executeQuery(const QString &sql)
