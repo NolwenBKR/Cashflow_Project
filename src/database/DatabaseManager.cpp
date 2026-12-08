@@ -105,6 +105,7 @@ bool DatabaseManager::migrerSchema()
     if (!presente && (!executeQuery("ALTER TABLE recurrences ADD COLUMN mois_annee INTEGER;") ||
         !executeQuery("UPDATE recurrences SET mois_annee = CAST(strftime('%m', prochaine_date) AS INTEGER);"))) return false;
 
+    if (!executeQuery("CREATE INDEX IF NOT EXISTS idx_transactions_recurrence_date ON transactions(recurrence_id,date);")) return false;
     // Ancien modèle : un budget par catégorie. Préserver les IDs, dates et plafonds.
     bool ancienBudget = false;
     if (!possedeColonne("budgets", "category_id", ancienBudget)) return false;

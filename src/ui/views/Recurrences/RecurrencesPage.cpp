@@ -1,4 +1,5 @@
 #include "RecurrencesPage.h"
+#include <algorithm>
 
 #include "../../../core/services/DataNotifier.h"
 #include "../../../database/DatabaseManager.h"
@@ -207,10 +208,28 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
         nomCompte.insert(c.id(), c.nom());
     }
 
+    QList<Recurrence> projections;
+    QHash<int,QDate> premieres;
+    for (const Recurrence &modele : items) {
+        if (!modele.isActive()) continue;
+        QDate d=modele.prochaineDate();
+        premieres.insert(modele.id(),d);
+        for (int i=0;i<10000 && d.isValid() && d<=limite;++i) {
+            if (modele.dateFin().isValid() && d>modele.dateFin()) break;
+            // Afficher le premier retard, puis les échéances à venir.
+            if (d>=aujourdhui || d==modele.prochaineDate()) {
+                Recurrence copie=modele; copie.setProchaineDate(d); projections.append(copie);
+            }
+            const QDate suivante=modele.occurrenceApres(d);
+            if (!suivante.isValid() || suivante<=d) break;
+            d=suivante;
+        }
+    }
+    std::sort(projections.begin(),projections.end(),[](const Recurrence &a,const Recurrence &b){
+        return a.prochaineDate()==b.prochaineDate()?a.id()<b.id():a.prochaineDate()<b.prochaineDate();
+    });
     int count = 0;
-    for (const Recurrence &r : items) {
-        if (!r.isActive() || !r.prochaineDate().isValid()) continue;
-        if (r.prochaineDate() > limite || (r.dateFin().isValid() && r.prochaineDate()>r.dateFin())) continue;
+    for (const Recurrence &r : projections) {
 
         ++count;
         const int recId = r.id();
@@ -252,10 +271,16 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
 
         // Bouton renommé "Valider" (au lieu de "Payer maintenant")
         auto *btnValider = new QPushButton(tr("Valider"), row);
+        btnValider->setEnabled(premieres.value(recId)==r.prochaineDate());
+        if (!btnValider->isEnabled()) btnValider->setToolTip(tr("Validez d’abord l’échéance précédente."));
         btnValider->setCursor(Qt::PointingHandCursor);
         btnValider->setProperty("variant", QStringLiteral("secondary"));
         btnValider->setProperty("role", QStringLiteral("compact-button"));
-        connect(btnValider, &QPushButton::clicked, this, [this, recId]() {
+        const QDate dateEcheance=r.prochaineDate();
+        connect(btnValider, &QPushButton::clicked, this, [this, recId, dateEcheance]() {
+            QString erreur;
+            const Recurrence actuelle=m_recurrences.findById(recId,&erreur);
+            if (!erreur.isEmpty() || actuelle.isNull() || actuelle.prochaineDate()!=dateEcheance) { rafraichir(); return; }
             onValiderEcheance(recId);
         });
 
