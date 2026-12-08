@@ -12,6 +12,7 @@ class QComboBox;
 class QDateEdit;
 class QDoubleSpinBox;
 class QLineEdit;
+class QPlainTextEdit;
 
 namespace TransactionFormat {
 // 1 = montants stockes en unites entieres, 100 = stockes en centimes
@@ -37,8 +38,9 @@ private slots:
 private:
     Transaction m_initiale;
     QList<Category> m_categories;
+
     QLineEdit *m_nom = nullptr;
-    QLineEdit *m_description = nullptr;
+    QPlainTextEdit *m_description = nullptr;
     QDoubleSpinBox *m_montant = nullptr;
     QDateEdit *m_date = nullptr;
     QComboBox *m_type = nullptr;

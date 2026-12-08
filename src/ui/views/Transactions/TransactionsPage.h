@@ -14,7 +14,9 @@ class QCheckBox;
 class QComboBox;
 class QDateEdit;
 class QLabel;
+class QLineEdit;
 class QPushButton;
+class QSpinBox;
 
 class TransactionsPage : public QWidget
 {
@@ -28,6 +30,7 @@ public slots:
 
 private slots:
     void appliquerFiltres();
+    void reinitialiserFiltres();
     void onAjouter();
     void onModifier();
     void onSupprimer();
@@ -43,15 +46,24 @@ private:
 
     QList<Compte> m_comptes;
     QList<Category> m_categories;
+    QList<Transaction> m_toutes;
+    QList<Transaction> m_affichees;
+
     QHash<int, QString> m_nomsComptes;
     QHash<int, QString> m_nomsCategories;
-    QList<Transaction> m_affichees;
+
+    bool m_chargementEnCours = false;
 
     QComboBox *m_filtreCompte = nullptr;
     QComboBox *m_filtreCategorie = nullptr;
+    QComboBox *m_filtreType = nullptr;
     QCheckBox *m_filtrePeriode = nullptr;
     QDateEdit *m_dateDebut = nullptr;
     QDateEdit *m_dateFin = nullptr;
+    QSpinBox *m_montantMin = nullptr;
+    QSpinBox *m_montantMax = nullptr;
+    QLineEdit *m_filtreTexte = nullptr;
+
     Table *m_table = nullptr;
     QLabel *m_info = nullptr;
     QPushButton *m_btnModifier = nullptr;
