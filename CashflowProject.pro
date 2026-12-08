@@ -1,4 +1,4 @@
-QT += core gui sql widgets charts
+QT += core gui sql widgets charts network
 
 CONFIG += c++11
 
@@ -8,6 +8,7 @@ CONFIG += c++11
 
 SOURCES += \
     src/core/models/Recurrence.cpp \
+    src/core/services/BourseService.cpp \
     src/core/services/DataNotifier.cpp \
     src/core/services/ImportExportService.cpp \
     src/core/models/Budget.cpp \
@@ -47,6 +48,7 @@ SOURCES += \
 HEADERS += \
     src/core/interfaces/IRecurrenceRepository.h \
     src/core/models/Recurrence.h \
+    src/core/services/BourseService.h \
     src/core/services/DataNotifier.h \
     src/core/services/ImportExportService.h \
     src/core/interfaces/IAccountRepository.h \

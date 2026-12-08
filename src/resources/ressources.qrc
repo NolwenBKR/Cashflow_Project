@@ -6,5 +6,7 @@
         <file>fonts/SpaceGrotesk-SemiBold.ttf</file>
         <file>styles/light.qss</file>
         <file>styles/dark.qss</file>
+        <file>openssl/x86/libcrypto-1_1.dll</file>
+        <file>openssl/x86/libssl-1_1.dll</file>
     </qresource>
 </RCC>

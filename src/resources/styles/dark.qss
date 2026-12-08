@@ -686,3 +686,53 @@ QPushButton[variant="danger"]:disabled {
     background: #522927;
     color: #9C7774;
 }
+
+/* Page Bourse */
+QFrame#bourseAlertBanner {
+    background-color: #2E1F14;
+    border: 1px solid #9A5B28;
+    border-radius: 10px;
+}
+
+QFrame#bourseStatCard {
+    background-color: #162423;
+    border: 1px solid #2A3F3C;
+    border-radius: 8px;
+}
+
+QLabel[role="bourse-price"] {
+    font-size: 28px;
+    font-weight: 700;
+    color: #E6EEED;
+}
+
+QLabel[role="bourse-delta"][trend="up"] {
+    color: #10B981;
+    font-weight: 700;
+}
+
+QLabel[role="bourse-delta"][trend="down"] {
+    color: #F87171;
+    font-weight: 700;
+}
+
+QPushButton[role="bourse-period-btn"] {
+    background: transparent;
+    color: #9FB0AE;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-weight: 600;
+}
+
+QPushButton[role="bourse-period-btn"]:hover {
+    background: #24383A;
+    color: #E6EEED;
+}
+
+QPushButton[role="bourse-period-btn"]:checked {
+    background: #1B2928;
+    color: #FFFFFF;
+    border: 1px solid #2A3F3C;
+}
+
