@@ -4,6 +4,7 @@
 #include <QByteArray>
 #include <QSet>
 #include <QDate>
+#include <QDateTime>
 #include <QObject>
 #include <QString>
 #include <QVector>
@@ -25,6 +26,7 @@ struct ActionCotee {
     QString nom;
     QString place;     // ex. NASDAQ
     QString source;
+    QDateTime reception;
     QString devise;    // ex. USD
     double coursActuel = 0.0;
     double variationAbs = 0.0;

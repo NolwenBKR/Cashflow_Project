@@ -4,6 +4,7 @@
 #include <cmath>
 #include <QDateTime>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QVariant>
@@ -79,6 +80,10 @@ void BourseService::fetchAction(const QString &symbole,
         return;
     }
     auto *process = new QProcess(this);
+    // La clé est transmise par stdin, pas dans les arguments ou l’environnement de curl.
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("CASHFLOW_TWELVE_DATA_KEY"));
+    process->setProcessEnvironment(env);
     m_requetesEnCours.insert(requeteId);
     connect(process, &QProcess::started, this, [process, apiKey] {
         if (!apiKey.isEmpty()) {

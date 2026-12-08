@@ -247,6 +247,8 @@ void BoursePage::buildUi()
     auto *ligneMaj = new QHBoxLayout;
     m_majLabel = new QLabel(tr("En attente de mise à jour…"), this);
     m_majLabel->setProperty("role", QStringLiteral("muted"));
+    m_majLabel->setWordWrap(true);
+    m_majLabel->setTextFormat(Qt::PlainText);
 
     auto *btnActualiser = new QPushButton(tr("↻ Actualiser"), this);
     btnActualiser->setProperty("variant", QStringLiteral("secondary"));
@@ -329,10 +331,13 @@ void BoursePage::buildUi()
 
     m_detailTitre = new QLabel(tr("Sélectionnez une action"), carteDetail);
     m_detailTitre->setProperty("role", QStringLiteral("section-title"));
+    m_detailTitre->setTextFormat(Qt::PlainText);
     detailLayout->addWidget(m_detailTitre);
 
     m_detailSous = new QLabel(QStringLiteral("—"), carteDetail);
     m_detailSous->setProperty("role", QStringLiteral("muted-small"));
+    m_detailSous->setWordWrap(true);
+    m_detailSous->setTextFormat(Qt::PlainText);
     detailLayout->addWidget(m_detailSous);
 
     auto *ligneCours = new QHBoxLayout;
@@ -444,6 +449,7 @@ void BoursePage::chargerSuivi()
         ActionCotee a;
         a.symbole=q.value(0).toString(); a.nom=q.value(1).toString();
         a.place=q.value(2).toString(); a.devise=q.value(3).toString(); a.source=q.value(4).toString();
+        a.reception=QDateTime::fromString(q.value(5).toString(),Qt::ISODate);
         if (q.value(5).toString() > reception) { reception=q.value(5).toString(); source=a.source; }
         a.coursActuel=q.value(6).toDouble(); a.variationAbs=q.value(7).toDouble(); a.variationPct=q.value(8).toDouble();
         symboles.append(a.symbole); cache.insert(a.symbole,a);
@@ -469,6 +475,7 @@ void BoursePage::chargerSuivi()
         it.value().plusBas=p.plusBas; it.value().volume=p.volume;
     }
     m_symbolesSuivis=symboles; m_cacheActions=cache;
+    if (symboles.isEmpty()) { m_erreursReseau.clear(); masquerAlerte(); }
     if (!symboles.contains(m_symboleActif)) m_symboleActif=symboles.value(0);
     const QDateTime date=QDateTime::fromString(reception,Qt::ISODate);
     m_majLabel->setText(date.isValid() ? tr("Dernière réception enregistrée : %1 · %2").arg(date.toLocalTime().toString("dd/MM/yyyy HH:mm"),source)
@@ -700,8 +707,14 @@ void BoursePage::rafraichirDetail()
 
     const QString placeStr = act.place.isEmpty() ? QStringLiteral("Marché") : act.place;
     const QString deviseStr = act.devise.isEmpty() ? QStringLiteral("USD") : act.devise;
-    m_detailSous->setText(QStringLiteral("%1 · %2 · %3")
-                              .arg(act.nom.isEmpty() ? m_symboleActif : act.nom, placeStr, deviseStr));
+    QString sousTitre = QStringLiteral("%1 · %2 · %3")
+                            .arg(act.nom.isEmpty() ? m_symboleActif : act.nom, placeStr, deviseStr);
+    if (act.reception.isValid()) {
+        sousTitre += tr(" · %1 · Reçu le %2").arg(act.source,act.reception.toLocalTime().toString("dd/MM/yyyy HH:mm"));
+        if (!act.historique.isEmpty())
+            sousTitre += tr(" · Dernière séance : %1").arg(act.historique.last().date.toString("dd/MM/yyyy"));
+    }
+    m_detailSous->setText(sousTitre);
 
     if (act.coursActuel > 0.0) {
         m_grosCoursLabel->setText(formaterPrix(act.coursActuel, deviseStr));
