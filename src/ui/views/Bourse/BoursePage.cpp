@@ -1,6 +1,8 @@
 #include "BoursePage.h"
 #include "../../../database/DatabaseManager.h"
 #include "../../../core/services/DataNotifier.h"
+#include "../../components/Icon.h"
+#include "../../components/IconButton.h"
 #include "../../components/PageHeader.h"
 #include <QSqlQuery>
 #include <QSqlError>
@@ -184,7 +186,6 @@ BoursePage::BoursePage(QWidget *parent)
     , m_service(new BourseService(this))
 {
     setObjectName(QStringLiteral("boursePage"));
-    setAttribute(Qt::WA_StyledBackground, true);
 
     connect(m_service, &BourseService::actionChargee,
             this, &BoursePage::onActionChargee);
@@ -206,6 +207,7 @@ void BoursePage::buildUi()
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     auto *contenu = new QWidget;
+    contenu->setProperty("role", QStringLiteral("transparent-content"));
     scroll->setWidget(contenu);
     racine->addWidget(scroll);
     auto *principal = new QVBoxLayout(contenu);
@@ -221,9 +223,10 @@ void BoursePage::buildUi()
     connect(m_rechercheEdit, &QLineEdit::returnPressed,
             this, &BoursePage::onAjouterSymbole);
 
-    auto *btnAjouter = new QPushButton(tr("+ Ajouter"), this);
+    auto *btnAjouter = new QPushButton(tr("Ajouter"), this);
     btnAjouter->setProperty("variant", QStringLiteral("primary"));
     btnAjouter->setCursor(Qt::PointingHandCursor);
+    Icon::setThemedButtonIcon(btnAjouter, QStringLiteral("plus"));
     connect(btnAjouter, &QPushButton::clicked,
             this, &BoursePage::onAjouterSymbole);
 
@@ -238,9 +241,10 @@ void BoursePage::buildUi()
     m_majLabel->setWordWrap(true);
     m_majLabel->setTextFormat(Qt::PlainText);
 
-    auto *btnActualiser = new QPushButton(tr("↻ Actualiser"), this);
+    auto *btnActualiser = new QPushButton(tr("Actualiser"), this);
     btnActualiser->setProperty("variant", QStringLiteral("secondary"));
     btnActualiser->setCursor(Qt::PointingHandCursor);
+    Icon::setThemedButtonIcon(btnActualiser, QStringLiteral("rotate-ccw"), QSize(14, 14));
     connect(btnActualiser, &QPushButton::clicked,
             this, &BoursePage::onActualiserTout);
 
@@ -255,15 +259,23 @@ void BoursePage::buildUi()
     m_alerteFrame->hide();
 
     auto *alerteLayout = new QHBoxLayout(m_alerteFrame);
+    alerteLayout->setContentsMargins(12, 8, 12, 8);
+    alerteLayout->setSpacing(10);
+    auto *alerteIcone = new Icon(QStringLiteral("triangle-exclamation-point"), QSize(16, 16),
+                                 m_alerteFrame);
+    alerteIcone->setAccessibleName(tr("Alerte de connexion"));
     m_alerteLabel = new QLabel(this);
+    m_alerteLabel->setProperty("role", QStringLiteral("bourse-alert"));
     m_alerteLabel->setWordWrap(true);
 
-    auto *btnReessayer = new QPushButton(tr("↻ Réessayer"), this);
+    auto *btnReessayer = new QPushButton(tr("Réessayer"), this);
     btnReessayer->setProperty("variant", QStringLiteral("secondary"));
     btnReessayer->setCursor(Qt::PointingHandCursor);
+    Icon::setThemedButtonIcon(btnReessayer, QStringLiteral("rotate-ccw"), QSize(14, 14));
     connect(btnReessayer, &QPushButton::clicked,
             this, &BoursePage::onActualiserTout);
 
+    alerteLayout->addWidget(alerteIcone);
     alerteLayout->addWidget(m_alerteLabel, 1);
     alerteLayout->addWidget(btnReessayer);
     principal->addWidget(m_alerteFrame);
@@ -288,6 +300,7 @@ void BoursePage::buildUi()
     listeLayout->addLayout(listeEntete);
 
     m_table = new QTableWidget(0, 6, carteListe);
+    m_table->setObjectName(QStringLiteral("bourseTable"));
     m_table->setProperty("role", QStringLiteral("table"));
     m_table->setHorizontalHeaderLabels({
         tr("SYMBOLE"), tr("NOM"), tr("COURS"), tr("JOUR"), tr("7 JOURS"), QString()
@@ -407,7 +420,19 @@ QString BoursePage::formaterVolume(qint64 volume) const
 QString BoursePage::formaterPrix(double valeur, const QString &devise) const
 {
     const QLocale fr(QLocale::French);
-    const QString sym = devise.isEmpty() ? QStringLiteral("USD") : devise;
+    const QString code = devise.trimmed().toUpper();
+    QString sym;
+    if (code == QStringLiteral("USD")) sym = QStringLiteral("$");
+    else if (code == QStringLiteral("CAD")) sym = QStringLiteral("CA$");
+    else if (code == QStringLiteral("AUD")) sym = QStringLiteral("A$");
+    else if (code == QStringLiteral("NZD")) sym = QStringLiteral("NZ$");
+    else if (code == QStringLiteral("EUR")) sym = QStringLiteral("€");
+    else if (code == QStringLiteral("GBP")) sym = QStringLiteral("£");
+    else if (code == QStringLiteral("JPY")) sym = QStringLiteral("¥");
+    else if (code == QStringLiteral("XOF") || code == QStringLiteral("XAF"))
+        sym = QStringLiteral("FCFA");
+    else
+        sym = code.isEmpty() ? QStringLiteral("USD") : code;
     return QStringLiteral("%1 %2").arg(fr.toString(valeur, 'f', 2), sym);
 }
 
@@ -466,7 +491,7 @@ void BoursePage::chargerSuivi()
     if (symboles.isEmpty()) { m_erreursReseau.clear(); masquerAlerte(); }
     if (!symboles.contains(m_symboleActif)) m_symboleActif=symboles.value(0);
     const QDateTime date=QDateTime::fromString(reception,Qt::ISODate);
-    m_majLabel->setText(date.isValid() ? tr("Dernière réception enregistrée : %1 · %2").arg(date.toLocalTime().toString("dd/MM/yyyy HH:mm"),source)
+    m_majLabel->setText(date.isValid() ? tr("Dernière mise à jour : %1 · Source : %2").arg(date.toLocalTime().toString("dd/MM/yyyy HH:mm"),source)
                                      : tr("Aucun cours enregistré. Cliquez sur Actualiser."));
     rafraichirTableau(); rafraichirDetail();
 }
@@ -597,7 +622,26 @@ void BoursePage::rafraichirTableau()
     const QColor axisColor = palette().color(QPalette::PlaceholderText);
     const QLocale fr(QLocale::French);
 
+    m_table->clearSpans();
+    if (m_symbolesSuivis.isEmpty()) {
+        m_table->setRowCount(1);
+        m_table->setSelectionMode(QAbstractItemView::NoSelection);
+        auto *vide = new QTableWidgetItem(
+            tr("Aucune action suivie. Saisissez un symbole ci-dessus pour commencer."));
+        vide->setTextAlignment(Qt::AlignCenter);
+        vide->setForeground(palette().color(QPalette::PlaceholderText));
+        vide->setFlags(Qt::ItemIsEnabled);
+        m_table->setItem(0, 0, vide);
+        m_table->setSpan(0, 0, 1, m_table->columnCount());
+        m_table->setRowHeight(0, 46);
+        m_table->setFixedHeight(m_table->horizontalHeader()->height() + 50);
+        return;
+    }
+
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setRowCount(m_symbolesSuivis.size());
+    const int lignesVisibles = qMin(4, m_symbolesSuivis.size());
+    m_table->setFixedHeight(m_table->horizontalHeader()->height() + lignesVisibles * 46 + 4);
     int ligneActive = -1;
 
     for (int i = 0; i < m_symbolesSuivis.size(); ++i) {
@@ -650,10 +694,10 @@ void BoursePage::rafraichirTableau()
         cl->addStretch();
         m_table->setCellWidget(i, 4, conteneur);
 
-        auto *suppr = new QPushButton(QStringLiteral("🗑"), m_table);
-        suppr->setProperty("role", QStringLiteral("icon-btn"));
+        auto *suppr = new IconButton(QStringLiteral("trash"),
+                                     tr("Supprimer %1 du suivi").arg(sym),
+                                     m_table, QSize(14, 14));
         suppr->setFixedSize(28, 28);
-        suppr->setCursor(Qt::PointingHandCursor);
         connect(suppr, &QPushButton::clicked, this, [this, sym]() {
             onSupprimerSymbole(sym);
         });

@@ -57,6 +57,7 @@ SettingsPage::SettingsPage(QWidget *parent)
     scroll->setFrameShape(QFrame::NoFrame);
 
     auto *contenu = new QWidget;
+    contenu->setProperty("role", QStringLiteral("transparent-content"));
     scroll->setWidget(contenu);
     racine->addWidget(scroll);
 

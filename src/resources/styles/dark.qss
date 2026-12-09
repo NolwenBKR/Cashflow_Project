@@ -825,6 +825,16 @@ QFrame#bourseAlertBanner {
     border-radius: 10px;
 }
 
+QLabel[role="bourse-alert"] {
+    color: #FCD3A4;
+    font-size: 12px;
+}
+
+QTableWidget#bourseTable::item:selected {
+    background: #1D3C39;
+    color: #E6EEED;
+}
+
 QFrame#bourseStatCard {
     background-color: #162423;
     border: 1px solid #2A3F3C;
