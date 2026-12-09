@@ -1,6 +1,10 @@
 #include "routes.h"
 
+#include "../../ui/components/Icon.h"
+
+#include <QColor>
 #include <QIcon>
+#include <QSize>
 #include <QVariant>
 #include <QLabel>
 #include <QList>
@@ -21,6 +25,12 @@
 #include "../../ui/views/Bourse/BoursePage.h"
 
 namespace {
+
+QIcon sidebarIcon(const QString &name)
+{
+    return Icon::createQIcon(name, QColor(QStringLiteral("#D5DEDD")),
+                             QColor(QStringLiteral("#FFFFFF")), QSize(20, 20));
+}
 
 QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
     auto *page = new QWidget();
@@ -60,7 +70,7 @@ Route makeRoute(const QString &name, const QString &label, const QString &iconNa
     return Route(
                 name,
                 label,
-                QIcon::fromTheme(iconName),
+                sidebarIcon(iconName),
                 [label](const QVariantMap &params) -> QWidget* {
         return createSimplePage(label, params);
     },
@@ -76,7 +86,7 @@ QList<Route> buildAppRoutes() {
         Route(
                     QStringLiteral("dashboard"),
                     QObject::tr("Tableau de bord"),
-                    QIcon::fromTheme(QStringLiteral("view-statistics")),
+                    sidebarIcon(QStringLiteral("layout-dashboard")),
                     [](const QVariantMap &params) -> QWidget* {
             return new TableauDeBordPage();
         }
@@ -84,7 +94,7 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("transactions"),
                     QObject::tr("Transactions"),
-                    QIcon::fromTheme(QStringLiteral("view-history")),
+                    sidebarIcon(QStringLiteral("arrow-right-left")),
                     [](const QVariantMap &params) -> QWidget* {
             return new TransactionsPage();
         }
@@ -93,7 +103,7 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("accounts"),
                     QObject::tr("Comptes"),
-                    QIcon::fromTheme(QStringLiteral("wallet-open")),
+                    sidebarIcon(QStringLiteral("credit-card")),
                     [](const QVariantMap &params) -> QWidget* {
             return new ComptesPage();
         }
@@ -102,7 +112,7 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("categories"),
                     QObject::tr("Catégories & étiquettes"),
-                    QIcon::fromTheme(QStringLiteral("tag")),
+                    sidebarIcon(QStringLiteral("tag")),
                     [](const QVariantMap &params) -> QWidget* {
             return new CategoriesPage();
         }
@@ -111,7 +121,7 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("budgets"),
                     QObject::tr("Budgets"),
-                    QIcon::fromTheme(QStringLiteral("view-calendar-timeline")),
+                    sidebarIcon(QStringLiteral("piggy-bank")),
                     [](const QVariantMap &params) -> QWidget* {
             return new BudgetsPage();
         }
@@ -120,7 +130,7 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("recurrences"),
                     QObject::tr("Récurrences"),
-                    QIcon::fromTheme(QStringLiteral("view-refresh")),
+                    sidebarIcon(QStringLiteral("repeat")),
                     [](const QVariantMap &params) -> QWidget* {
             return new RecurrencesPage();
         }
@@ -129,7 +139,7 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("reports"),
                     QObject::tr("Rapports"),
-                    QIcon::fromTheme(QStringLiteral("document-properties")),
+                    sidebarIcon(QStringLiteral("chart-no-axes-combined")),
                     [](const QVariantMap &params) -> QWidget* {
             return new RapportsPage();
         }
@@ -138,7 +148,7 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("stock_market"),
                     QObject::tr("Bourse"),
-                    QIcon::fromTheme(QStringLiteral("office-chart-line")),
+                    sidebarIcon(QStringLiteral("trending-up")),
                     [](const QVariantMap &params) -> QWidget* {
             return new BoursePage();
         }
@@ -147,14 +157,14 @@ QList<Route> buildAppRoutes() {
                 Route(
                     QStringLiteral("import_export"),
                     QObject::tr("Import / Export"),
-                    QIcon::fromTheme(QStringLiteral("document-swap")),
+                    sidebarIcon(QStringLiteral("download")),
                     [](const QVariantMap &params) -> QWidget* {
             return new ImportExportPage();
         }
         ),
                 Route(QStringLiteral("settings"), QObject::tr("Paramètres"),
-                      QIcon::fromTheme(QStringLiteral("configure")),
-              [](const QVariantMap &) -> QWidget* {
+                      sidebarIcon(QStringLiteral("settings")),
+                      [](const QVariantMap &) -> QWidget* {
             return new SettingsPage();
         }, false),
     };

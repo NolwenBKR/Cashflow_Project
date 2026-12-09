@@ -43,6 +43,29 @@ bool validSize(const QSize &size)
     return size.width() > 0 && size.height() > 0;
 }
 
+QPixmap renderIconPixmap(const QString &name, const QColor &color, const QSize &size)
+{
+    const QByteArray data = svgData(name, color);
+    if (data.isEmpty()) {
+        return QPixmap();
+    }
+
+    QSvgRenderer renderer(data);
+    if (!renderer.isValid()) {
+        qWarning() << "Could not render icon:" << name;
+        return QPixmap();
+    }
+
+    const qreal devicePixelRatio = 2.0;
+    QPixmap pixmap(size * devicePixelRatio);
+    pixmap.setDevicePixelRatio(devicePixelRatio);
+    pixmap.fill(Qt::transparent);
+
+    QPainter painter(&pixmap);
+    renderer.render(&painter, QRectF(QPointF(0, 0), QSizeF(size)));
+    return pixmap;
+}
+
 } // namespace
 
 Icon::Icon(const QString &name, const QSize &size, QWidget *parent)
@@ -125,25 +148,45 @@ QIcon Icon::createQIcon(const QString &name, const QColor &color, const QSize &s
         return QIcon();
     }
 
-    const QByteArray data = svgData(name, color);
-    if (data.isEmpty()) {
+    const QPixmap pixmap = renderIconPixmap(name, color, size);
+    if (pixmap.isNull()) {
         return QIcon();
     }
 
-    QSvgRenderer renderer(data);
-    if (!renderer.isValid()) {
-        qWarning() << "Could not render icon:" << name;
-        return QIcon();
-    }
-
-    const qreal devicePixelRatio = 2.0;
-    QPixmap pixmap(size * devicePixelRatio);
-    pixmap.setDevicePixelRatio(devicePixelRatio);
-    pixmap.fill(Qt::transparent);
-
-    QPainter painter(&pixmap);
-    renderer.render(&painter, QRectF(QPointF(0, 0), QSizeF(size)));
     return QIcon(pixmap);
+}
+
+QIcon Icon::createQIcon(const QString &name,
+                        const QColor &normalColor,
+                        const QColor &selectedColor,
+                        const QSize &size)
+{
+    if (!validSize(size)) {
+        qWarning() << "Invalid icon size:" << size;
+        return QIcon();
+    }
+    if (!normalColor.isValid() || !selectedColor.isValid()) {
+        qWarning() << "Invalid icon state colors:" << normalColor << selectedColor;
+        return QIcon();
+    }
+
+    const QPixmap normalPixmap = renderIconPixmap(name, normalColor, size);
+    if (normalPixmap.isNull()) {
+        return QIcon();
+    }
+    const QPixmap selectedPixmap = renderIconPixmap(name, selectedColor, size);
+    if (selectedPixmap.isNull()) {
+        return QIcon();
+    }
+
+    QIcon icon;
+    icon.addPixmap(normalPixmap, QIcon::Normal, QIcon::Off);
+    icon.addPixmap(normalPixmap, QIcon::Active, QIcon::Off);
+    icon.addPixmap(selectedPixmap, QIcon::Selected, QIcon::Off);
+    icon.addPixmap(selectedPixmap, QIcon::Normal, QIcon::On);
+    icon.addPixmap(selectedPixmap, QIcon::Active, QIcon::On);
+    icon.addPixmap(selectedPixmap, QIcon::Selected, QIcon::On);
+    return icon;
 }
 
 void Icon::changeEvent(QEvent *event)

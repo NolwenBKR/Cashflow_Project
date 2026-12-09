@@ -30,6 +30,10 @@ public:
     static QIcon createQIcon(const QString &name,
                              const QColor &color,
                              const QSize &size = QSize(20, 20));
+    static QIcon createQIcon(const QString &name,
+                             const QColor &normalColor,
+                             const QColor &selectedColor,
+                             const QSize &size);
 
 protected:
     void changeEvent(QEvent *event) override;
