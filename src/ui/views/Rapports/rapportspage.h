@@ -1,9 +1,9 @@
 #ifndef RAPPORTSPAGE_H
 #define RAPPORTSPAGE_H
 
+#include <QDate>
 #include <QWidget>
 #include <QtCharts/QChartView>
-#include <QDate>
 #include <QtGlobal>
 
 QT_CHARTS_USE_NAMESPACE
@@ -38,8 +38,6 @@ private:
                                   QLabel *&sousTitre);
 
     bool m_donneesValides = false;
-    qint64 m_totalRevenus = 0;
-    qint64 m_totalDepenses = 0;
     int m_periodeSelectionnee = 2;
     QButtonGroup *m_groupePeriodes = nullptr;
     QWidget *m_datesPersonnalisees = nullptr;
