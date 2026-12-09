@@ -3,6 +3,7 @@
 
 #include "../../../core/services/DataNotifier.h"
 #include "../../../database/DatabaseManager.h"
+#include "../../components/PageHeader.h"
 #include "../../dialogs/RecurrenceDialog.h"
 #include "../../utils/Formatage.h"
 
@@ -32,31 +33,20 @@ RecurrencesPage::RecurrencesPage(QWidget *parent)
 void RecurrencesPage::buildUi()
 {
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(24, 20, 24, 20);
+    mainLayout->setContentsMargins(24, 24, 24, 24);
     mainLayout->setSpacing(16);
 
-    // En-tête
-    auto *titre = new QLabel(tr("Récurrences & échéances"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
-    auto *sousTitre = new QLabel(
+    auto *entete = new PageHeader(
+        tr("Récurrences & échéances"),
         tr("Loyer, salaire, abonnements : enregistrés une fois, créés automatiquement."), this);
-    sousTitre->setProperty("role", QStringLiteral("muted"));
-
-    auto *titreBox = new QVBoxLayout();
-    titreBox->setSpacing(4);
-    titreBox->addWidget(titre);
-    titreBox->addWidget(sousTitre);
 
     auto *btnNouvelle = new QPushButton(tr("+ Nouvelle récurrence"), this);
     btnNouvelle->setCursor(Qt::PointingHandCursor);
     btnNouvelle->setProperty("variant", QStringLiteral("primary"));
     connect(btnNouvelle, &QPushButton::clicked, this, &RecurrencesPage::onNouvelleRecurrence);
 
-    auto *topBar = new QHBoxLayout();
-    topBar->addLayout(titreBox);
-    topBar->addStretch();
-    topBar->addWidget(btnNouvelle);
-    mainLayout->addLayout(topBar);
+    entete->actionsLayout()->addWidget(btnNouvelle);
+    mainLayout->addWidget(entete);
 
     // Zone haute : Échéances des 7 prochains jours (gauche) + Calendrier (droite)
     auto *topGrid = new QHBoxLayout();

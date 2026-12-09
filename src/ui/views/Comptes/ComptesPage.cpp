@@ -1,6 +1,7 @@
 #include "ComptesPage.h"
 
 #include "../../dialogs/CompteDialog.h"
+#include "../../components/PageHeader.h"
 #include "../../utils/Formatage.h"
 #include "../../../core/services/DataNotifier.h"
 
@@ -18,15 +19,9 @@
 ComptesPage::ComptesPage(QWidget *parent)
     : QWidget(parent)
 {
-    // --- En-tete : titre + bouton "Nouveau compte"
-    auto *titre = new QLabel(tr("Comptes"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
+    auto *entete = new PageHeader(tr("Comptes"), QString(), this);
     auto *boutonNouveau = new QPushButton(tr("+ Nouveau compte"), this);
-
-    auto *entete = new QHBoxLayout;
-    entete->addWidget(titre);
-    entete->addStretch();
-    entete->addWidget(boutonNouveau);
+    entete->actionsLayout()->addWidget(boutonNouveau);
 
     // --- Solde total
     m_total = new QLabel(this);
@@ -83,7 +78,9 @@ ComptesPage::ComptesPage(QWidget *parent)
     colonnes->addWidget(detail, 2);
 
     auto *page = new QVBoxLayout(this);
-    page->addLayout(entete);
+    page->setContentsMargins(24, 24, 24, 24);
+    page->setSpacing(16);
+    page->addWidget(entete);
     page->addWidget(m_total);
     page->addLayout(colonnes);
 

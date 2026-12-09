@@ -1,6 +1,7 @@
 #include "ImportExportPage.h"
 
 #include "../../utils/Formatage.h"
+#include "../../components/PageHeader.h"
 #include "../../../core/services/DataNotifier.h"
 
 #include <QComboBox>
@@ -21,9 +22,6 @@
 ImportExportPage::ImportExportPage(QWidget *parent)
     : QWidget(parent)
 {
-    auto *titre = new QLabel(tr("Import / Export"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
-
     // ---------- Bloc Export ----------
     auto *blocExport = new QGroupBox(tr("Exporter les transactions"), this);
     m_formatExport = new QComboBox(blocExport);
@@ -90,7 +88,9 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     colonnes->addWidget(blocImport, 2);
 
     auto *page = new QVBoxLayout(this);
-    page->addWidget(titre);
+    page->setContentsMargins(24, 24, 24, 24);
+    page->setSpacing(16);
+    page->addWidget(new PageHeader(tr("Import / Export"), QString(), this));
     page->addLayout(colonnes);
 
     connect(boutonExporter, &QPushButton::clicked, this, &ImportExportPage::exporter);

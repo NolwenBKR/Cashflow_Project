@@ -2,6 +2,7 @@
 
 #include "../../utils/Formatage.h"
 #include "../../components/CategoryBadge.h"
+#include "../../components/PageHeader.h"
 #include "../../components/TagBadge.h"
 #include "../../../core/services/DataNotifier.h"
 #include "../../../database/repositories/AccountRepository.h"
@@ -49,8 +50,7 @@ QFrame *creerCarte(QWidget *parent, const QString &titre, QLabel **valeur)
 TableauDeBordPage::TableauDeBordPage(QWidget *parent)
     : QWidget(parent)
 {
-    auto *titre = new QLabel(tr("Tableau de bord"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
+    auto *entete = new PageHeader(tr("Tableau de bord"), QString(), this);
 
     m_erreur = new QLabel(this);
     m_erreur->setProperty("role", QStringLiteral("error-message"));
@@ -94,7 +94,7 @@ TableauDeBordPage::TableauDeBordPage(QWidget *parent)
     auto *principal = new QVBoxLayout(this);
     principal->setContentsMargins(24, 24, 24, 24);
     principal->setSpacing(16);
-    principal->addWidget(titre);
+    principal->addWidget(entete);
     principal->addWidget(m_erreur);
     principal->addLayout(cartes);
     principal->addLayout(colonnes, 1);

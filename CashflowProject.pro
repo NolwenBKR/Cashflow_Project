@@ -28,6 +28,7 @@ SOURCES += \
     src/main.cpp \
     src/resources/routes/routes.cpp \
     src/ui/components/table.cpp \
+    src/ui/components/PageHeader.cpp \
     src/ui/components/Icon.cpp \
     src/ui/components/IconButton.cpp \
     src/ui/components/CategoryBadge.cpp \
@@ -80,6 +81,7 @@ HEADERS += \
     src/database/repositories/TransactionRepository.h \
     src/resources/routes/routes.h \
     src/ui/components/table.h \
+    src/ui/components/PageHeader.h \
     src/ui/components/Icon.h \
     src/ui/components/IconButton.h \
     src/ui/components/CategoryBadge.h \

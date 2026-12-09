@@ -1,6 +1,7 @@
 #include "CategoriesPage.h"
 #include "../../../core/services/DataNotifier.h"
 #include "../../components/CategoryBadge.h"
+#include "../../components/PageHeader.h"
 #include "../../components/TagBadge.h"
 #include "../../utils/Formatage.h"
 
@@ -101,32 +102,17 @@ void CategoriesPage::rafraichir()
 
 void CategoriesPage::buildUi() {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(24, 20, 24, 20);
+    mainLayout->setContentsMargins(24, 24, 24, 24);
     mainLayout->setSpacing(16);
-
-    // En-tête + groupe d'actions (même modale, deux points d'entrée)
-    QLabel *title = new QLabel(QStringLiteral("Catégories & étiquettes"), this);
-    title->setProperty("role", QStringLiteral("page-title"));
-    QLabel *subtitle = new QLabel(QStringLiteral("Classez vos transactions avec des couleurs."), this);
-    subtitle->setWordWrap(true);
-    subtitle->setProperty("role", QStringLiteral("muted"));
-    QVBoxLayout *titleBox = new QVBoxLayout();
-    titleBox->setSpacing(4);
-    titleBox->addWidget(title);
-    titleBox->addWidget(subtitle);
 
     QPushButton *addCategoryBtn = new QPushButton(QStringLiteral("+ Nouvelle catégorie / étiquette"), this);
     addCategoryBtn->setProperty("variant", QStringLiteral("primary"));
 
-    QHBoxLayout *actionsGroup = new QHBoxLayout();
-    actionsGroup->setSpacing(8);
-    actionsGroup->addWidget(addCategoryBtn);
-
-    QHBoxLayout *topBar = new QHBoxLayout();
-    topBar->addLayout(titleBox);
-    topBar->addStretch();
-    topBar->addLayout(actionsGroup);
-    mainLayout->addLayout(topBar);
+    auto *entete = new PageHeader(
+        tr("Catégories & étiquettes"),
+        tr("Classez vos transactions avec des couleurs."), this);
+    entete->actionsLayout()->addWidget(addCategoryBtn);
+    mainLayout->addWidget(entete);
 
     connect(addCategoryBtn, &QPushButton::clicked, this, &CategoriesPage::onNewCategoryClicked);
 

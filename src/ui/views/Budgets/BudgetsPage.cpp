@@ -2,6 +2,7 @@
 
 #include "../../../core/services/DataNotifier.h"
 #include "../../components/CategoryBadge.h"
+#include "../../components/PageHeader.h"
 #include "../../dialogs/BudgetDialog.h"
 #include "../../utils/Formatage.h"
 
@@ -35,20 +36,11 @@ BudgetsPage::BudgetsPage(QWidget *parent)
 void BudgetsPage::buildUi()
 {
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(24, 20, 24, 20);
+    mainLayout->setContentsMargins(24, 24, 24, 24);
     mainLayout->setSpacing(16);
 
-    // 1. En-tête : titre/sous-titre à gauche + sélecteur de mois + bouton Nouveau budget à droite
-    auto *titre = new QLabel(tr("Budgets"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
-
-    auto *sousTitre = new QLabel(tr("Vos plafonds de dépenses et où vous en êtes."), this);
-    sousTitre->setProperty("role", QStringLiteral("muted"));
-
-    auto *titreBox = new QVBoxLayout();
-    titreBox->setSpacing(4);
-    titreBox->addWidget(titre);
-    titreBox->addWidget(sousTitre);
+    auto *entete = new PageHeader(
+        tr("Budgets"), tr("Vos plafonds de dépenses et où vous en êtes."), this);
 
     m_btnMoisPrec = new QPushButton(QStringLiteral("<"), this);
     m_btnMoisPrec->setFixedSize(32, 34);
@@ -74,13 +66,10 @@ void BudgetsPage::buildUi()
     btnNouveau->setProperty("variant", QStringLiteral("primary"));
     connect(btnNouveau, &QPushButton::clicked, this, &BudgetsPage::onNouveauBudget);
 
-    auto *topBar = new QHBoxLayout();
-    topBar->addLayout(titreBox);
-    topBar->addStretch();
-    topBar->addLayout(dateSelectorBox);
-    topBar->addSpacing(12);
-    topBar->addWidget(btnNouveau);
-    mainLayout->addLayout(topBar);
+    entete->actionsLayout()->addLayout(dateSelectorBox);
+    entete->actionsLayout()->addSpacing(12);
+    entete->actionsLayout()->addWidget(btnNouveau);
+    mainLayout->addWidget(entete);
 
     // 2. Bannière d'alerte de dépassement
     m_alerteBanner = new QFrame(this);

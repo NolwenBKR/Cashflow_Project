@@ -1,6 +1,7 @@
 #include "SettingsPage.h"
 
 #include "../../dialogs/ResetDialog.h"
+#include "../../components/PageHeader.h"
 #include "../../utils/theme.h"
 #include "../../../database/DatabaseManager.h"
 
@@ -63,14 +64,9 @@ SettingsPage::SettingsPage(QWidget *parent)
     layout->setContentsMargins(24, 24, 24, 24);
     layout->setSpacing(16);
 
-    auto *titre = new QLabel(tr("Paramètres"), contenu);
-    titre->setProperty("role", QStringLiteral("page-title"));
-    auto *intro = new QLabel(
-        tr("Gérez vos données locales et les préférences de l’application."), contenu);
-    intro->setProperty("role", QStringLiteral("muted"));
-    intro->setWordWrap(true);
-    layout->addWidget(titre);
-    layout->addWidget(intro);
+    layout->addWidget(new PageHeader(
+        tr("Paramètres"), tr("Gérez vos données locales et les préférences de l’application."),
+        contenu));
 
     auto *apparence = ajouterSection(
         contenu, layout, tr("Apparence"),

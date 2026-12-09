@@ -2,6 +2,7 @@
 
 #include "../../dialogs/TransactionDialog.h"
 #include "../../components/CategoryBadge.h"
+#include "../../components/PageHeader.h"
 #include "../../components/TagBadge.h"
 #include "../../../core/services/DataNotifier.h"
 
@@ -29,12 +30,10 @@ TransactionsPage::TransactionsPage(QWidget *parent)
 
 void TransactionsPage::buildUi()
 {
-    auto *titre = new QLabel(tr("Transactions"), this);
-    titre->setObjectName("pageTitle");
-    QFont f = titre->font();
-    f.setPointSize(f.pointSize() + 6);
-    f.setBold(true);
-    titre->setFont(f);
+    auto *entete = new PageHeader(
+        tr("Transactions"),
+        tr("Suivez vos revenus et dépenses. Utilisez les filtres pour retrouver une opération."),
+        this);
 
     auto *btnAjouter = new QPushButton(tr("+ Nouvelle transaction"), this);
     btnAjouter->setProperty("variant", QStringLiteral("primary"));
@@ -46,12 +45,9 @@ void TransactionsPage::buildUi()
     m_btnModifier->setEnabled(false);
     m_btnSupprimer->setEnabled(false);
 
-    auto *entete = new QHBoxLayout;
-    entete->addWidget(titre);
-    entete->addStretch();
-    entete->addWidget(btnAjouter);
-    entete->addWidget(m_btnModifier);
-    entete->addWidget(m_btnSupprimer);
+    entete->actionsLayout()->addWidget(btnAjouter);
+    entete->actionsLayout()->addWidget(m_btnModifier);
+    entete->actionsLayout()->addWidget(m_btnSupprimer);
 
     // Ligne 1 de filtres : Compte, Catégorie, Type, Période
     m_filtreCompte = new QComboBox(this);
@@ -209,12 +205,8 @@ void TransactionsPage::buildUi()
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(12);
-    layout->addLayout(entete);
-    auto *sousTitre = new QLabel(tr("Suivez vos revenus et dépenses. Utilisez les filtres pour retrouver une opération."), this);
-    sousTitre->setProperty("role", QStringLiteral("muted"));
-    sousTitre->setWordWrap(true);
-    layout->addWidget(sousTitre);
+    layout->setSpacing(16);
+    layout->addWidget(entete);
     layout->addLayout(filtres1);
     layout->addLayout(filtres2);
     layout->addWidget(m_table, 1);

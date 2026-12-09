@@ -1,6 +1,7 @@
 #include "BoursePage.h"
 #include "../../../database/DatabaseManager.h"
 #include "../../../core/services/DataNotifier.h"
+#include "../../components/PageHeader.h"
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QVariant>
@@ -208,24 +209,11 @@ void BoursePage::buildUi()
     scroll->setWidget(contenu);
     racine->addWidget(scroll);
     auto *principal = new QVBoxLayout(contenu);
-    principal->setContentsMargins(24, 20, 24, 20);
-    principal->setSpacing(14);
+    principal->setContentsMargins(24, 24, 24, 24);
+    principal->setSpacing(16);
 
-    // ----- En-tête : titre + recherche -----
-    auto *entete = new QHBoxLayout;
-    auto *blocTitre = new QVBoxLayout;
-    blocTitre->setSpacing(2);
-
-    auto *titre = new QLabel(tr("Suivi boursier"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
-
-    auto *sousTitre = new QLabel(tr("Suivez l'évolution de vos actions favorites."), this);
-    sousTitre->setProperty("role", QStringLiteral("muted"));
-
-    blocTitre->addWidget(titre);
-    blocTitre->addWidget(sousTitre);
-    entete->addLayout(blocTitre);
-    entete->addStretch();
+    auto *entete = new PageHeader(
+        tr("Suivi boursier"), tr("Suivez l'évolution de vos actions favorites."), this);
 
     m_rechercheEdit = new QLineEdit(this);
     m_rechercheEdit->setPlaceholderText(tr("Symbole, ex. AAPL"));
@@ -239,9 +227,9 @@ void BoursePage::buildUi()
     connect(btnAjouter, &QPushButton::clicked,
             this, &BoursePage::onAjouterSymbole);
 
-    entete->addWidget(m_rechercheEdit);
-    entete->addWidget(btnAjouter);
-    principal->addLayout(entete);
+    entete->actionsLayout()->addWidget(m_rechercheEdit);
+    entete->actionsLayout()->addWidget(btnAjouter);
+    principal->addWidget(entete);
 
     // ----- Dernière mise à jour -----
     auto *ligneMaj = new QHBoxLayout;

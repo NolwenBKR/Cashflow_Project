@@ -1,5 +1,7 @@
 #include "rapportspage.h"
 
+#include "../../components/PageHeader.h"
+
 #include "../../utils/Formatage.h"
 #include "../../utils/theme.h"
 #include "../../../core/services/DataNotifier.h"
@@ -258,8 +260,7 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
 RapportsPage::RapportsPage(QWidget *parent)
     : QWidget(parent)
 {
-    auto *titre = new QLabel(tr("Rapports"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
+    auto *entete = new PageHeader(tr("Rapports"), QString(), this);
 
     m_periode = new QComboBox(this);
     m_periode->addItem(tr("Mois en cours"));
@@ -268,12 +269,9 @@ RapportsPage::RapportsPage(QWidget *parent)
 
     auto *boutonPdf = new QPushButton(tr("Exporter en PDF"), this);
 
-    auto *entete = new QHBoxLayout;
-    entete->addWidget(titre);
-    entete->addStretch();
-    entete->addWidget(new QLabel(tr("Période :"), this));
-    entete->addWidget(m_periode);
-    entete->addWidget(boutonPdf);
+    entete->actionsLayout()->addWidget(new QLabel(tr("Période :"), this));
+    entete->actionsLayout()->addWidget(m_periode);
+    entete->actionsLayout()->addWidget(boutonPdf);
 
     m_erreur = new QLabel(this);
     m_erreur->setProperty("role", QStringLiteral("error-message"));
@@ -300,7 +298,7 @@ RapportsPage::RapportsPage(QWidget *parent)
     auto *principal = new QVBoxLayout(this);
     principal->setContentsMargins(24, 24, 24, 24);
     principal->setSpacing(16);
-    principal->addLayout(entete);
+    principal->addWidget(entete);
     principal->addWidget(m_erreur);
     principal->addWidget(defilement, 1);
 
