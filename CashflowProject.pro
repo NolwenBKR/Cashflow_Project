@@ -7,6 +7,8 @@ CONFIG += c++11
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    src/core/helpers/FontHelper.cpp \
+    src/core/helpers/OpenSslHelper.cpp \
     src/core/models/Recurrence.cpp \
     src/core/services/BourseService.cpp \
     src/core/services/DataNotifier.cpp \
@@ -54,6 +56,8 @@ SOURCES += \
     src/ui/views/Transactions/TransactionsPage.cpp
 
 HEADERS += \
+    src/core/helpers/FontHelper.h \
+    src/core/helpers/OpenSslHelper.h \
     src/core/interfaces/IRecurrenceRepository.h \
     src/core/models/Recurrence.h \
     src/core/services/BourseService.h \
