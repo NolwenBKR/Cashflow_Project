@@ -34,6 +34,8 @@ private slots:
     void onSupprimerRecurrence(int id);
     void onValiderEcheance(int id);
     void onToggleActive(int id, bool active);
+    void onMoisPrecedent();
+    void onMoisSuivant();
 
 private:
     void buildUi();
@@ -47,8 +49,11 @@ private:
     CategoryRepository m_categories;
     TransactionRepository m_transactions;
 
+    QDate m_moisCalendrier;
     QVBoxLayout *m_echeancesLayout = nullptr;
     QLabel *m_calendrierTitre = nullptr;
+    QPushButton *m_btnMoisPrecedent = nullptr;
+    QPushButton *m_btnMoisSuivant = nullptr;
     QGridLayout *m_calendrierGrille = nullptr;
     QTableWidget *m_table = nullptr;
 };

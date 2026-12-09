@@ -668,7 +668,8 @@ QScrollArea[role="badge-scroll"] QScrollBar::sub-line:horizontal {
 }
 
 QLabel[role="budget-status"][status="ok"],
-QLabel[role="recurrence-amount"][tone="positive"] {
+QLabel[role="recurrence-amount"][tone="positive"],
+QLabel[role="recurrence-table-amount"][tone="positive"] {
     color: #10B981;
 }
 
@@ -677,8 +678,13 @@ QLabel[role="budget-status"][status="warn"] {
 }
 
 QLabel[role="budget-status"][status="danger"],
-QLabel[role="recurrence-amount"][tone="negative"] {
+QLabel[role="recurrence-amount"][tone="negative"],
+QLabel[role="recurrence-table-amount"][tone="negative"] {
     color: #F87171;
+}
+
+QLabel[role="recurrence-table-amount"] {
+    font-weight: 700;
 }
 
 QLabel[role="budget-status"],
@@ -691,6 +697,12 @@ QFrame[role="recurrence-row"] {
     background: #162423;
     border: 1px solid #2A3F3C;
     border-radius: 10px;
+}
+
+QFrame[role="recurrence-date-badge"] {
+    background: #1D3C39;
+    border: none;
+    border-radius: 8px;
 }
 
 QLabel[role="date-number"] {
@@ -734,6 +746,12 @@ QLabel[role="calendar-day"][today="true"] {
 
 QPushButton[role="compact-button"] {
     padding: 6px 12px;
+    font-weight: 600;
+}
+
+QPushButton[role="recurrence-pay-button"] {
+    padding: 6px 6px;
+    font-size: 11px;
     font-weight: 600;
 }
 
