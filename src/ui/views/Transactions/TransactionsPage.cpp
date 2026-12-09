@@ -64,6 +64,13 @@ QList<int> selectedFilterIds(const QMenu *menu)
     return ids;
 }
 
+QVariantMap accountFilterParams(int accountId)
+{
+    QVariantMap params;
+    params.insert(QStringLiteral("accountId"), accountId);
+    return params;
+}
+
 void populateFilterMenu(QMenu *menu,
                         const QList<QPair<int, QString>> &options,
                         const QHash<int, QString> *colors = nullptr,
@@ -131,14 +138,31 @@ void updateFilterButton(QPushButton *button,
 } // namespace
 
 TransactionsPage::TransactionsPage(QWidget *parent)
-    : TransactionsPage(0, parent)
+    : TransactionsPage(QVariantMap(), parent)
 {
 }
 
 TransactionsPage::TransactionsPage(int initialAccountId, QWidget *parent)
-    : QWidget(parent)
-    , m_initialAccountId(initialAccountId)
+    : TransactionsPage(accountFilterParams(initialAccountId), parent)
 {
+}
+
+TransactionsPage::TransactionsPage(const QVariantMap &initialFilters, QWidget *parent)
+    : QWidget(parent)
+    , m_initialAccountId(initialFilters.value(QStringLiteral("accountId")).toInt())
+    , m_initialDateDebut(QDate::fromString(
+          initialFilters.value(QStringLiteral("dateStart")).toString(), Qt::ISODate))
+    , m_initialDateFin(QDate::fromString(
+          initialFilters.value(QStringLiteral("dateEnd")).toString(), Qt::ISODate))
+{
+    const QVariantList categoryIds = initialFilters.value(QStringLiteral("categoryIds")).toList();
+    for (const QVariant &categoryId : categoryIds) {
+        const int id = categoryId.toInt();
+        if (id > 0 && !m_initialCategoryIds.contains(id)) {
+            m_initialCategoryIds.append(id);
+        }
+    }
+
     buildUi();
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
             this, &TransactionsPage::rafraichir);
@@ -679,6 +703,7 @@ void TransactionsPage::rafraichir()
         QMessageBox::warning(this, tr("Erreur"), erreur);
     }
 
+    bool filtreInitialApplique = false;
     if (m_initialAccountId > 0) {
         bool compteTrouve = false;
         for (QAction *action : m_menuCompte->actions()) {
@@ -689,9 +714,34 @@ void TransactionsPage::rafraichir()
             }
         }
         if (compteTrouve) {
-            m_btnFiltresAvances->setChecked(true);
+            filtreInitialApplique = true;
         }
         m_initialAccountId = 0;
+    }
+
+    for (QAction *action : m_menuCategorie->actions()) {
+        if (m_initialCategoryIds.contains(action->data().toInt())) {
+            action->setChecked(true);
+            filtreInitialApplique = true;
+        }
+    }
+    m_initialCategoryIds.clear();
+
+    if (m_initialDateDebut.isValid()) {
+        m_dateDebut->setDate(m_initialDateDebut);
+        m_dateDebutActive->setChecked(true);
+        filtreInitialApplique = true;
+    }
+    if (m_initialDateFin.isValid()) {
+        m_dateFin->setDate(m_initialDateFin);
+        m_dateFinActive->setChecked(true);
+        filtreInitialApplique = true;
+    }
+    m_initialDateDebut = QDate();
+    m_initialDateFin = QDate();
+
+    if (filtreInitialApplique) {
+        m_btnFiltresAvances->setChecked(true);
     }
 
     m_chargementEnCours = false;
@@ -759,7 +809,7 @@ void TransactionsPage::appliquerFiltres()
                   if (a.date() != b.date()) return a.date() > b.date();
                   if (a.time() != b.time()) return a.time() > b.time();
                   // There is no created_at column; the auto-increment id tracks insertion order.
-                  // return a.id() > b.id();
+                  return a.id() > b.id();
               });
 
     const int nombrePages = qMax(1, (m_affichees.size() + TransactionsPerPage - 1) / TransactionsPerPage);

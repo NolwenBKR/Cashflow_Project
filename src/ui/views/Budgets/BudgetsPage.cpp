@@ -1,7 +1,10 @@
 #include "BudgetsPage.h"
 
+#include "../../../core/router/AppRouter.h"
 #include "../../../core/services/DataNotifier.h"
 #include "../../components/CategoryBadge.h"
+#include "../../components/Icon.h"
+#include "../../components/IconButton.h"
 #include "../../components/PageHeader.h"
 #include "../../dialogs/BudgetDialog.h"
 #include "../../utils/Formatage.h"
@@ -16,6 +19,8 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStyle>
+#include <QVariantList>
+#include <QVariantMap>
 #include <QVBoxLayout>
 #include <QtMath>
 
@@ -27,6 +32,12 @@ BudgetsPage::BudgetsPage(QWidget *parent)
 
     connect(m_btnMoisPrec, &QPushButton::clicked, this, &BudgetsPage::onMoisPrecedent);
     connect(m_btnMoisSuiv, &QPushButton::clicked, this, &BudgetsPage::onMoisSuivant);
+    connect(this, &BudgetsPage::voirDepensesRequested, this,
+            [this](const QList<int> &categoryIds, const QDate &mois) {
+        const QDate debut(mois.year(), mois.month(), 1);
+        const QDate fin(mois.year(), mois.month(), mois.daysInMonth());
+        ouvrirTransactions(categoryIds, debut, fin);
+    });
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
             this, &BudgetsPage::rafraichir);
 
@@ -42,18 +53,18 @@ void BudgetsPage::buildUi()
     auto *entete = new PageHeader(
         tr("Budgets"), tr("Vos plafonds de dépenses et où vous en êtes."), this);
 
-    m_btnMoisPrec = new QPushButton(QStringLiteral("<"), this);
+    m_btnMoisPrec = new IconButton(QStringLiteral("chevron-left"), tr("Mois précédent"),
+                                   this, QSize(16, 16));
     m_btnMoisPrec->setFixedSize(32, 34);
-    m_btnMoisPrec->setCursor(Qt::PointingHandCursor);
 
     m_moisLabel = new QLabel(this);
     m_moisLabel->setMinimumWidth(145);
     m_moisLabel->setAlignment(Qt::AlignCenter);
     m_moisLabel->setProperty("role", QStringLiteral("month-selector"));
 
-    m_btnMoisSuiv = new QPushButton(QStringLiteral(">"), this);
+    m_btnMoisSuiv = new IconButton(QStringLiteral("chevron-right"), tr("Mois suivant"),
+                                   this, QSize(16, 16));
     m_btnMoisSuiv->setFixedSize(32, 34);
-    m_btnMoisSuiv->setCursor(Qt::PointingHandCursor);
 
     auto *dateSelectorBox = new QHBoxLayout();
     dateSelectorBox->setSpacing(6);
@@ -61,9 +72,10 @@ void BudgetsPage::buildUi()
     dateSelectorBox->addWidget(m_moisLabel);
     dateSelectorBox->addWidget(m_btnMoisSuiv);
 
-    auto *btnNouveau = new QPushButton(tr("+ Nouveau budget"), this);
+    auto *btnNouveau = new QPushButton(tr("Nouveau budget"), this);
     btnNouveau->setCursor(Qt::PointingHandCursor);
     btnNouveau->setProperty("variant", QStringLiteral("primary"));
+    Icon::setThemedButtonIcon(btnNouveau, QStringLiteral("plus"));
     connect(btnNouveau, &QPushButton::clicked, this, &BudgetsPage::onNouveauBudget);
 
     entete->actionsLayout()->addLayout(dateSelectorBox);
@@ -79,6 +91,9 @@ void BudgetsPage::buildUi()
     alerteLayout->setContentsMargins(16, 10, 16, 10);
     alerteLayout->setSpacing(12);
 
+    auto *iconeAlerte = new Icon(QStringLiteral("triangle-exclamation-point"), QSize(18, 18),
+                                 m_alerteBanner);
+    iconeAlerte->setAccessibleName(tr("Alerte de dépassement"));
     m_alerteTexte = new QLabel(m_alerteBanner);
     m_alerteTexte->setObjectName(QStringLiteral("budgetAlertText"));
     m_alerteTexte->setWordWrap(true);
@@ -90,6 +105,7 @@ void BudgetsPage::buildUi()
         emit voirDepensesRequested(m_alerteCategoryIds, m_moisCourant);
     });
 
+    alerteLayout->addWidget(iconeAlerte);
     alerteLayout->addWidget(m_alerteTexte, 1);
     alerteLayout->addWidget(m_btnVoirDepenses);
     m_alerteBanner->hide();
@@ -98,10 +114,15 @@ void BudgetsPage::buildUi()
     // 3. Ligne des 4 cartes KPI
     auto *kpiRow = new QHBoxLayout();
     kpiRow->setSpacing(14);
-    kpiRow->addWidget(buildKpiCard(tr("Total budgeté"), m_kpiTotalValeur, m_kpiTotalSousTitre), 1);
-    kpiRow->addWidget(buildKpiCard(tr("Dépensé"), m_kpiDepenseValeur, m_kpiDepenseSousTitre), 1);
-    kpiRow->addWidget(buildKpiCard(tr("Reste à dépenser"), m_kpiResteValeur, m_kpiResteSousTitre), 1);
-    kpiRow->addWidget(buildKpiCard(tr("Budgets dépassés"), m_kpiDepassesValeur, m_kpiDepassesSousTitre), 1);
+    kpiRow->addWidget(buildKpiCard(tr("Total budgeté"), QStringLiteral("piggy-bank"),
+                                   m_kpiTotalValeur, m_kpiTotalSousTitre), 1);
+    kpiRow->addWidget(buildKpiCard(tr("Dépensé"), QStringLiteral("trending-down"),
+                                   m_kpiDepenseValeur, m_kpiDepenseSousTitre), 1);
+    kpiRow->addWidget(buildKpiCard(tr("Reste à dépenser"), QStringLiteral("credit-card"),
+                                   m_kpiResteValeur, m_kpiResteSousTitre), 1);
+    kpiRow->addWidget(buildKpiCard(tr("Budgets dépassés"),
+                                   QStringLiteral("triangle-exclamation-point"),
+                                   m_kpiDepassesValeur, m_kpiDepassesSousTitre), 1);
     mainLayout->addLayout(kpiRow);
 
     // 4. Carte principale "Suivi des budgets"
@@ -146,7 +167,10 @@ void BudgetsPage::buildUi()
     mainLayout->addWidget(suiviCard, 1);
 }
 
-QFrame *BudgetsPage::buildKpiCard(const QString &titre, QLabel *&valeurLabel, QLabel *&sousTitreLabel)
+QFrame *BudgetsPage::buildKpiCard(const QString &titre,
+                                  const QString &icone,
+                                  QLabel *&valeurLabel,
+                                  QLabel *&sousTitreLabel)
 {
     auto *card = new QFrame(this);
     card->setObjectName(QStringLiteral("kpiCard"));
@@ -154,8 +178,17 @@ QFrame *BudgetsPage::buildKpiCard(const QString &titre, QLabel *&valeurLabel, QL
     layout->setContentsMargins(16, 14, 16, 14);
     layout->setSpacing(6);
 
-    auto *lblTitre = new QLabel(titre, card);
+    auto *header = new QWidget(card);
+    auto *headerLayout = new QHBoxLayout(header);
+    headerLayout->setContentsMargins(0, 0, 0, 0);
+    headerLayout->setSpacing(8);
+
+    auto *lblTitre = new QLabel(titre, header);
     lblTitre->setProperty("role", QStringLiteral("kpi-title"));
+    auto *iconeLabel = new Icon(icone, QSize(16, 16), header);
+    iconeLabel->setAccessibleName(titre);
+    headerLayout->addWidget(lblTitre, 1);
+    headerLayout->addWidget(iconeLabel);
 
     valeurLabel = new QLabel(QStringLiteral("0 FCFA"), card);
     valeurLabel->setProperty("role", QStringLiteral("kpi-value"));
@@ -163,7 +196,7 @@ QFrame *BudgetsPage::buildKpiCard(const QString &titre, QLabel *&valeurLabel, QL
     sousTitreLabel = new QLabel(QString(), card);
     sousTitreLabel->setProperty("role", QStringLiteral("kpi-subtitle"));
 
-    layout->addWidget(lblTitre);
+    layout->addWidget(header);
     layout->addWidget(valeurLabel);
     layout->addWidget(sousTitreLabel);
     return card;
@@ -249,25 +282,34 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     datesLbl->setProperty("role", QStringLiteral("muted"));
     topRow->addWidget(datesLbl);
 
+    const QList<int> categoryIds = item.categoryIds;
+    const QDate dateDebut = item.dateDebut;
+    const QDate dateFin = item.dateFin;
+    auto *btnVoirTransactions = new IconButton(QStringLiteral("arrow-right-left"),
+                                               tr("Voir les transactions du budget"),
+                                               card, QSize(16, 16));
+    btnVoirTransactions->setFixedSize(30, 28);
+    connect(btnVoirTransactions, &QPushButton::clicked, this,
+            [this, categoryIds, dateDebut, dateFin]() {
+        ouvrirTransactions(categoryIds, dateDebut, dateFin);
+    });
+
     const int budgetId = item.id;
-    auto *btnEdit = new QPushButton(QStringLiteral("✎"), card);
+    auto *btnEdit = new IconButton(QStringLiteral("pencil"), tr("Modifier le budget"),
+                                   card, QSize(16, 16));
     btnEdit->setFixedSize(30, 28);
-    btnEdit->setCursor(Qt::PointingHandCursor);
-    btnEdit->setProperty("role", QStringLiteral("icon-btn"));
-    btnEdit->setToolTip(tr("Modifier le budget"));
     connect(btnEdit, &QPushButton::clicked, this, [this, budgetId]() {
         onModifierBudget(budgetId);
     });
 
-    auto *btnDelete = new QPushButton(QStringLiteral("🗑"), card);
+    auto *btnDelete = new IconButton(QStringLiteral("trash"), tr("Supprimer le budget"),
+                                     card, QSize(16, 16));
     btnDelete->setFixedSize(30, 28);
-    btnDelete->setCursor(Qt::PointingHandCursor);
-    btnDelete->setProperty("role", QStringLiteral("icon-btn"));
-    btnDelete->setToolTip(tr("Supprimer le budget"));
     connect(btnDelete, &QPushButton::clicked, this, [this, budgetId]() {
         onSupprimerBudget(budgetId);
     });
 
+    topRow->addWidget(btnVoirTransactions);
     topRow->addWidget(btnEdit);
     topRow->addWidget(btnDelete);
     layout->addLayout(topRow);
@@ -326,6 +368,26 @@ QWidget *BudgetsPage::buildBudgetRowCard(const BudgetItemView &item)
     return card;
 }
 
+void BudgetsPage::ouvrirTransactions(const QList<int> &categoryIds,
+                                     const QDate &dateDebut,
+                                     const QDate &dateFin)
+{
+    QVariantList categories;
+    for (int categoryId : categoryIds) {
+        categories.append(categoryId);
+    }
+
+    QVariantMap params;
+    params.insert(QStringLiteral("categoryIds"), categories);
+    if (dateDebut.isValid()) {
+        params.insert(QStringLiteral("dateStart"), dateDebut.toString(Qt::ISODate));
+    }
+    if (dateFin.isValid()) {
+        params.insert(QStringLiteral("dateEnd"), dateFin.toString(Qt::ISODate));
+    }
+    AppRouter::instance().navigateTo(QStringLiteral("transactions"), params);
+}
+
 void BudgetsPage::mettreAJourAlerte(const QList<BudgetItemView> &items)
 {
     m_alerteCategoryIds.clear();
@@ -352,7 +414,7 @@ void BudgetsPage::mettreAJourAlerte(const QList<BudgetItemView> &items)
     }
 
     const qint64 ecart = premierDepasse->depense - premierDepasse->plafond;
-    QString texte = tr("⚠ Budget %1 dépassé de %2.")
+    QString texte = tr("Budget %1 dépassé de %2.")
                         .arg(premierDepasse->nom, Formatage::montant(ecart));
     if (!premierDepasse->derniereDepenseResume.isEmpty()) {
         texte += QStringLiteral(" ") + premierDepasse->derniereDepenseResume;

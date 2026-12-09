@@ -96,7 +96,7 @@ QList<Route> buildAppRoutes() {
                     QObject::tr("Transactions"),
                     sidebarIcon(QStringLiteral("arrow-right-left")),
                     [](const QVariantMap &params) -> QWidget* {
-            return new TransactionsPage(params.value(QStringLiteral("accountId")).toInt());
+            return new TransactionsPage(params);
         }
         ),
                 // Comptes

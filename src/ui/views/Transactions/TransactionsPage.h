@@ -9,6 +9,8 @@
 
 #include <QHash>
 #include <QList>
+#include <QDate>
+#include <QVariantMap>
 #include <QWidget>
 
 class QButtonGroup;
@@ -29,6 +31,7 @@ class TransactionsPage : public QWidget
 public:
     explicit TransactionsPage(QWidget *parent = nullptr);
     explicit TransactionsPage(int initialAccountId, QWidget *parent = nullptr);
+    explicit TransactionsPage(const QVariantMap &initialFilters, QWidget *parent = nullptr);
 
 public slots:
     void rafraichir();
@@ -69,6 +72,9 @@ private:
 
     bool m_chargementEnCours = false;
     int m_initialAccountId = 0;
+    QList<int> m_initialCategoryIds;
+    QDate m_initialDateDebut;
+    QDate m_initialDateFin;
     int m_typeFiltre = -1;
     int m_pageCourante = 0;
 
