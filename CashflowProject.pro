@@ -47,6 +47,7 @@ SOURCES += \
     src/ui/views/Recurrences/RecurrencesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/Rapports/rapportspage.cpp \
+    src/ui/views/Settings/SettingsPage.cpp \
     src/ui/views/TableauDeBord/TableauDeBordPage.cpp \
     src/ui/views/Bourse/BoursePage.cpp \
     src/ui/views/Transactions/TransactionsPage.cpp
@@ -98,6 +99,7 @@ HEADERS += \
     src/ui/views/Recurrences/RecurrencesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/Rapports/rapportspage.h \
+    src/ui/views/Settings/SettingsPage.h \
     src/ui/views/TableauDeBord/TableauDeBordPage.h \
     src/ui/views/Bourse/BoursePage.h \
     src/ui/views/Transactions/TransactionsPage.h
