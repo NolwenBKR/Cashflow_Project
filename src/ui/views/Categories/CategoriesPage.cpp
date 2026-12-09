@@ -1,6 +1,8 @@
 #include "CategoriesPage.h"
 #include "../../../core/services/DataNotifier.h"
 #include "../../components/CategoryBadge.h"
+#include "../../components/Icon.h"
+#include "../../components/IconButton.h"
 #include "../../components/PageHeader.h"
 #include "../../components/TagBadge.h"
 #include "../../utils/Formatage.h"
@@ -59,6 +61,18 @@ void CategoriesPage::rafraichir()
     QHash<int, int> nombreParCategorie;
     QHash<int, qint64> totalMensuelParCategorie;
     const QDate aujourdhui = QDate::currentDate();
+    int nombreDepenses = 0;
+    int nombreRevenus = 0;
+    for (const Category &category : categories) {
+        if (category.type() == QStringLiteral("depense")) {
+            ++nombreDepenses;
+        } else if (category.type() == QStringLiteral("approvisionnement")) {
+            ++nombreRevenus;
+        }
+    }
+    m_expensesTabBtn->setText(tr("Dépenses (%1)").arg(nombreDepenses));
+    m_incomeTabBtn->setText(tr("Revenus (%1)").arg(nombreRevenus));
+
     for (const Transaction &transaction : transactions) {
         const int categoryId = transaction.categoryId();
         nombreParCategorie[categoryId] += 1;
@@ -105,16 +119,22 @@ void CategoriesPage::buildUi() {
     mainLayout->setContentsMargins(24, 24, 24, 24);
     mainLayout->setSpacing(16);
 
-    QPushButton *addCategoryBtn = new QPushButton(QStringLiteral("+ Nouvelle catégorie / étiquette"), this);
-    addCategoryBtn->setProperty("variant", QStringLiteral("primary"));
+    auto *addCategoryBtn = new QPushButton(tr("Nouvelle catégorie"), this);
+    addCategoryBtn->setProperty("variant", QStringLiteral("secondary"));
+    Icon::setThemedButtonIcon(addCategoryBtn, QStringLiteral("plus"));
+    auto *addTagBtn = new QPushButton(tr("Nouvelle étiquette"), this);
+    addTagBtn->setProperty("variant", QStringLiteral("primary"));
+    Icon::setThemedButtonIcon(addTagBtn, QStringLiteral("plus"));
 
     auto *entete = new PageHeader(
         tr("Catégories & étiquettes"),
         tr("Classez vos transactions avec des couleurs."), this);
     entete->actionsLayout()->addWidget(addCategoryBtn);
+    entete->actionsLayout()->addWidget(addTagBtn);
     mainLayout->addWidget(entete);
 
     connect(addCategoryBtn, &QPushButton::clicked, this, &CategoriesPage::onNewCategoryClicked);
+    connect(addTagBtn, &QPushButton::clicked, this, &CategoriesPage::onNewTagClicked);
 
     // Grille 2 colonnes : Catégories (~60%) / Étiquettes (~40% avec largeur max)
     QHBoxLayout *columnsLayout = new QHBoxLayout();
@@ -128,16 +148,13 @@ void CategoriesPage::buildUi() {
     columnsLayout->addWidget(catCard, 6);
     columnsLayout->addWidget(tagCard, 4);
     mainLayout->addLayout(columnsLayout, 1);
-
-    // Carte pleine largeur en bas : Palette de couleurs
-    mainLayout->addWidget(buildColorPaletteCard(), 0);
 }
 
 QWidget *CategoriesPage::buildCategoriesCard() {
     QFrame *card = new QFrame(this);
     card->setProperty("role", QStringLiteral("card"));
     QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(8, 8, 8, 8);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
 
     QLabel *cardTitle = new QLabel(QStringLiteral("Catégories"), card);
@@ -152,6 +169,10 @@ QWidget *CategoriesPage::buildCategoriesCard() {
     m_incomeTabBtn->setCursor(Qt::PointingHandCursor);
     m_expensesTabBtn->setProperty("role", QStringLiteral("filter-pill"));
     m_incomeTabBtn->setProperty("role", QStringLiteral("filter-pill"));
+    m_expensesTabBtn->setText(tr("Dépenses"));
+    m_incomeTabBtn->setText(tr("Revenus"));
+    m_expensesTabBtn->setChecked(true);
+    m_typeFiltre = QStringLiteral("depense");
 
     m_searchEdit = new QLineEdit(card);
     m_searchEdit->setClearButtonEnabled(true);
@@ -294,18 +315,16 @@ void CategoriesPage::appliquerFiltresCategories() {
         actionLayout->setAlignment(Qt::AlignCenter);
 
         const int categoryId = row.id;
-        auto *editBtn = new QPushButton(QStringLiteral("✎"), actionWrap);
+        auto *editBtn = new IconButton(QStringLiteral("pencil"), tr("Modifier la catégorie"),
+                                       actionWrap, QSize(16, 16));
         editBtn->setFixedSize(26, 26);
-        editBtn->setCursor(Qt::PointingHandCursor);
-        editBtn->setToolTip(QStringLiteral("Modifier la catégorie"));
         connect(editBtn, &QPushButton::clicked, this, [this, categoryId]() {
             emit editCategoryRequested(categoryId);
         });
 
-        auto *deleteBtn = new QPushButton(QStringLiteral("🗑"), actionWrap);
+        auto *deleteBtn = new IconButton(QStringLiteral("trash"), tr("Supprimer la catégorie"),
+                                         actionWrap, QSize(16, 16));
         deleteBtn->setFixedSize(26, 26);
-        deleteBtn->setCursor(Qt::PointingHandCursor);
-        deleteBtn->setToolTip(QStringLiteral("Supprimer la catégorie"));
         connect(deleteBtn, &QPushButton::clicked, this, [this, categoryId]() {
             emit deleteCategoryRequested(categoryId);
         });
@@ -326,7 +345,7 @@ QWidget *CategoriesPage::buildTagsCard() {
     card->setMaximumWidth(460);
 
     QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(8, 8, 8, 8);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
 
     QLabel *cardTitle = new QLabel(QStringLiteral("Étiquettes"), card);
@@ -400,21 +419,17 @@ void CategoriesPage::setTags(const QVector<TagRow> &rows) {
         actionsLayout->setSpacing(4);
         actionsLayout->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 
-        auto *editBtn = new QPushButton(QStringLiteral("✎"), actionsWidget);
+        auto *editBtn = new IconButton(QStringLiteral("pencil"), tr("Modifier l'étiquette"),
+                                       actionsWidget, QSize(16, 16));
         editBtn->setFixedSize(26, 26);
-        editBtn->setCursor(Qt::PointingHandCursor);
-        editBtn->setProperty("role", QStringLiteral("icon-btn"));
-        editBtn->setToolTip(QStringLiteral("Modifier l'étiquette"));
         const int tagId = tag.id;
         connect(editBtn, &QPushButton::clicked, this, [this, tagId]() {
             emit editTagRequested(tagId);
         });
 
-        auto *delBtn = new QPushButton(QStringLiteral("🗑"), actionsWidget);
+        auto *delBtn = new IconButton(QStringLiteral("trash"), tr("Supprimer l'étiquette"),
+                                      actionsWidget, QSize(16, 16));
         delBtn->setFixedSize(26, 26);
-        delBtn->setCursor(Qt::PointingHandCursor);
-        delBtn->setProperty("role", QStringLiteral("icon-btn"));
-        delBtn->setToolTip(QStringLiteral("Supprimer l'étiquette"));
         connect(delBtn, &QPushButton::clicked, this, [this, tagId]() {
             emit deleteTagRequested(tagId);
         });
@@ -500,7 +515,6 @@ void CategoriesPage::enregistrerCreation(const CategoryTagDialog::Result &result
 
     DataNotifier::instance().notifier();
 }
-
 void CategoriesPage::modifierCategorie(int categoryId)
 {
     QString erreur;
@@ -652,70 +666,4 @@ void CategoriesPage::supprimerEtiquette(int tagId)
     }
 
     DataNotifier::instance().notifier();
-}
-
-QWidget *CategoriesPage::buildColorPaletteCard() {
-    QFrame *card = new QFrame(this);
-    card->setProperty("role", QStringLiteral("card"));
-
-    QVBoxLayout *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(20, 18, 20, 18);
-    layout->setSpacing(10);
-
-    QLabel *cardTitle = new QLabel(QStringLiteral("Palette de couleurs"), card);
-    cardTitle->setProperty("role", QStringLiteral("section-title"));
-    layout->addWidget(cardTitle);
-
-    QLabel *description = new QLabel(
-        QStringLiteral("Couleurs proposées par défaut, lisibles en thème clair et sombre. « Personnaliser... » ouvre le sélecteur de couleur."),
-        card);
-    description->setWordWrap(true);
-    description->setProperty("role", QStringLiteral("muted"));
-    layout->addWidget(description);
-
-    const QStringList paletteHex = {
-        QStringLiteral("#0F766E"), // Sarcelle / Alimentation
-        QStringLiteral("#1D4ED8"), // Bleu / Logement
-        QStringLiteral("#D97706"), // Ambre / Transport
-        QStringLiteral("#7C3AED"), // Violet / Factures
-        QStringLiteral("#65A30D"), // Vert lime / Loisirs
-        QStringLiteral("#DB2777"), // Rose / Communication
-        QStringLiteral("#DC2626"), // Rouge / Santé
-        QStringLiteral("#0D9488"), // Turquoise
-        QStringLiteral("#2563EB"), // Bleu royal
-        QStringLiteral("#EA580C"), // Orange vif
-        QStringLiteral("#9333EA")  // Violet profond
-    };
-
-    QHBoxLayout *swatches = new QHBoxLayout();
-    swatches->setContentsMargins(0, 4, 0, 0);
-    swatches->setSpacing(10);
-
-    for (const QString &hex : paletteHex) {
-        auto *swatchBtn = new QPushButton(card);
-        swatchBtn->setFixedSize(28, 28);
-        swatchBtn->setCursor(Qt::PointingHandCursor);
-        swatchBtn->setToolTip(hex);
-        swatchBtn->setStyleSheet(QStringLiteral(
-            "QPushButton {"
-            "  background-color: %1;"
-            "  border: 2px solid transparent;"
-            "  border-radius: 6px;"
-            "}"
-            "QPushButton:hover {"
-            "  border: 2px solid #111827;"
-            "}"
-        ).arg(hex));
-
-        connect(swatchBtn, &QPushButton::clicked, this, [this, hex]() {
-            emit paletteColorSelected(hex);
-        });
-
-        swatches->addWidget(swatchBtn);
-    }
-
-    swatches->addStretch();
-    layout->addLayout(swatches);
-
-    return card;
 }
