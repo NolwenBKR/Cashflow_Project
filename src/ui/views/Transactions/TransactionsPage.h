@@ -9,15 +9,20 @@
 
 #include <QHash>
 #include <QList>
+#include <QDate>
+#include <QVariantMap>
 #include <QWidget>
 
+class QButtonGroup;
 class QCheckBox;
-class QComboBox;
 class QDateEdit;
+class QEvent;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QSpinBox;
+class QWidget;
 
 class TransactionsPage : public QWidget
 {
@@ -25,21 +30,28 @@ class TransactionsPage : public QWidget
 
 public:
     explicit TransactionsPage(QWidget *parent = nullptr);
+    explicit TransactionsPage(int initialAccountId, QWidget *parent = nullptr);
+    explicit TransactionsPage(const QVariantMap &initialFilters, QWidget *parent = nullptr);
 
 public slots:
     void rafraichir();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
     void appliquerFiltres();
     void reinitialiserFiltres();
     void onAjouter();
-    void onModifier();
-    void onSupprimer();
+    void onModifier(int rowIndex);
 
 private:
     void buildUi();
     bool chargerReferences(QString *errorMessage = nullptr);
     QString formaterMontant(const Transaction &t) const;
+    QString formaterSomme(qint64 montant, const QString &signe) const;
+    void modifierTransaction(int transactionId);
+    void supprimerTransaction(int transactionId);
 
     AccountRepository m_comptesRepo;
     CategoryRepository m_categoriesRepo;
@@ -59,11 +71,27 @@ private:
     QHash<int, QString> m_couleursEtiquettes;
 
     bool m_chargementEnCours = false;
+    int m_initialAccountId = 0;
+    QList<int> m_initialCategoryIds;
+    QDate m_initialDateDebut;
+    QDate m_initialDateFin;
+    int m_typeFiltre = -1;
+    int m_pageCourante = 0;
 
-    QComboBox *m_filtreCompte = nullptr;
-    QComboBox *m_filtreCategorie = nullptr;
-    QComboBox *m_filtreType = nullptr;
-    QCheckBox *m_filtrePeriode = nullptr;
+    QPushButton *m_filtreCompte = nullptr;
+    QPushButton *m_filtreCategorie = nullptr;
+    QPushButton *m_filtreEtiquette = nullptr;
+    QPushButton *m_btnFiltresAvances = nullptr;
+    QWidget *m_filtresAvances = nullptr;
+    QMenu *m_menuCompte = nullptr;
+    QMenu *m_menuCategorie = nullptr;
+    QMenu *m_menuEtiquette = nullptr;
+    QButtonGroup *m_groupeType = nullptr;
+    QPushButton *m_btnTypeTous = nullptr;
+    QPushButton *m_btnTypeRevenus = nullptr;
+    QPushButton *m_btnTypeDepenses = nullptr;
+    QCheckBox *m_dateDebutActive = nullptr;
+    QCheckBox *m_dateFinActive = nullptr;
     QDateEdit *m_dateDebut = nullptr;
     QDateEdit *m_dateFin = nullptr;
     QSpinBox *m_montantMin = nullptr;
@@ -72,8 +100,13 @@ private:
 
     Table *m_table = nullptr;
     QLabel *m_info = nullptr;
-    QPushButton *m_btnModifier = nullptr;
-    QPushButton *m_btnSupprimer = nullptr;
+    QLabel *m_resumeCompte = nullptr;
+    QLabel *m_resumeRevenus = nullptr;
+    QLabel *m_resumeDepenses = nullptr;
+    QLabel *m_resumeSolde = nullptr;
+    QLabel *m_infoPagination = nullptr;
+    QPushButton *m_btnPrecedent = nullptr;
+    QPushButton *m_btnSuivant = nullptr;
 };
 
 #endif // TRANSACTIONSPAGE_H

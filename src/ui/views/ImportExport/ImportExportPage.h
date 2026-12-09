@@ -40,6 +40,7 @@ private:
 
     // Import
     QLabel *m_fichierChoisi = nullptr;
+    QLabel *m_resumeApercu = nullptr;
     QTableWidget *m_apercu = nullptr;
     QComboBox *m_choixCategorie = nullptr;
     QPushButton *m_boutonImporter = nullptr;

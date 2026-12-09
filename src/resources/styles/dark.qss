@@ -1,6 +1,6 @@
 /* Base & barre latérale (layout principal) */
 QWidget {
-    font-family: "Inter";
+    font-family: "Inter 24pt";
     font-size: 14px;
 }
 
@@ -13,17 +13,21 @@ QStackedWidget#stackedPages {
     background: #0F1A19;
 }
 
+QMenu[role="filter-menu"] {
+    background-color: #0F1A19;
+    color: #E6EEED;
+    border: 1px solid #2A3F3C;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QWidget[role="filter-menu-option"] {
+    background-color: #0F1A19;
+}
+
 QFrame#sidebar {
     background: #0A1312;
     border-right: 1px solid #1E3330;
-}
-
-QLabel#lblLogoIcon {
-    background: #2DD4BF;
-    color: #0E1C1B;
-    border-radius: 8px;
-    font-family: "Space Grotesk";
-    font-weight: 700;
 }
 
 QLabel#lblAppName {
@@ -198,6 +202,58 @@ QFrame[role="card"] {
     padding: 16px;
 }
 
+QListWidget[role="accounts-list"] {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+QListWidget[role="accounts-list"]::item,
+QListWidget[role="accounts-list"]::item:selected {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+QFrame[role="account-row"] {
+    background: #1B2928;
+    border: 1px solid #2A3F3C;
+    border-radius: 12px;
+}
+
+QFrame[role="account-row"][selected="true"] {
+    border: 2px solid #14B8A6;
+}
+
+QLabel[role="account-row-name"] {
+    font-weight: 600;
+}
+
+QLabel[role="account-row-balance"] {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QWidget[role="account-distribution"] {
+    background: #243432;
+    border-radius: 6px;
+}
+
+QFrame[role="account-income"] {
+    background: #193D35;
+    border-radius: 8px;
+}
+
+QFrame[role="account-expense"] {
+    background: #422D2B;
+    border-radius: 8px;
+}
+
+QListWidget[role="account-operations"] {
+    background: transparent;
+    border: none;
+}
+
 QLabel#legendeTdb {
     color: #9AA8A7;
     font-size: 13px;
@@ -233,6 +289,32 @@ QPushButton[variant="secondary"] {
 
 QPushButton[variant="secondary"]:hover {
     background: #24383A;
+}
+
+QFrame[role="report-period-group"] {
+    background: #162423;
+    border: 1px solid #2A3F3C;
+    border-radius: 8px;
+}
+
+QPushButton[role="report-period"] {
+    background: transparent;
+    color: #9AA8A7;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QPushButton[role="report-period"]:hover {
+    color: #2DD4BF;
+}
+
+QPushButton[role="report-period"]:checked {
+    background: #243432;
+    color: #E6EEED;
+    border-color: #3A504C;
 }
 
 /* Table classique (avec en-tête visible) et HeadlessTable (sans en-tête) */
@@ -379,6 +461,12 @@ QLabel[role="kpi-title"] {
 QLabel[role="kpi-value"] {
     color: #E6EEED;
     font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel[role="report-kpi-value"] {
+    color: #E6EEED;
+    font-size: 15px;
     font-weight: 700;
 }
 
@@ -604,7 +692,8 @@ QScrollArea[role="badge-scroll"] QScrollBar::sub-line:horizontal {
 }
 
 QLabel[role="budget-status"][status="ok"],
-QLabel[role="recurrence-amount"][tone="positive"] {
+QLabel[role="recurrence-amount"][tone="positive"],
+QLabel[role="recurrence-table-amount"][tone="positive"] {
     color: #10B981;
 }
 
@@ -613,8 +702,13 @@ QLabel[role="budget-status"][status="warn"] {
 }
 
 QLabel[role="budget-status"][status="danger"],
-QLabel[role="recurrence-amount"][tone="negative"] {
+QLabel[role="recurrence-amount"][tone="negative"],
+QLabel[role="recurrence-table-amount"][tone="negative"] {
     color: #F87171;
+}
+
+QLabel[role="recurrence-table-amount"] {
+    font-weight: 700;
 }
 
 QLabel[role="budget-status"],
@@ -627,6 +721,12 @@ QFrame[role="recurrence-row"] {
     background: #162423;
     border: 1px solid #2A3F3C;
     border-radius: 10px;
+}
+
+QFrame[role="recurrence-date-badge"] {
+    background: #1D3C39;
+    border: none;
+    border-radius: 8px;
 }
 
 QLabel[role="date-number"] {
@@ -673,6 +773,12 @@ QPushButton[role="compact-button"] {
     font-weight: 600;
 }
 
+QPushButton[role="recurrence-pay-button"] {
+    padding: 6px 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
 QPushButton[role="recurrence-status-toggle"] {
     background: #162423;
     color: #9AA8A7;
@@ -704,11 +810,28 @@ QPushButton[variant="danger"]:disabled {
     color: #9C7774;
 }
 
+/* Page Import / Export */
+QFrame#ieFileZone {
+    background: #162423;
+    border: 1px dashed #3A504C;
+    border-radius: 10px;
+}
+
 /* Page Bourse */
 QFrame#bourseAlertBanner {
     background-color: #2E1F14;
     border: 1px solid #9A5B28;
     border-radius: 10px;
+}
+
+QLabel[role="bourse-alert"] {
+    color: #FCD3A4;
+    font-size: 12px;
+}
+
+QTableWidget#bourseTable::item:selected {
+    background: #1D3C39;
+    color: #E6EEED;
 }
 
 QFrame#bourseStatCard {
