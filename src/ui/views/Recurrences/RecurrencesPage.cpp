@@ -3,6 +3,9 @@
 
 #include "../../../core/services/DataNotifier.h"
 #include "../../../database/DatabaseManager.h"
+#include "../../components/Icon.h"
+#include "../../components/IconButton.h"
+#include "../../components/PageHeader.h"
 #include "../../dialogs/RecurrenceDialog.h"
 #include "../../utils/Formatage.h"
 
@@ -19,9 +22,11 @@
 #include <QTime>
 #include <QVBoxLayout>
 #include <QScrollArea>
+#include <QSizePolicy>
 
 RecurrencesPage::RecurrencesPage(QWidget *parent)
     : QWidget(parent)
+    , m_moisCalendrier(QDate(QDate::currentDate().year(), QDate::currentDate().month(), 1))
 {
     buildUi();
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
@@ -32,31 +37,21 @@ RecurrencesPage::RecurrencesPage(QWidget *parent)
 void RecurrencesPage::buildUi()
 {
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(24, 20, 24, 20);
+    mainLayout->setContentsMargins(24, 24, 24, 24);
     mainLayout->setSpacing(16);
 
-    // En-tête
-    auto *titre = new QLabel(tr("Récurrences & échéances"), this);
-    titre->setProperty("role", QStringLiteral("page-title"));
-    auto *sousTitre = new QLabel(
+    auto *entete = new PageHeader(
+        tr("Récurrences & échéances"),
         tr("Loyer, salaire, abonnements : enregistrés une fois, créés automatiquement."), this);
-    sousTitre->setProperty("role", QStringLiteral("muted"));
 
-    auto *titreBox = new QVBoxLayout();
-    titreBox->setSpacing(4);
-    titreBox->addWidget(titre);
-    titreBox->addWidget(sousTitre);
-
-    auto *btnNouvelle = new QPushButton(tr("+ Nouvelle récurrence"), this);
+    auto *btnNouvelle = new QPushButton(tr("Nouvelle récurrence"), this);
     btnNouvelle->setCursor(Qt::PointingHandCursor);
     btnNouvelle->setProperty("variant", QStringLiteral("primary"));
+    Icon::setThemedButtonIcon(btnNouvelle, QStringLiteral("plus"));
     connect(btnNouvelle, &QPushButton::clicked, this, &RecurrencesPage::onNouvelleRecurrence);
 
-    auto *topBar = new QHBoxLayout();
-    topBar->addLayout(titreBox);
-    topBar->addStretch();
-    topBar->addWidget(btnNouvelle);
-    mainLayout->addLayout(topBar);
+    entete->actionsLayout()->addWidget(btnNouvelle);
+    mainLayout->addWidget(entete);
 
     // Zone haute : Échéances des 7 prochains jours (gauche) + Calendrier (droite)
     auto *topGrid = new QHBoxLayout();
@@ -102,9 +97,25 @@ void RecurrencesPage::buildUi()
     calOuter->setContentsMargins(18, 16, 18, 16);
     calOuter->setSpacing(10);
 
+    auto *calHeader = new QHBoxLayout();
+    calHeader->setSpacing(4);
+    m_btnMoisPrecedent = new IconButton(QStringLiteral("chevron-left"),
+                                        tr("Mois précédent"), calCard, QSize(14, 14));
+    m_btnMoisPrecedent->setFixedSize(26, 26);
     m_calendrierTitre = new QLabel(calCard);
     m_calendrierTitre->setProperty("role", QStringLiteral("section-title"));
-    calOuter->addWidget(m_calendrierTitre);
+    m_calendrierTitre->setAlignment(Qt::AlignCenter);
+    m_btnMoisSuivant = new IconButton(QStringLiteral("chevron-right"),
+                                      tr("Mois suivant"), calCard, QSize(14, 14));
+    m_btnMoisSuivant->setFixedSize(26, 26);
+    calHeader->addWidget(m_btnMoisPrecedent);
+    calHeader->addWidget(m_calendrierTitre, 1);
+    calHeader->addWidget(m_btnMoisSuivant);
+    calOuter->addLayout(calHeader);
+    connect(m_btnMoisPrecedent, &QPushButton::clicked,
+            this, &RecurrencesPage::onMoisPrecedent);
+    connect(m_btnMoisSuivant, &QPushButton::clicked,
+            this, &RecurrencesPage::onMoisSuivant);
 
     m_calendrierGrille = new QGridLayout();
     m_calendrierGrille->setHorizontalSpacing(4);
@@ -171,18 +182,21 @@ void RecurrencesPage::rafraichir()
     }
 
     QSet<int> joursAvecEcheance;
-    const QDate aujourdhui = QDate::currentDate();
+    const QDate premierJourMois(m_moisCalendrier.year(), m_moisCalendrier.month(), 1);
     for (const Recurrence &r : items) {
         if (!r.isActive()) continue;
-        QDate d=r.prochaineDate();
-        const QDate finMois(aujourdhui.year(),aujourdhui.month(),aujourdhui.daysInMonth());
+        QDate d = r.prochaineDate();
+        const QDate finMois(m_moisCalendrier.year(), m_moisCalendrier.month(),
+                            m_moisCalendrier.daysInMonth());
         // Limite défensive pour des dates historiques très éloignées.
-        for (int i=0;i<10000 && d.isValid() && d<=finMois;++i) {
-            if (r.dateFin().isValid() && d>r.dateFin()) break;
-            if (d.year()==aujourdhui.year() && d.month()==aujourdhui.month()) joursAvecEcheance.insert(d.day());
-            const QDate suivante=r.occurrenceApres(d);
-            if (!suivante.isValid() || suivante<=d) break;
-            d=suivante;
+        for (int i = 0; i < 10000 && d.isValid() && d <= finMois; ++i) {
+            if (r.dateFin().isValid() && d > r.dateFin()) break;
+            if (d >= premierJourMois) {
+                joursAvecEcheance.insert(d.day());
+            }
+            const QDate suivante = r.occurrenceApres(d);
+            if (!suivante.isValid() || suivante <= d) break;
+            d = suivante;
         }
     }
 
@@ -201,6 +215,7 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
 
     const QDate aujourdhui = QDate::currentDate();
     const QDate limite = aujourdhui.addDays(7);
+    const QLocale locale(QLocale::French);
 
     QString erreur;
     QHash<int, QString> nomCompte;
@@ -238,18 +253,27 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
             : joursEcart == 0 ? tr("aujourd'hui")
             : tr("dans %n jour(s)", nullptr, static_cast<int>(joursEcart));
 
-        auto *row = new QFrame(this);
+        auto *row = new QFrame(m_echeancesLayout->parentWidget());
         row->setProperty("role", QStringLiteral("recurrence-row"));
+        row->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        row->setFixedHeight(64);
         auto *hl = new QHBoxLayout(row);
-        hl->setContentsMargins(12, 10, 12, 10);
-        hl->setSpacing(12);
+        hl->setContentsMargins(8, 7, 8, 7);
+        hl->setSpacing(8);
 
-        auto *dateBox = new QVBoxLayout();
+        auto *dateBadge = new QFrame(row);
+        dateBadge->setProperty("role", QStringLiteral("recurrence-date-badge"));
+        dateBadge->setFixedSize(40, 44);
+        auto *dateBox = new QVBoxLayout(dateBadge);
+        dateBox->setContentsMargins(2, 2, 2, 2);
         dateBox->setSpacing(0);
-        auto *jourLbl = new QLabel(QString::number(r.prochaineDate().day()), row);
+        auto *jourLbl = new QLabel(QString::number(r.prochaineDate().day()), dateBadge);
         jourLbl->setProperty("role", QStringLiteral("date-number"));
-        auto *moisLbl = new QLabel(r.prochaineDate().toString(QStringLiteral("MMM")), row);
+        jourLbl->setAlignment(Qt::AlignCenter);
+        auto *moisLbl = new QLabel(locale.toString(r.prochaineDate(), QStringLiteral("MMM")),
+                                   dateBadge);
         moisLbl->setProperty("role", QStringLiteral("date-month"));
+        moisLbl->setAlignment(Qt::AlignCenter);
         dateBox->addWidget(jourLbl);
         dateBox->addWidget(moisLbl);
 
@@ -257,9 +281,15 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
         infoBox->setSpacing(2);
         auto *nomLbl = new QLabel(r.nom(), row);
         nomLbl->setProperty("role", QStringLiteral("recurrence-name"));
-        auto *metaLbl = new QLabel(
-            tr("%1 · %2 · %3").arg(r.frequence(), nomCompte.value(r.accountId()), ecartStr), row);
+        nomLbl->setMinimumWidth(0);
+        nomLbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        const QString metaTexte = tr("%1 · %2 · %3")
+            .arg(r.frequence(), nomCompte.value(r.accountId()), ecartStr);
+        auto *metaLbl = new QLabel(metaTexte, row);
         metaLbl->setProperty("role", QStringLiteral("recurrence-meta"));
+        metaLbl->setMinimumWidth(0);
+        metaLbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        metaLbl->setToolTip(metaTexte);
         infoBox->addWidget(nomLbl);
         infoBox->addWidget(metaLbl);
 
@@ -268,14 +298,15 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
         montantLbl->setProperty("tone", r.type() == Recurrence::Type::Approvisionnement
                                             ? QStringLiteral("positive")
                                             : QStringLiteral("negative"));
+        montantLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 
-        // Bouton renommé "Valider" (au lieu de "Payer maintenant")
-        auto *btnValider = new QPushButton(tr("Valider"), row);
+        auto *btnValider = new QPushButton(tr("Payer maintenant"), row);
         btnValider->setEnabled(premieres.value(recId)==r.prochaineDate());
         if (!btnValider->isEnabled()) btnValider->setToolTip(tr("Validez d’abord l’échéance précédente."));
         btnValider->setCursor(Qt::PointingHandCursor);
         btnValider->setProperty("variant", QStringLiteral("secondary"));
-        btnValider->setProperty("role", QStringLiteral("compact-button"));
+        btnValider->setProperty("role", QStringLiteral("recurrence-pay-button"));
+        btnValider->setFixedWidth(120);
         const QDate dateEcheance=r.prochaineDate();
         connect(btnValider, &QPushButton::clicked, this, [this, recId, dateEcheance]() {
             QString erreur;
@@ -284,10 +315,14 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
             onValiderEcheance(recId);
         });
 
-        hl->addLayout(dateBox);
+        hl->addWidget(dateBadge);
         hl->addLayout(infoBox, 1);
-        hl->addWidget(montantLbl);
-        hl->addWidget(btnValider);
+        auto *actionBox = new QVBoxLayout();
+        actionBox->setContentsMargins(0, 0, 0, 0);
+        actionBox->setSpacing(2);
+        actionBox->addWidget(montantLbl);
+        actionBox->addWidget(btnValider);
+        hl->addLayout(actionBox);
         m_echeancesLayout->addWidget(row);
     }
 
@@ -296,6 +331,7 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
         vide->setProperty("role", QStringLiteral("muted"));
         m_echeancesLayout->addWidget(vide);
     }
+    m_echeancesLayout->addStretch(1);
 }
 
 void RecurrencesPage::rafraichirCalendrier(const QSet<int> &joursAvecEcheance)
@@ -308,7 +344,7 @@ void RecurrencesPage::rafraichirCalendrier(const QSet<int> &joursAvecEcheance)
 
     const QDate aujourdhui = QDate::currentDate();
     QLocale fr(QLocale::French);
-    QString titre = fr.toString(aujourdhui, QStringLiteral("MMMM yyyy"));
+    QString titre = fr.toString(m_moisCalendrier, QStringLiteral("MMMM yyyy"));
     if (!titre.isEmpty()) titre[0] = titre.at(0).toUpper();
     m_calendrierTitre->setText(titre);
 
@@ -320,16 +356,18 @@ void RecurrencesPage::rafraichirCalendrier(const QSet<int> &joursAvecEcheance)
         m_calendrierGrille->addWidget(h, 0, c);
     }
 
-    const QDate premierJour(aujourdhui.year(), aujourdhui.month(), 1);
+    const QDate premierJour(m_moisCalendrier.year(), m_moisCalendrier.month(), 1);
     const int offsetCol = premierJour.dayOfWeek() - 1;
-    const int nbJours = aujourdhui.daysInMonth();
+    const int nbJours = m_moisCalendrier.daysInMonth();
 
     for (int jour = 1; jour <= nbJours; ++jour) {
         const int idx = offsetCol + (jour - 1);
         const int r = 1 + (idx / 7);
         const int c = idx % 7;
 
-        const bool estAujourd = (jour == aujourdhui.day());
+        const bool estAujourd = m_moisCalendrier.year() == aujourdhui.year()
+            && m_moisCalendrier.month() == aujourdhui.month()
+            && jour == aujourdhui.day();
         const bool aEcheance = joursAvecEcheance.contains(jour);
 
         const QString texte = aEcheance ? tr("%1\n•").arg(jour) : QString::number(jour);
@@ -360,9 +398,13 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
         nomItem->setFlags((nomItem->flags() & ~Qt::ItemIsEditable) | Qt::ItemIsEnabled);
         m_table->setItem(i, 0, nomItem);
 
-        auto *montantItem = new QTableWidgetItem(Formatage::montantSigne(r.montantDelta()));
-        montantItem->setFlags((montantItem->flags() & ~Qt::ItemIsEditable) | Qt::ItemIsEnabled);
-        m_table->setItem(i, 1, montantItem);
+        auto *montantLabel = new QLabel(Formatage::montantSigne(r.montantDelta()), m_table);
+        montantLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        montantLabel->setProperty("role", QStringLiteral("recurrence-table-amount"));
+        montantLabel->setProperty("tone", r.type() == Recurrence::Type::Approvisionnement
+                                               ? QStringLiteral("positive")
+                                               : QStringLiteral("negative"));
+        m_table->setCellWidget(i, 1, montantLabel);
 
         auto *freqItem = new QTableWidgetItem(r.frequence());
         freqItem->setFlags((freqItem->flags() & ~Qt::ItemIsEditable) | Qt::ItemIsEnabled);
@@ -395,16 +437,16 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
         actLayout->setSpacing(4);
         actLayout->setAlignment(Qt::AlignCenter);
 
-        auto *btnEdit = new QPushButton(QStringLiteral("✎"), actWrap);
+        auto *btnEdit = new IconButton(QStringLiteral("pencil"), tr("Modifier la récurrence"),
+                                       actWrap, QSize(14, 14));
         btnEdit->setFixedSize(26, 26);
-        btnEdit->setProperty("role", QStringLiteral("icon-btn"));
         connect(btnEdit, &QPushButton::clicked, this, [this, recId]() {
             onModifierRecurrence(recId);
         });
 
-        auto *btnDel = new QPushButton(QStringLiteral("🗑"), actWrap);
+        auto *btnDel = new IconButton(QStringLiteral("trash"), tr("Supprimer la récurrence"),
+                                      actWrap, QSize(14, 14));
         btnDel->setFixedSize(26, 26);
-        btnDel->setProperty("role", QStringLiteral("icon-btn"));
         connect(btnDel, &QPushButton::clicked, this, [this, recId]() {
             onSupprimerRecurrence(recId);
         });
@@ -414,6 +456,18 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
         m_table->setCellWidget(i, 6, actWrap);
         m_table->setRowHeight(i, 44);
     }
+}
+
+void RecurrencesPage::onMoisPrecedent()
+{
+    m_moisCalendrier = m_moisCalendrier.addMonths(-1);
+    rafraichir();
+}
+
+void RecurrencesPage::onMoisSuivant()
+{
+    m_moisCalendrier = m_moisCalendrier.addMonths(1);
+    rafraichir();
 }
 
 void RecurrencesPage::onValiderEcheance(int id)

@@ -120,19 +120,33 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     connect(boutons, &QDialogButtonBox::accepted, this, &TransactionDialog::valider);
     connect(boutons, &QDialogButtonBox::rejected, this, &TransactionDialog::reject);
 
+    const int typeIndex = m_type->findData(static_cast<int>(transaction.type()));
+    if (typeIndex >= 0) {
+        m_type->setCurrentIndex(typeIndex);
+    }
+
     if (edition) {
-        m_type->setCurrentIndex(qMax(0, m_type->findData(static_cast<int>(transaction.type()))));
         m_nom->setText(transaction.nom());
         m_description->setPlainText(transaction.description());
         m_montant->setValue(double(transaction.montant()) / TransactionFormat::Diviseur);
         m_date->setDate(transaction.date());
         m_compte->setCurrentIndex(qMax(0, m_compte->findData(transaction.accountId())));
+    } else if (transaction.accountId() > 0) {
+        const int accountIndex = m_compte->findData(transaction.accountId());
+        if (accountIndex >= 0) {
+            m_compte->setCurrentIndex(accountIndex);
+        }
     }
 
     remplirCategories();
 
-    if (edition) {
-        m_categorie->setCurrentIndex(qMax(0, m_categorie->findData(transaction.categoryId())));
+    if (transaction.categoryId() > 0) {
+        const int categoryIndex = m_categorie->findData(transaction.categoryId());
+        if (edition) {
+            m_categorie->setCurrentIndex(qMax(0, categoryIndex));
+        } else if (categoryIndex >= 0) {
+            m_categorie->setCurrentIndex(categoryIndex);
+        }
     }
 }
 

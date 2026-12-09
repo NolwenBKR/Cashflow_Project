@@ -1,5 +1,7 @@
 #include "theme.h"
 
+#include "../components/Icon.h"
+
 #include <QApplication>
 #include <QFile>
 #include <QSettings>
@@ -28,6 +30,10 @@ Theme::Mode Theme::courant()
 
 void Theme::appliquer(Mode mode)
 {
+    QSettings reglages;
+    reglages.setValue(QStringLiteral("theme"),
+                      mode == Mode::Sombre ? QStringLiteral("sombre") : QStringLiteral("clair"));
+
     const QString fichier = (mode == Mode::Sombre)
                                 ? QStringLiteral(":/styles/dark.qss")
                                 : QStringLiteral(":/styles/light.qss");
@@ -63,7 +69,5 @@ void Theme::appliquer(Mode mode)
         }
     }
 
-    QSettings reglages;
-    reglages.setValue(QStringLiteral("theme"),
-                      mode == Mode::Sombre ? QStringLiteral("sombre") : QStringLiteral("clair"));
+    Icon::refreshThemedIcons();
 }

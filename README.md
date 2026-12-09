@@ -5,7 +5,7 @@ Application de gestion financière personnelle en C++11, Qt Widgets et SQLite. P
 ## Environnement de référence
 
 - Qt **5.12.12** (version recommandée), kit Desktop 64 bits.
-- Modules Qt Core, GUI, Widgets, SQL avec pilote QSQLITE, Charts et Network.
+- Modules Qt Core, GUI, Widgets, SQL avec pilote QSQLITE, Charts, Network et SVG.
 - Qt Creator, qmake, compilateur C++ compatible avec C++11, make (Linux) ou outil correspondant au kit Windows.
 - Internet nécessaire uniquement pour le suivi boursier et l'installation des dépendances.
 
@@ -84,3 +84,7 @@ Les transactions sont filtrables par compte, catégorie, type, période, montant
 ## Intégrité des données
 
 Une catégorie utilisée par une transaction, une récurrence ou un budget ne peut pas changer de type. Les catégories liées à un budget ne peuvent pas être supprimées avant retrait du lien. Les budgets nécessitent un plafond positif, une période valide et au moins une catégorie de dépenses. Les transactions nécessitent une date, un libellé et un montant strictement positif. La suppression d’un compte supprime également ses transactions et ses récurrences, après confirmation.
+
+## Interface améliorée (intégration PR #22)
+
+Qt SVG est nécessaire aux icônes. Les transactions affichent dix lignes par page et permettent de sélectionner plusieurs comptes, catégories ou étiquettes. Les rapports proposent des périodes supplémentaires et des liens vers les transactions. Les résultats de la recette de la version précédente ne constituent pas une validation de cette nouvelle interface.

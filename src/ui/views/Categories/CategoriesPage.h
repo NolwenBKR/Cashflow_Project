@@ -56,13 +56,11 @@ signals:
     void tagSelected(int tagId);
     void editTagRequested(int tagId);
     void deleteTagRequested(int tagId);
-    void paletteColorSelected(const QString &hexColor);
 
 private:
     void buildUi();
     QWidget *buildCategoriesCard();
     QWidget *buildTagsCard();
-    QWidget *buildColorPaletteCard();
     void configureCategoriesColumns();
     void enregistrerCreation(const CategoryTagDialog::Result &result);
     void modifierCategorie(int categoryId);

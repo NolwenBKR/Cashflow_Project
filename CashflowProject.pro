@@ -1,4 +1,4 @@
-QT += core gui sql widgets charts network
+QT += core gui sql widgets charts network svg
 
 CONFIG += c++11
 
@@ -7,6 +7,8 @@ CONFIG += c++11
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    src/core/helpers/FontHelper.cpp \
+    src/core/helpers/OpenSslHelper.cpp \
     src/core/models/Recurrence.cpp \
     src/core/services/BourseService.cpp \
     src/core/services/DataNotifier.cpp \
@@ -28,6 +30,9 @@ SOURCES += \
     src/main.cpp \
     src/resources/routes/routes.cpp \
     src/ui/components/table.cpp \
+    src/ui/components/PageHeader.cpp \
+    src/ui/components/Icon.cpp \
+    src/ui/components/IconButton.cpp \
     src/ui/components/CategoryBadge.cpp \
     src/ui/components/TagBadge.cpp \
     src/ui/dialogs/BudgetDialog.cpp \
@@ -45,11 +50,14 @@ SOURCES += \
     src/ui/views/Recurrences/RecurrencesPage.cpp \
     src/ui/views/ImportExport/ImportExportPage.cpp \
     src/ui/views/Rapports/rapportspage.cpp \
+    src/ui/views/Settings/SettingsPage.cpp \
     src/ui/views/TableauDeBord/TableauDeBordPage.cpp \
     src/ui/views/Bourse/BoursePage.cpp \
     src/ui/views/Transactions/TransactionsPage.cpp
 
 HEADERS += \
+    src/core/helpers/FontHelper.h \
+    src/core/helpers/OpenSslHelper.h \
     src/core/interfaces/IRecurrenceRepository.h \
     src/core/models/Recurrence.h \
     src/core/services/BourseService.h \
@@ -77,6 +85,9 @@ HEADERS += \
     src/database/repositories/TransactionRepository.h \
     src/resources/routes/routes.h \
     src/ui/components/table.h \
+    src/ui/components/PageHeader.h \
+    src/ui/components/Icon.h \
+    src/ui/components/IconButton.h \
     src/ui/components/CategoryBadge.h \
     src/ui/components/TagBadge.h \
     src/ui/dialogs/BudgetDialog.h \
@@ -94,6 +105,7 @@ HEADERS += \
     src/ui/views/Recurrences/RecurrencesPage.h \
     src/ui/views/ImportExport/ImportExportPage.h \
     src/ui/views/Rapports/rapportspage.h \
+    src/ui/views/Settings/SettingsPage.h \
     src/ui/views/TableauDeBord/TableauDeBordPage.h \
     src/ui/views/Bourse/BoursePage.h \
     src/ui/views/Transactions/TransactionsPage.h

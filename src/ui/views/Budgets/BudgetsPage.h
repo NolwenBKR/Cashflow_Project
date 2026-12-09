@@ -52,9 +52,15 @@ private:
     };
 
     void buildUi();
-    QFrame *buildKpiCard(const QString &titre, QLabel *&valeurLabel, QLabel *&sousTitreLabel);
+    QFrame *buildKpiCard(const QString &titre,
+                         const QString &icone,
+                         QLabel *&valeurLabel,
+                         QLabel *&sousTitreLabel);
     void clearBudgetCards();
     QWidget *buildBudgetRowCard(const BudgetItemView &item);
+    void ouvrirTransactions(const QList<int> &categoryIds,
+                            const QDate &dateDebut,
+                            const QDate &dateFin);
     void mettreAJourAlerte(const QList<BudgetItemView> &items);
     QString formaterLibelleMois(const QDate &date) const;
 

@@ -2,6 +2,7 @@
 #include "ui_mainwindow.h"
 #include "../../../core/router/AppRouter.h"
 #include "../Transactions/TransactionsPage.h"
+#include "../../components/Icon.h"
 #include <QDebug>
 
 namespace {
@@ -14,13 +15,16 @@ constexpr int RouteNameRole = Qt::UserRole + 1;
 #include "../ImportExport/ImportExportPage.h"
 #include "../TableauDeBord/TableauDeBordPage.h"
 #include <QFrame>
+#include <QColor>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QPixmap>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <QComboBox>
+#include <QSize>
 #include "../../utils/theme.h"
 
 
@@ -29,10 +33,17 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->lblLogoIcon->setPixmap(
+        QPixmap(QStringLiteral(":/assets/logo.png"))
+            .scaled(ui->lblLogoIcon->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     ui->centralwidget->layout()->setContentsMargins(0, 0, 0, 0);
     ui->centralwidget->layout()->setSpacing(0);
 
     updateThemeButtonText();
+    ui->btnSettings->setIcon(
+        Icon::createQIcon(QStringLiteral("settings"), QColor(QStringLiteral("#D5DEDD")),
+                          QColor(QStringLiteral("#FFFFFF")), QSize(18, 18)));
+    ui->btnSettings->setIconSize(QSize(18, 18));
 
     setRoutes(AppRouter::instance().routes());
 
@@ -49,7 +60,6 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->btnTheme, &QPushButton::clicked, this, &MainWindow::onToggleTheme);
 
     AppRouter::instance().navigateTo("dashboard");
-
 }
 
 MainWindow::~MainWindow()
@@ -110,5 +120,10 @@ void MainWindow::onToggleTheme() {
 
 
 void MainWindow::updateThemeButtonText() {
-    ui->btnTheme->setText(Theme::courant() == Theme::Mode::Sombre ? QObject::tr("Thème : Sombre") : QObject::tr("Thème : Clair"));
+    const bool sombre = Theme::courant() == Theme::Mode::Sombre;
+    ui->btnTheme->setText(sombre ? QObject::tr("Thème : Sombre") : QObject::tr("Thème : Clair"));
+    ui->btnTheme->setIcon(Icon::createQIcon(
+        sombre ? QStringLiteral("moon") : QStringLiteral("sun"),
+        QColor(QStringLiteral("#D5DEDD")), QSize(18, 18)));
+    ui->btnTheme->setIconSize(QSize(18, 18));
 }
