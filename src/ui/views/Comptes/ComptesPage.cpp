@@ -1,17 +1,29 @@
 #include "ComptesPage.h"
 
 #include "../../dialogs/CompteDialog.h"
+#include "../../components/Icon.h"
+#include "../../components/IconButton.h"
 #include "../../components/PageHeader.h"
 #include "../../utils/Formatage.h"
+#include "../../../core/router/AppRouter.h"
 #include "../../../core/services/DataNotifier.h"
 
+#include <QAbstractItemView>
+#include <QColor>
 #include <QDate>
-#include <QGroupBox>
+#include <QFrame>
+#include <QGridLayout>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLayout>
 #include <QListWidget>
+#include <QListWidgetItem>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSizePolicy>
+#include <QStyle>
+#include <QVariantMap>
 #include <QVBoxLayout>
 
 #include <utility>
@@ -19,61 +31,131 @@
 ComptesPage::ComptesPage(QWidget *parent)
     : QWidget(parent)
 {
-    auto *entete = new PageHeader(tr("Comptes"), QString(), this);
-    auto *boutonNouveau = new QPushButton(tr("+ Nouveau compte"), this);
+    auto *entete = new PageHeader(
+        tr("Comptes"),
+        tr("Gérez vos comptes et suivez leur évolution."),
+        this);
+    auto *boutonNouveau = new QPushButton(tr("Nouveau compte"), this);
+    boutonNouveau->setProperty("variant", QStringLiteral("primary"));
+    Icon::setThemedButtonIcon(boutonNouveau, QStringLiteral("plus"));
     entete->actionsLayout()->addWidget(boutonNouveau);
 
-    // --- Solde total
+    // --- Résumé des soldes
+    auto *resume = new QFrame(this);
+    resume->setProperty("role", QStringLiteral("card"));
+    auto *resumeLayout = new QHBoxLayout(resume);
+    resumeLayout->setContentsMargins(0, 0, 0, 0);
+    resumeLayout->setSpacing(24);
+
+    auto *soldeTotal = new QWidget(resume);
+    auto *soldeTotalLayout = new QVBoxLayout(soldeTotal);
+    soldeTotalLayout->setContentsMargins(0, 0, 0, 0);
+    soldeTotalLayout->setSpacing(4);
+    auto *labelSoldeTotal = new QLabel(tr("Solde total"), soldeTotal);
+    labelSoldeTotal->setProperty("role", QStringLiteral("muted"));
     m_total = new QLabel(this);
     m_total->setProperty("role", QStringLiteral("summary-value"));
+    soldeTotalLayout->addWidget(labelSoldeTotal);
+    soldeTotalLayout->addWidget(m_total);
+    resumeLayout->addWidget(soldeTotal);
 
-    // --- Colonne de gauche : la liste + ses boutons
+    auto *repartition = new QWidget(resume);
+    auto *repartitionLayout = new QVBoxLayout(repartition);
+    repartitionLayout->setContentsMargins(0, 0, 0, 0);
+    repartitionLayout->setSpacing(8);
+    m_barreRepartition = new QWidget(repartition);
+    m_barreRepartition->setProperty("role", QStringLiteral("account-distribution"));
+    m_barreRepartition->setFixedHeight(12);
+    auto *barreLayout = new QHBoxLayout(m_barreRepartition);
+    barreLayout->setContentsMargins(0, 0, 0, 0);
+    barreLayout->setSpacing(1);
+    m_legendeComptes = new QWidget(repartition);
+    m_legendeComptes->setLayout(new QGridLayout);
+    m_legendeComptes->layout()->setContentsMargins(0, 0, 0, 0);
+    m_legendeComptes->layout()->setSpacing(6);
+    repartitionLayout->addWidget(m_barreRepartition);
+    repartitionLayout->addWidget(m_legendeComptes);
+    resumeLayout->addWidget(repartition, 1);
+
+    // --- Liste des comptes
     m_liste = new QListWidget(this);
-    m_liste->setIconSize(QSize(14, 14));
-    m_liste->setSpacing(4);
-    m_liste->setDragDropMode(QAbstractItemView::InternalMove);   // glisser-deposer pour reordonner
-    m_liste->setDefaultDropAction(Qt::MoveAction);
+    m_liste->setProperty("role", QStringLiteral("accounts-list"));
+    m_liste->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_liste->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_liste->setDragDropMode(QAbstractItemView::NoDragDrop);
+    m_liste->setSpacing(8);
+    m_liste->setFrameShape(QFrame::NoFrame);
 
-    m_boutonMonter = new QPushButton(tr("Monter"), this);
-    m_boutonDescendre = new QPushButton(tr("Descendre"), this);
-    m_boutonModifier = new QPushButton(tr("Modifier"), this);
-    m_boutonSupprimer = new QPushButton(tr("Supprimer"), this);
-
-    auto *boutonsListe = new QHBoxLayout;
-    boutonsListe->addWidget(m_boutonMonter);
-    boutonsListe->addWidget(m_boutonDescendre);
-    boutonsListe->addStretch();
-    boutonsListe->addWidget(m_boutonModifier);
-    boutonsListe->addWidget(m_boutonSupprimer);
-
-    auto *astuce = new QLabel(tr("Astuce : glissez un compte dans la liste pour changer l'ordre."), this);
+    auto *astuce = new QLabel(tr("Utilisez les flèches pour modifier l'ordre des comptes."), this);
     astuce->setProperty("role", QStringLiteral("muted"));
-
     auto *colonneGauche = new QVBoxLayout;
     colonneGauche->addWidget(m_liste);
-    colonneGauche->addLayout(boutonsListe);
     colonneGauche->addWidget(astuce);
 
-    // --- Colonne de droite : le detail du compte selectionne
-    auto *detail = new QGroupBox(tr("Détail"), this);
+    // --- Détail du compte sélectionné
+    auto *detail = new QFrame(this);
+    detail->setProperty("role", QStringLiteral("card"));
     m_detailTitre = new QLabel(detail);
     m_detailTitre->setProperty("role", QStringLiteral("section-title"));
+    m_detailType = new QLabel(detail);
+    m_detailType->setProperty("role", QStringLiteral("muted"));
     m_detailSolde = new QLabel(detail);
     m_detailSolde->setProperty("role", QStringLiteral("account-balance"));
+
+    auto *resumeMensuel = new QWidget(detail);
+    auto *resumeMensuelLayout = new QHBoxLayout(resumeMensuel);
+    resumeMensuelLayout->setContentsMargins(0, 0, 0, 0);
+    resumeMensuelLayout->setSpacing(10);
+
+    auto *carteEntrees = new QFrame(resumeMensuel);
+    carteEntrees->setProperty("role", QStringLiteral("account-income"));
+    auto *entreesLayout = new QVBoxLayout(carteEntrees);
+    entreesLayout->setContentsMargins(10, 8, 10, 8);
+    entreesLayout->setSpacing(4);
+    auto *labelEntrees = new QLabel(tr("Entrées ce mois"), carteEntrees);
+    labelEntrees->setProperty("role", QStringLiteral("muted-small"));
     m_detailEntrees = new QLabel(detail);
+    m_detailEntrees->setProperty("role", QStringLiteral("financial-positive"));
+    entreesLayout->addWidget(labelEntrees);
+    entreesLayout->addWidget(m_detailEntrees);
+
+    auto *carteSorties = new QFrame(resumeMensuel);
+    carteSorties->setProperty("role", QStringLiteral("account-expense"));
+    auto *sortiesLayout = new QVBoxLayout(carteSorties);
+    sortiesLayout->setContentsMargins(10, 8, 10, 8);
+    sortiesLayout->setSpacing(4);
+    auto *labelSorties = new QLabel(tr("Sorties ce mois"), carteSorties);
+    labelSorties->setProperty("role", QStringLiteral("muted-small"));
     m_detailSorties = new QLabel(detail);
+    m_detailSorties->setProperty("role", QStringLiteral("financial-negative"));
+    sortiesLayout->addWidget(labelSorties);
+    sortiesLayout->addWidget(m_detailSorties);
+    resumeMensuelLayout->addWidget(carteEntrees, 1);
+    resumeMensuelLayout->addWidget(carteSorties, 1);
+
+    auto *operationsTitre = new QLabel(tr("Opérations récentes"), detail);
+    operationsTitre->setProperty("role", QStringLiteral("section-title"));
     m_detailOperations = new QListWidget(detail);
+    m_detailOperations->setProperty("role", QStringLiteral("account-operations"));
     m_detailOperations->setSelectionMode(QAbstractItemView::NoSelection);
+    m_detailOperations->setFrameShape(QFrame::NoFrame);
+    m_detailOperations->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_boutonVoirTransactions = new QPushButton(tr("Voir les transactions de ce compte"), detail);
+    m_boutonVoirTransactions->setProperty("variant", QStringLiteral("secondary"));
 
     auto *colonneDroite = new QVBoxLayout(detail);
+    colonneDroite->setContentsMargins(0, 0, 0, 0);
+    colonneDroite->setSpacing(10);
     colonneDroite->addWidget(m_detailTitre);
+    colonneDroite->addWidget(m_detailType);
     colonneDroite->addWidget(m_detailSolde);
-    colonneDroite->addWidget(m_detailEntrees);
-    colonneDroite->addWidget(m_detailSorties);
-    colonneDroite->addWidget(new QLabel(tr("Dernières opérations"), detail));
-    colonneDroite->addWidget(m_detailOperations);
+    colonneDroite->addWidget(resumeMensuel);
+    colonneDroite->addWidget(operationsTitre);
+    colonneDroite->addWidget(m_detailOperations, 1);
+    colonneDroite->addWidget(m_boutonVoirTransactions);
 
     auto *colonnes = new QHBoxLayout;
+    colonnes->setSpacing(16);
     colonnes->addLayout(colonneGauche, 3);
     colonnes->addWidget(detail, 2);
 
@@ -81,27 +163,26 @@ ComptesPage::ComptesPage(QWidget *parent)
     page->setContentsMargins(24, 24, 24, 24);
     page->setSpacing(16);
     page->addWidget(entete);
-    page->addWidget(m_total);
+    page->addWidget(resume);
     page->addLayout(colonnes);
 
     // --- Connexions
     connect(boutonNouveau, &QPushButton::clicked, this, &ComptesPage::creerCompte);
-    connect(m_boutonModifier, &QPushButton::clicked, this, &ComptesPage::modifierCompte);
-    connect(m_boutonSupprimer, &QPushButton::clicked, this, &ComptesPage::supprimerCompte);
-    connect(m_boutonMonter, &QPushButton::clicked, this, [this] { deplacerSelection(-1); });
-    connect(m_boutonDescendre, &QPushButton::clicked, this, [this] { deplacerSelection(+1); });
     connect(m_liste, &QListWidget::itemDoubleClicked, this, &ComptesPage::modifierCompte);
     connect(m_liste, &QListWidget::currentRowChanged, this, [this] {
         if (!m_chargementEnCours) {
             afficherDetail();
-            mettreAJourBoutons();
+            mettreAJourSelection();
         }
     });
-    // Apres un glisser-deposer, la liste a change d'ordre : on l'enregistre
-    connect(m_liste->model(), &QAbstractItemModel::rowsMoved, this, [this] {
-        if (!m_chargementEnCours) {
-            enregistrerOrdreDeLaListe();
+    connect(m_boutonVoirTransactions, &QPushButton::clicked, this, [this] {
+        const int accountId = idSelectionne();
+        if (accountId <= 0) {
+            return;
         }
+        QVariantMap params;
+        params.insert(QStringLiteral("accountId"), accountId);
+        AppRouter::instance().navigateTo(QStringLiteral("transactions"), params);
     });
     // Quand n'importe quel ecran modifie les donnees, on se recharge
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
@@ -124,28 +205,169 @@ void ComptesPage::rafraichir()
         QMessageBox::warning(this, tr("Erreur"), erreur);
     }
 
+    QHash<int, int> transactionsDuMois;
+    erreur.clear();
+    const QList<Transaction> toutesTransactions = m_transactions.findAll(&erreur);
+    if (!erreur.isEmpty()) {
+        QMessageBox::warning(this, tr("Erreur"), erreur);
+    } else {
+        const QDate aujourdhui = QDate::currentDate();
+        for (const Transaction &transaction : toutesTransactions) {
+            if (transaction.date().year() == aujourdhui.year()
+                && transaction.date().month() == aujourdhui.month()) {
+                transactionsDuMois[transaction.accountId()] += 1;
+            }
+        }
+    }
+
     qint64 total = 0;
     int ligneASelectionner = comptes.isEmpty() ? -1 : 0;
+
+    auto *barreLayout = qobject_cast<QHBoxLayout *>(m_barreRepartition->layout());
+    while (QLayoutItem *item = barreLayout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    QLayout *legendeLayout = m_legendeComptes->layout();
+    while (QLayoutItem *item = legendeLayout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+
+    double totalPositif = 0.0;
     for (const Compte &compte : comptes) {
-        auto *item = new QListWidgetItem(
-            Formatage::pastille(compte.couleur()),
-            QStringLiteral("%1\n%2  ·  %3").arg(compte.nom(), compte.typeDeCompte(),
-                                                Formatage::montant(compte.solde())),
-            m_liste);
+        total += compte.solde();
+        if (compte.solde() > 0) {
+            totalPositif += static_cast<double>(compte.solde());
+        }
+    }
+    m_total->setText(Formatage::montant(total));
+
+    auto *legendeGrille = qobject_cast<QGridLayout *>(legendeLayout);
+    int indexCompte = 0;
+    for (const Compte &compte : comptes) {
+        QColor couleur(compte.couleur());
+        if (!couleur.isValid()) {
+            couleur = QColor(QStringLiteral("#0F766E"));
+        }
+
+        if (compte.solde() > 0 && totalPositif > 0.0) {
+            auto *segment = new QFrame(m_barreRepartition);
+            segment->setStyleSheet(QStringLiteral("background-color: %1;").arg(couleur.name()));
+            segment->setToolTip(QStringLiteral("%1 : %2")
+                                    .arg(compte.nom(), Formatage::montant(compte.solde())));
+            const int poids = qMax(1, qRound(1000.0 * compte.solde() / totalPositif));
+            barreLayout->addWidget(segment, poids);
+        }
+
+        auto *elementLegende = new QWidget(m_legendeComptes);
+        auto *elementLayout = new QHBoxLayout(elementLegende);
+        elementLayout->setContentsMargins(0, 0, 4, 0);
+        elementLayout->setSpacing(6);
+        auto *point = new QFrame(elementLegende);
+        point->setFixedSize(8, 8);
+        point->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 4px;")
+                                 .arg(couleur.name()));
+        auto *nom = new QLabel(compte.nom(), elementLegende);
+        nom->setProperty("role", QStringLiteral("muted-small"));
+        elementLayout->addWidget(point);
+        elementLayout->addWidget(nom);
+        if (legendeGrille) {
+            legendeGrille->addWidget(elementLegende, indexCompte / 4, indexCompte % 4);
+        }
+        ++indexCompte;
+
+        auto *item = new QListWidgetItem(m_liste);
         item->setData(Qt::UserRole, compte.id());
+        item->setSizeHint(QSize(0, 76));
         if (compte.id() == idAvant) {
             ligneASelectionner = m_liste->count() - 1;
         }
-        total += compte.solde();
+
+        auto *ligne = new QFrame(m_liste);
+        ligne->setProperty("role", QStringLiteral("account-row"));
+        ligne->setProperty("selected", false);
+        auto *ligneLayout = new QHBoxLayout(ligne);
+        ligneLayout->setContentsMargins(12, 8, 12, 8);
+        ligneLayout->setSpacing(10);
+
+        auto *tuile = new QFrame(ligne);
+        tuile->setFixedSize(40, 40);
+        tuile->setStyleSheet(QStringLiteral("background-color: %1; border-radius: 10px;")
+                                 .arg(couleur.name()));
+        auto *tuileLayout = new QHBoxLayout(tuile);
+        tuileLayout->setContentsMargins(0, 0, 0, 0);
+        auto *iconeCompte = new Icon(QStringLiteral("credit-card"), QSize(19, 19), tuile);
+        iconeCompte->setColor(Qt::white);
+        tuileLayout->addWidget(iconeCompte, 0, Qt::AlignCenter);
+        ligneLayout->addWidget(tuile);
+
+        auto *informations = new QWidget(ligne);
+        informations->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        auto *informationsLayout = new QVBoxLayout(informations);
+        informationsLayout->setContentsMargins(0, 0, 0, 0);
+        informationsLayout->setSpacing(3);
+        auto *nomCompte = new QLabel(compte.nom(), informations);
+        nomCompte->setProperty("role", QStringLiteral("account-row-name"));
+        auto *sousTitre = new QLabel(
+            tr("%1 · %n transaction(s) ce mois", nullptr, transactionsDuMois.value(compte.id()))
+                .arg(compte.typeDeCompte()),
+            informations);
+        sousTitre->setProperty("role", QStringLiteral("muted-small"));
+        sousTitre->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        informationsLayout->addWidget(nomCompte);
+        informationsLayout->addWidget(sousTitre);
+        ligneLayout->addWidget(informations, 1);
+
+        auto *soldeCompte = new QLabel(Formatage::montant(compte.solde()), ligne);
+        soldeCompte->setProperty("role", QStringLiteral("account-row-balance"));
+        soldeCompte->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        ligneLayout->addWidget(soldeCompte);
+
+        auto *actions = new QWidget(ligne);
+        auto *actionsLayout = new QHBoxLayout(actions);
+        actionsLayout->setContentsMargins(0, 0, 0, 0);
+        actionsLayout->setSpacing(2);
+        const int accountId = compte.id();
+        const int row = m_liste->count() - 1;
+        auto *monter = new IconButton(QStringLiteral("chevron-up"), tr("Monter"), actions,
+                                      QSize(16, 16));
+        auto *descendre = new IconButton(QStringLiteral("chevron-down"), tr("Descendre"), actions,
+                                         QSize(16, 16));
+        auto *modifier = new IconButton(QStringLiteral("pencil"), tr("Modifier"), actions,
+                                        QSize(16, 16));
+        auto *supprimer = new IconButton(QStringLiteral("trash"), tr("Supprimer"), actions,
+                                         QSize(16, 16));
+        monter->setEnabled(row > 0);
+        descendre->setEnabled(row < comptes.size() - 1);
+        for (IconButton *bouton : {monter, descendre, modifier, supprimer}) {
+            bouton->setFixedSize(30, 30);
+            actionsLayout->addWidget(bouton);
+        }
+        ligneLayout->addWidget(actions);
+        m_liste->setItemWidget(item, ligne);
+
+        connect(monter, &QPushButton::clicked, this, [this, accountId] {
+            deplacerCompte(accountId, -1);
+        });
+        connect(descendre, &QPushButton::clicked, this, [this, accountId] {
+            deplacerCompte(accountId, +1);
+        });
+        connect(modifier, &QPushButton::clicked, this, [this, accountId] {
+            selectionnerCompte(accountId);
+            modifierCompte();
+        });
+        connect(supprimer, &QPushButton::clicked, this, [this, accountId] {
+            selectionnerCompte(accountId);
+            supprimerCompte();
+        });
     }
 
-    m_total->setText(tr("Solde total : %1  ·  %n compte(s)", nullptr, comptes.size())
-                         .arg(Formatage::montant(total)));
     m_liste->setCurrentRow(ligneASelectionner);
 
     m_chargementEnCours = false;
     afficherDetail();
-    mettreAJourBoutons();
+    mettreAJourSelection();
 }
 
 void ComptesPage::creerCompte()
@@ -220,34 +442,25 @@ void ComptesPage::supprimerCompte()
     DataNotifier::instance().notifier();
 }
 
-void ComptesPage::deplacerSelection(int decalage)
+void ComptesPage::deplacerCompte(int accountId, int decalage)
 {
-    const int ligne = m_liste->currentRow();
+    const QList<int> ids = idsDansLOrdreAffiche();
+    const int ligne = ids.indexOf(accountId);
     const int nouvelleLigne = ligne + decalage;
-    if (ligne < 0 || nouvelleLigne < 0 || nouvelleLigne >= m_liste->count()) {
+    if (ligne < 0 || nouvelleLigne < 0 || nouvelleLigne >= ids.size()) {
         return;
     }
 
-    QList<int> ids = idsDansLOrdreAffiche();
-    std::swap(ids[ligne], ids[nouvelleLigne]);
+    QList<int> nouvelOrdre = ids;
+    std::swap(nouvelOrdre[ligne], nouvelOrdre[nouvelleLigne]);
 
     QString erreur;
-    if (!m_comptes.updateOrder(ids, &erreur)) {
+    if (!m_comptes.updateOrder(nouvelOrdre, &erreur)) {
         QMessageBox::warning(this, tr("Erreur"), erreur);
         return;
     }
 
-    m_idAReselectionner = ids.at(nouvelleLigne);   // le compte deplace reste selectionne
-    DataNotifier::instance().notifier();
-}
-
-void ComptesPage::enregistrerOrdreDeLaListe()
-{
-    QString erreur;
-    if (!m_comptes.updateOrder(idsDansLOrdreAffiche(), &erreur)) {
-        QMessageBox::warning(this, tr("Erreur"), erreur);
-    }
-    m_idAReselectionner = idSelectionne();
+    m_idAReselectionner = accountId;
     DataNotifier::instance().notifier();
 }
 
@@ -258,15 +471,21 @@ void ComptesPage::afficherDetail()
     const int id = idSelectionne();
     if (id <= 0) {
         m_detailTitre->setText(tr("Aucun compte"));
+        m_detailType->clear();
         m_detailSolde->setText(QString());
-        m_detailEntrees->setText(tr("Cliquez sur « Nouveau compte » pour commencer."));
+        m_detailEntrees->setText(Formatage::montant(0));
         m_detailSorties->setText(QString());
+        m_boutonVoirTransactions->setEnabled(false);
+        auto *item = new QListWidgetItem(tr("Créez un compte pour commencer."), m_detailOperations);
+        item->setFlags(Qt::NoItemFlags);
         return;
     }
 
     const Compte compte = m_comptes.findById(id);
-    m_detailTitre->setText(QStringLiteral("%1 — %2").arg(compte.nom(), compte.typeDeCompte()));
+    m_detailTitre->setText(compte.nom());
+    m_detailType->setText(compte.typeDeCompte());
     m_detailSolde->setText(Formatage::montant(compte.solde()));
+    m_boutonVoirTransactions->setEnabled(true);
 
     // Entrees et sorties du mois en cours
     const QDate aujourdhui = QDate::currentDate();
@@ -282,29 +501,59 @@ void ComptesPage::afficherDetail()
             }
         }
     }
-    m_detailEntrees->setText(tr("Entrées du mois : %1").arg(Formatage::montantSigne(entrees)));
-    m_detailSorties->setText(tr("Sorties du mois : %1").arg(Formatage::montantSigne(-sorties)));
+    m_detailEntrees->setText(Formatage::montantSigne(entrees));
+    m_detailSorties->setText(Formatage::montantSigne(-sorties));
 
     // Les 5 dernieres operations
     for (int i = 0; i < transactions.size() && i < 5; ++i) {
         const Transaction &t = transactions.at(i);
-        m_detailOperations->addItem(QStringLiteral("%1  ·  %2  ·  %3")
-                                        .arg(t.date().toString(QStringLiteral("dd/MM")), t.nom(),
-                                             Formatage::montantSigne(t.montantDelta())));
+        auto *item = new QListWidgetItem(m_detailOperations);
+        item->setSizeHint(QSize(0, 34));
+        auto *operation = new QWidget(m_detailOperations);
+        auto *operationLayout = new QHBoxLayout(operation);
+        operationLayout->setContentsMargins(4, 2, 4, 2);
+        operationLayout->setSpacing(8);
+        auto *nomOperation = new QLabel(t.nom(), operation);
+        nomOperation->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        nomOperation->setToolTip(t.nom());
+        auto *montantOperation = new QLabel(Formatage::montantSigne(t.montantDelta()), operation);
+        montantOperation->setProperty(
+            "role", t.type() == Transaction::Type::Depense
+                        ? QStringLiteral("financial-negative")
+                        : QStringLiteral("financial-positive"));
+        montantOperation->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        operationLayout->addWidget(nomOperation, 1);
+        operationLayout->addWidget(montantOperation);
+        m_detailOperations->setItemWidget(item, operation);
     }
     if (transactions.isEmpty()) {
-        m_detailOperations->addItem(tr("Aucune opération pour l'instant."));
+        auto *item = new QListWidgetItem(tr("Aucune opération pour l'instant."), m_detailOperations);
+        item->setFlags(Qt::NoItemFlags);
     }
 }
 
-void ComptesPage::mettreAJourBoutons()
+void ComptesPage::mettreAJourSelection()
 {
-    const int ligne = m_liste->currentRow();
-    const bool selection = ligne >= 0;
-    m_boutonModifier->setEnabled(selection);
-    m_boutonSupprimer->setEnabled(selection);
-    m_boutonMonter->setEnabled(selection && ligne > 0);
-    m_boutonDescendre->setEnabled(selection && ligne < m_liste->count() - 1);
+    for (int i = 0; i < m_liste->count(); ++i) {
+        QWidget *ligne = m_liste->itemWidget(m_liste->item(i));
+        if (!ligne) {
+            continue;
+        }
+        ligne->setProperty("selected", i == m_liste->currentRow());
+        ligne->style()->unpolish(ligne);
+        ligne->style()->polish(ligne);
+        ligne->update();
+    }
+}
+
+void ComptesPage::selectionnerCompte(int accountId)
+{
+    for (int i = 0; i < m_liste->count(); ++i) {
+        if (m_liste->item(i)->data(Qt::UserRole).toInt() == accountId) {
+            m_liste->setCurrentRow(i);
+            return;
+        }
+    }
 }
 
 int ComptesPage::idSelectionne() const

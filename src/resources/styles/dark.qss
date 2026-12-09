@@ -210,6 +210,58 @@ QFrame[role="card"] {
     padding: 16px;
 }
 
+QListWidget[role="accounts-list"] {
+    background: transparent;
+    border: none;
+    outline: none;
+}
+
+QListWidget[role="accounts-list"]::item,
+QListWidget[role="accounts-list"]::item:selected {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+QFrame[role="account-row"] {
+    background: #1B2928;
+    border: 1px solid #2A3F3C;
+    border-radius: 12px;
+}
+
+QFrame[role="account-row"][selected="true"] {
+    border: 2px solid #14B8A6;
+}
+
+QLabel[role="account-row-name"] {
+    font-weight: 600;
+}
+
+QLabel[role="account-row-balance"] {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+QWidget[role="account-distribution"] {
+    background: #243432;
+    border-radius: 6px;
+}
+
+QFrame[role="account-income"] {
+    background: #193D35;
+    border-radius: 8px;
+}
+
+QFrame[role="account-expense"] {
+    background: #422D2B;
+    border-radius: 8px;
+}
+
+QListWidget[role="account-operations"] {
+    background: transparent;
+    border: none;
+}
+
 QLabel#legendeTdb {
     color: #9AA8A7;
     font-size: 13px;

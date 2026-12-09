@@ -28,6 +28,7 @@ class TransactionsPage : public QWidget
 
 public:
     explicit TransactionsPage(QWidget *parent = nullptr);
+    explicit TransactionsPage(int initialAccountId, QWidget *parent = nullptr);
 
 public slots:
     void rafraichir();
@@ -67,6 +68,7 @@ private:
     QHash<int, QString> m_couleursEtiquettes;
 
     bool m_chargementEnCours = false;
+    int m_initialAccountId = 0;
     int m_typeFiltre = -1;
     int m_pageCourante = 0;
 

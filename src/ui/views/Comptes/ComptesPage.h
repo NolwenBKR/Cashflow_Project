@@ -9,12 +9,13 @@
 class QLabel;
 class QListWidget;
 class QPushButton;
+class QWidget;
 
 /**
  * @brief Page Comptes : liste des comptes, solde total et detail du compte choisi.
  *
- * Permet de creer, modifier, supprimer et reorganiser les comptes
- * (boutons monter/descendre ou glisser-deposer dans la liste).
+ * Permet de creer, modifier, supprimer et reorganiser les comptes avec les fleches
+ * de chaque ligne.
  */
 class ComptesPage : public QWidget
 {
@@ -31,10 +32,10 @@ private:
     void creerCompte();
     void modifierCompte();
     void supprimerCompte();
-    void deplacerSelection(int decalage);   // -1 = monter, +1 = descendre
-    void enregistrerOrdreDeLaListe();
+    void deplacerCompte(int accountId, int decalage);   // -1 = monter, +1 = descendre
     void afficherDetail();
-    void mettreAJourBoutons();
+    void mettreAJourSelection();
+    void selectionnerCompte(int accountId);
     int idSelectionne() const;
     QList<int> idsDansLOrdreAffiche() const;
 
@@ -45,17 +46,17 @@ private:
     int m_idAReselectionner = -1;
 
     QLabel *m_total = nullptr;
+    QWidget *m_barreRepartition = nullptr;
+    QWidget *m_legendeComptes = nullptr;
     QListWidget *m_liste = nullptr;
-    QPushButton *m_boutonMonter = nullptr;
-    QPushButton *m_boutonDescendre = nullptr;
-    QPushButton *m_boutonModifier = nullptr;
-    QPushButton *m_boutonSupprimer = nullptr;
 
     QLabel *m_detailTitre = nullptr;
+    QLabel *m_detailType = nullptr;
     QLabel *m_detailSolde = nullptr;
     QLabel *m_detailEntrees = nullptr;
     QLabel *m_detailSorties = nullptr;
     QListWidget *m_detailOperations = nullptr;
+    QPushButton *m_boutonVoirTransactions = nullptr;
 };
 
 #endif // COMPTESPAGE_H

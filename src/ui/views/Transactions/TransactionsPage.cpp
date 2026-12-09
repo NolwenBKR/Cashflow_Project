@@ -131,7 +131,13 @@ void updateFilterButton(QPushButton *button,
 } // namespace
 
 TransactionsPage::TransactionsPage(QWidget *parent)
+    : TransactionsPage(0, parent)
+{
+}
+
+TransactionsPage::TransactionsPage(int initialAccountId, QWidget *parent)
     : QWidget(parent)
+    , m_initialAccountId(initialAccountId)
 {
     buildUi();
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
@@ -671,6 +677,21 @@ void TransactionsPage::rafraichir()
     m_toutes = m_transactionsRepo.findAll(&erreur);
     if (!erreur.isEmpty()) {
         QMessageBox::warning(this, tr("Erreur"), erreur);
+    }
+
+    if (m_initialAccountId > 0) {
+        bool compteTrouve = false;
+        for (QAction *action : m_menuCompte->actions()) {
+            if (action->data().toInt() == m_initialAccountId) {
+                action->setChecked(true);
+                compteTrouve = true;
+                break;
+            }
+        }
+        if (compteTrouve) {
+            m_btnFiltresAvances->setChecked(true);
+        }
+        m_initialAccountId = 0;
     }
 
     m_chargementEnCours = false;
