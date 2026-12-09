@@ -406,13 +406,13 @@ QString BoursePage::periodeVersRange(int index) const
 QString BoursePage::formaterVolume(qint64 volume) const
 {
     if (volume >= 1000000000LL) {
-        return QStringLiteral("%1 Md").arg(QLocale().toString(volume / 1000000000.0, 'f', 1));
+        return tr("%1 Md").arg(QLocale().toString(volume / 1000000000.0, 'f', 1));
     }
     if (volume >= 1000000LL) {
-        return QStringLiteral("%1 M").arg(QLocale().toString(volume / 1000000.0, 'f', 1));
+        return tr("%1 M").arg(QLocale().toString(volume / 1000000.0, 'f', 1));
     }
     if (volume >= 1000LL) {
-        return QStringLiteral("%1 k").arg(QLocale().toString(volume / 1000.0, 'f', 1));
+        return tr("%1 k").arg(QLocale().toString(volume / 1000.0, 'f', 1));
     }
     return QString::number(volume);
 }
@@ -737,7 +737,7 @@ void BoursePage::rafraichirDetail()
         ? m_symboleActif
         : QStringLiteral("%1 — %2").arg(m_symboleActif, act.nom));
 
-    const QString placeStr = act.place.isEmpty() ? QStringLiteral("Marché") : act.place;
+    const QString placeStr = act.place.isEmpty() ? tr("Marché") : act.place;
     const QString deviseStr = act.devise.isEmpty() ? QStringLiteral("USD") : act.devise;
     QString sousTitre = QStringLiteral("%1 · %2 · %3")
                             .arg(act.nom.isEmpty() ? m_symboleActif : act.nom, placeStr, deviseStr);

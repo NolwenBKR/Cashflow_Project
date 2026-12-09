@@ -190,7 +190,7 @@ QFrame *BudgetsPage::buildKpiCard(const QString &titre,
     headerLayout->addWidget(lblTitre, 1);
     headerLayout->addWidget(iconeLabel);
 
-    valeurLabel = new QLabel(QStringLiteral("0 FCFA"), card);
+    valeurLabel = new QLabel(Formatage::montant(0), card);
     valeurLabel->setProperty("role", QStringLiteral("kpi-value"));
 
     sousTitreLabel = new QLabel(QString(), card);

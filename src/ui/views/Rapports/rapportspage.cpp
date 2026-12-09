@@ -286,7 +286,7 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
         }
         const QDate jour = QDateTime::fromMSecsSinceEpoch(qint64(point.x())).date();
         QToolTip::showText(QCursor::pos(),
-                           QStringLiteral("%1\nSolde : %2")
+                           QObject::tr("%1\nSolde : %2")
                                .arg(jour.toString(QStringLiteral("dd/MM/yyyy")),
                                     Formatage::montant(qint64(point.y()))));
     });

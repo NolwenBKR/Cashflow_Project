@@ -1,6 +1,7 @@
 #include "Formatage.h"
 
 #include <QColor>
+#include <QCoreApplication>
 #include <QLocale>
 #include <QPainter>
 #include <QPixmap>
@@ -9,7 +10,8 @@ namespace Formatage {
 
 QString montant(qint64 valeur)
 {
-    return QLocale(QLocale::French).toString(valeur) + QStringLiteral(" FCFA");
+    return QLocale(QLocale::French).toString(valeur)
+           + QCoreApplication::translate("Formatage", " FCFA");
 }
 
 QString montantSigne(qint64 valeur)

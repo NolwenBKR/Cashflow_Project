@@ -42,7 +42,7 @@ QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
     titleLabel->setObjectName(QStringLiteral("pageTitle"));
     titleLabel->setAlignment(Qt::AlignCenter);
 
-    auto *statusLabel = new QLabel(QStringLiteral("Page à venir"), page);
+    auto *statusLabel = new QLabel(QObject::tr("Page à venir"), page);
     statusLabel->setObjectName(QStringLiteral("placeholderSubtitle"));
     statusLabel->setAlignment(Qt::AlignCenter);
 
@@ -53,8 +53,8 @@ QWidget* createSimplePage(const QString &title, const QVariantMap &params) {
     if (!params.isEmpty()) {
         const QString idText = params.value(QStringLiteral("id")).toString();
         const QString paramsText = idText.isEmpty()
-                ? QStringLiteral("Paramètres : %1").arg(params.size())
-                : QStringLiteral("Params : %1").arg(idText);
+                ? QObject::tr("Paramètres : %1").arg(params.size())
+                : QObject::tr("Paramètres : %1").arg(idText);
 
         auto *paramsLabel = new QLabel(paramsText, page);
         paramsLabel->setObjectName(QStringLiteral("placeholderParams"));

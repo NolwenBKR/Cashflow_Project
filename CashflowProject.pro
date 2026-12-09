@@ -124,3 +124,7 @@ RESOURCES += \
 
 DISTFILES += \
     src/resources/styles/light.qss
+
+TRANSLATIONS += \
+    src/resources/translations/cashflood_fr.ts \
+    src/resources/translations/cashflood_en.ts

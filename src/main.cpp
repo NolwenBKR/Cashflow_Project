@@ -40,9 +40,9 @@ int main(int argc, char *argv[])
     const QString chemin = dossier + "/cashflood.db";
 
     if (!DatabaseManager::instance().initDatabase(chemin)) {
-        QMessageBox::critical(nullptr, "Erreur",
-                              "Impossible d'ouvrir la base de données :\n"
-                              + DatabaseManager::instance().lastError());
+        QMessageBox::critical(nullptr, QObject::tr("Erreur"),
+                              QObject::tr("Impossible d'ouvrir la base de données :\n%1")
+                                  .arg(DatabaseManager::instance().lastError()));
         return 1;
     }
 
