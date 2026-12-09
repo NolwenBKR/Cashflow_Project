@@ -14,8 +14,10 @@
 #include <QCheckBox>
 #include <QDate>
 #include <QDateEdit>
+#include <QEvent>
 #include <QFrame>
 #include <QFont>
+#include <QFontMetrics>
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QHBoxLayout>
@@ -33,6 +35,7 @@
 #include <QStyle>
 #include <QStringList>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 #include <algorithm>
 
 namespace {
@@ -63,22 +66,47 @@ QList<int> selectedFilterIds(const QMenu *menu)
     return ids;
 }
 
-void populateFilterMenu(QMenu *menu, const QList<QPair<int, QString>> &options)
+void populateFilterMenu(QMenu *menu,
+                        const QList<QPair<int, QString>> &options,
+                        const QHash<int, QString> *colors = nullptr,
+                        bool tags = false)
 {
     const QList<int> selected = selectedFilterIds(menu);
     menu->clear();
     for (const QPair<int, QString> &option : options) {
-        QAction *action = menu->addAction(option.second);
+        auto *action = new QWidgetAction(menu);
         action->setCheckable(true);
+        action->setText(option.second);
         action->setData(option.first);
         action->setChecked(selected.contains(option.first));
+
+        auto *row = new QWidget(menu);
+        auto *layout = new QHBoxLayout(row);
+        layout->setContentsMargins(8, 4, 8, 4);
+        layout->setSpacing(8);
+        auto *checkBox = new QCheckBox(row);
+        checkBox->setChecked(action->isChecked());
+        layout->addWidget(checkBox);
+        if (!colors) {
+            layout->addWidget(new QLabel(option.second, row), 1);
+        } else if (tags) {
+            layout->addWidget(new TagBadge(option.second, colors->value(option.first), row));
+        } else {
+            layout->addWidget(
+                new CategoryBadge(option.second, colors->value(option.first), row));
+            layout->addStretch();
+        }
+        action->setDefaultWidget(row);
+        menu->addAction(action);
+
+        QObject::connect(action, &QAction::toggled, checkBox, &QCheckBox::setChecked);
+        QObject::connect(checkBox, &QCheckBox::toggled, action, &QAction::setChecked);
     }
 }
 
 void updateFilterButton(QPushButton *button,
                         const QMenu *menu,
-                        const QString &allText,
-                        const QString &selectedText)
+                        const QString &allText)
 {
     const QList<int> selected = selectedFilterIds(menu);
     if (selected.isEmpty()) {
@@ -93,8 +121,12 @@ void updateFilterButton(QPushButton *button,
             names.append(action->text());
         }
     }
-    button->setText(QStringLiteral("%1 (%2)").arg(selectedText).arg(selected.size()));
-    button->setToolTip(names.join(QStringLiteral(", ")));
+    const QString fullNames = names.join(QStringLiteral(", "));
+    const QString count = QStringLiteral(" (%1)").arg(selected.size());
+    const int availableWidth = qMax(
+        0, button->width() - button->fontMetrics().horizontalAdvance(count) - 32);
+    button->setText(button->fontMetrics().elidedText(fullNames, Qt::ElideRight, availableWidth) + count);
+    button->setToolTip(fullNames + count);
 }
 
 } // namespace
@@ -106,6 +138,20 @@ TransactionsPage::TransactionsPage(QWidget *parent)
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
             this, &TransactionsPage::rafraichir);
     rafraichir();
+}
+
+bool TransactionsPage::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Resize) {
+        if (watched == m_filtreCompte) {
+            updateFilterButton(m_filtreCompte, m_menuCompte, tr("Tous les comptes"));
+        } else if (watched == m_filtreCategorie) {
+            updateFilterButton(m_filtreCategorie, m_menuCategorie, tr("Toutes les catégories"));
+        } else if (watched == m_filtreEtiquette) {
+            updateFilterButton(m_filtreEtiquette, m_menuEtiquette, tr("Toutes les étiquettes"));
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void TransactionsPage::buildUi()
@@ -191,7 +237,6 @@ void TransactionsPage::buildUi()
     actionsFiltres->addWidget(m_btnFiltresAvances);
     actionsFiltres->addWidget(btnResetFiltres);
     actionsFiltres->addStretch();
-    filtresLayout->addLayout(actionsFiltres);
 
     m_filtresAvances = new QWidget(filtres);
     auto *filtresAvancesLayout = new QVBoxLayout(m_filtresAvances);
@@ -210,6 +255,7 @@ void TransactionsPage::buildUi()
     for (QPushButton *button : {m_filtreCompte, m_filtreCategorie, m_filtreEtiquette}) {
         button->setProperty("variant", QStringLiteral("secondary"));
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        button->installEventFilter(this);
     }
     boutonsSelection->addWidget(m_filtreCompte, 0, 0);
     boutonsSelection->addWidget(m_filtreCategorie, 0, 1);
@@ -268,6 +314,7 @@ void TransactionsPage::buildUi()
     filtresAvancesLayout->addLayout(typesEtMontants);
     m_filtresAvances->hide();
     filtresLayout->addWidget(m_filtresAvances);
+    filtresLayout->addLayout(actionsFiltres);
 
     m_resumeCompte = new QLabel(this);
     QFont resumeFont = m_resumeCompte->font();
@@ -508,23 +555,6 @@ void TransactionsPage::buildUi()
         ouvrirMenuFiltre(m_filtreEtiquette, m_menuEtiquette);
     });
 
-    auto connecterMenuFiltre = [this](QMenu *menu,
-                                      QPushButton *button,
-                                      const QString &allText,
-                                      const QString &selectedText) {
-        connect(menu, &QMenu::triggered, this,
-                [this, menu, button, allText, selectedText](QAction *) {
-            updateFilterButton(button, menu, allText, selectedText);
-            if (!m_chargementEnCours) {
-                m_pageCourante = 0;
-                appliquerFiltres();
-            }
-        });
-    };
-    connecterMenuFiltre(m_menuCompte, m_filtreCompte, tr("Tous les comptes"), tr("Comptes"));
-    connecterMenuFiltre(m_menuCategorie, m_filtreCategorie, tr("Toutes les catégories"), tr("Catégories"));
-    connecterMenuFiltre(m_menuEtiquette, m_filtreEtiquette, tr("Toutes les étiquettes"), tr("Étiquettes"));
-
     connect(m_btnTypeTous, &QPushButton::clicked, this, [this] {
         m_typeFiltre = -1;
         if (!m_chargementEnCours) {
@@ -599,23 +629,36 @@ bool TransactionsPage::chargerReferences(QString *errorMessage)
         optionsComptes.append(qMakePair(c.id(), c.nom()));
     }
     populateFilterMenu(m_menuCompte, optionsComptes);
-    updateFilterButton(m_filtreCompte, m_menuCompte, tr("Tous les comptes"), tr("Comptes"));
+    updateFilterButton(m_filtreCompte, m_menuCompte, tr("Tous les comptes"));
 
     QList<QPair<int, QString>> optionsCategories;
     for (const Category &c : m_categories) {
         optionsCategories.append(qMakePair(c.id(), c.nom()));
     }
-    populateFilterMenu(m_menuCategorie, optionsCategories);
-    updateFilterButton(m_filtreCategorie, m_menuCategorie,
-                       tr("Toutes les catégories"), tr("Catégories"));
+    populateFilterMenu(m_menuCategorie, optionsCategories, &m_couleursCategories);
+    updateFilterButton(m_filtreCategorie, m_menuCategorie, tr("Toutes les catégories"));
 
     QList<QPair<int, QString>> optionsEtiquettes;
     for (const Etiquette &etiquette : m_etiquettes) {
         optionsEtiquettes.append(qMakePair(etiquette.id(), etiquette.nom()));
     }
-    populateFilterMenu(m_menuEtiquette, optionsEtiquettes);
-    updateFilterButton(m_filtreEtiquette, m_menuEtiquette,
-                       tr("Toutes les étiquettes"), tr("Étiquettes"));
+    populateFilterMenu(m_menuEtiquette, optionsEtiquettes, &m_couleursEtiquettes, true);
+    updateFilterButton(m_filtreEtiquette, m_menuEtiquette, tr("Toutes les étiquettes"));
+
+    auto connecterActions = [this](QMenu *menu, QPushButton *button, const QString &allText) {
+        for (QAction *action : menu->actions()) {
+            connect(action, &QAction::toggled, this, [this, menu, button, allText](bool) {
+                updateFilterButton(button, menu, allText);
+                if (!m_chargementEnCours) {
+                    m_pageCourante = 0;
+                    appliquerFiltres();
+                }
+            });
+        }
+    };
+    connecterActions(m_menuCompte, m_filtreCompte, tr("Tous les comptes"));
+    connecterActions(m_menuCategorie, m_filtreCategorie, tr("Toutes les catégories"));
+    connecterActions(m_menuEtiquette, m_filtreEtiquette, tr("Toutes les étiquettes"));
     return true;
 }
 
@@ -763,11 +806,9 @@ void TransactionsPage::reinitialiserFiltres()
             action->setChecked(false);
         }
     }
-    updateFilterButton(m_filtreCompte, m_menuCompte, tr("Tous les comptes"), tr("Comptes"));
-    updateFilterButton(m_filtreCategorie, m_menuCategorie,
-                       tr("Toutes les catégories"), tr("Catégories"));
-    updateFilterButton(m_filtreEtiquette, m_menuEtiquette,
-                       tr("Toutes les étiquettes"), tr("Étiquettes"));
+    updateFilterButton(m_filtreCompte, m_menuCompte, tr("Tous les comptes"));
+    updateFilterButton(m_filtreCategorie, m_menuCategorie, tr("Toutes les catégories"));
+    updateFilterButton(m_filtreEtiquette, m_menuEtiquette, tr("Toutes les étiquettes"));
     m_typeFiltre = -1;
     m_btnTypeTous->setChecked(true);
     m_dateDebutActive->setChecked(false);

@@ -14,6 +14,7 @@
 class QButtonGroup;
 class QCheckBox;
 class QDateEdit;
+class QEvent;
 class QLabel;
 class QLineEdit;
 class QMenu;
@@ -30,6 +31,9 @@ public:
 
 public slots:
     void rafraichir();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
     void appliquerFiltres();
