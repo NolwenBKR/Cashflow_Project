@@ -1,5 +1,7 @@
 #include "rapportspage.h"
 
+#include "../../../core/router/AppRouter.h"
+#include "../../components/Icon.h"
 #include "../../components/PageHeader.h"
 
 #include "../../utils/Formatage.h"
@@ -19,8 +21,9 @@
 #include <QtCharts/QPieSlice>
 #include <QtCharts/QValueAxis>
 
-#include <QComboBox>
+#include <QButtonGroup>
 #include <QDate>
+#include <QDateEdit>
 #include <QDateTime>
 #include <QFileDialog>
 #include <QFrame>
@@ -34,28 +37,65 @@
 #include <QPainter>
 #include <QPdfWriter>
 #include <QPushButton>
+#include <QLocale>
 #include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSizePolicy>
+#include <QStringList>
 #include <QVBoxLayout>
 #include <QCursor>
 #include <QToolTip>
+#include <QVariantList>
+#include <QVariantMap>
+#include <QtMath>
 #include <algorithm>
 
 namespace {
 
-void bornesPeriode(int index, QDate &debut, QDate &fin)
+QString libellePeriode(const QDate &debut, const QDate &fin, bool datesPersonnalisees)
 {
-    const QDate aujourdhui = QDate::currentDate();
-    const QDate moisCourant(aujourdhui.year(), aujourdhui.month(), 1);
-    if (index == 1) {                       // 3 derniers mois
-        debut = moisCourant.addMonths(-2);
-        fin = moisCourant.addMonths(1).addDays(-1);
-    } else if (index == 2) {                // annee en cours
-        debut = QDate(aujourdhui.year(), 1, 1);
-        fin = QDate(aujourdhui.year(), 12, 31);
-    } else {                                // mois en cours
-        debut = moisCourant;
-        fin = moisCourant.addMonths(1).addDays(-1);
+    const QLocale locale(QLocale::French);
+    if (!datesPersonnalisees
+        && debut.year() == fin.year() && debut.month() == fin.month()) {
+        QString libelle = locale.toString(fin, QStringLiteral("MMMM yyyy"));
+        if (!libelle.isEmpty()) {
+            libelle[0] = libelle.at(0).toUpper();
+        }
+        return libelle;
     }
+
+    if (datesPersonnalisees) {
+        return QStringLiteral("%1 — %2")
+            .arg(locale.toString(debut, QStringLiteral("dd MMM yyyy")),
+                 locale.toString(fin, QStringLiteral("dd MMM yyyy")));
+    }
+
+    if (debut.year() == fin.year()) {
+        return QStringLiteral("%1 — %2 %3")
+            .arg(locale.toString(debut, QStringLiteral("MMMM")),
+                 locale.toString(fin, QStringLiteral("MMMM")),
+                 QString::number(fin.year()));
+    }
+
+    return QStringLiteral("%1 — %2")
+        .arg(locale.toString(debut, QStringLiteral("dd MMM yyyy")),
+             locale.toString(fin, QStringLiteral("dd MMM yyyy")));
+}
+
+void ouvrirTransactions(const QDate &debut, const QDate &fin, const QList<int> &categoryIds)
+{
+    QVariantList categories;
+    for (int categoryId : categoryIds) {
+        categories.append(categoryId);
+    }
+
+    QVariantMap params;
+    if (!categoryIds.isEmpty()) {
+        params.insert(QStringLiteral("categoryIds"), categories);
+    }
+    params.insert(QStringLiteral("dateStart"), debut.toString(Qt::ISODate));
+    params.insert(QStringLiteral("dateEnd"), fin.toString(Qt::ISODate));
+    AppRouter::instance().navigateTo(QStringLiteral("transactions"), params);
 }
 
 QChart *nouveauGraphique(const QString &titre)
@@ -76,7 +116,10 @@ QChartView *nouvelleVue(QWidget *parent)
     return vue;
 }
 
-QChart *graphiqueCamembert(const QList<Transaction> &periode, const QHash<int, Category> &categories)
+QChart *graphiqueCamembert(const QList<Transaction> &periode,
+                           const QHash<int, Category> &categories,
+                           const QDate &debut,
+                           const QDate &fin)
 {
     QMap<int, qint64> parCategorie;
     for (const Transaction &t : periode) {
@@ -85,6 +128,7 @@ QChart *graphiqueCamembert(const QList<Transaction> &periode, const QHash<int, C
     }
 
     auto *serie = new QPieSeries;
+    serie->setHoleSize(0.55);
     for (auto it = parCategorie.constBegin(); it != parCategorie.constEnd(); ++it) {
         const Category categorie = categories.value(it.key());
         const QString nom = categorie.nom().isEmpty() ? QObject::tr("Sans catégorie") : categorie.nom();
@@ -94,6 +138,10 @@ QChart *graphiqueCamembert(const QList<Transaction> &periode, const QHash<int, C
         const QColor couleur(categorie.couleur());
         if (couleur.isValid())
             part->setColor(couleur);
+        const int categoryId = it.key();
+        QObject::connect(part, &QPieSlice::clicked, part, [categoryId, debut, fin]() {
+            ouvrirTransactions(debut, fin, QList<int>() << categoryId);
+        });
         QObject::connect(part, &QPieSlice::hovered, part, [part](bool survol) {
             if (survol) {
                 part->setExploded(true);
@@ -124,6 +172,7 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
     depenses->setColor(QColor("#B42318"));
 
     QStringList mois;
+    QList<QDate> debutsMois;
     qint64 maximum = 0;
     QDate m(debut.year(), debut.month(), 1);
     while (m <= fin) {
@@ -140,7 +189,8 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
         *revenus << double(r);
         *depenses << double(d);
         maximum = qMax(maximum, qMax(r, d));
-        mois << m.toString(QStringLiteral("MM/yyyy"));
+        mois << QLocale(QLocale::French).toString(m, QStringLiteral("MMM"));
+        debutsMois.append(m);
         m = m.addMonths(1);
     }
 
@@ -158,8 +208,18 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
                                .arg(mois.at(index), ensemble->label(),
                                     Formatage::montant(qint64(ensemble->at(index)))));
     });
+    QObject::connect(serie, &QBarSeries::clicked, serie,
+                     [debutsMois, debut, fin](int index, QBarSet *) {
+        if (index < 0 || index >= debutsMois.size()) {
+            return;
+        }
+        const QDate premierDuMois = debutsMois.at(index);
+        const QDate debutFiltre = qMax(premierDuMois, debut);
+        const QDate finFiltre = qMin(premierDuMois.addMonths(1).addDays(-1), fin);
+        ouvrirTransactions(debutFiltre, finFiltre, QList<int>());
+    });
 
-    QChart *graphique = nouveauGraphique(QObject::tr("Revenus et dépenses par mois"));
+    QChart *graphique = nouveauGraphique(QObject::tr("Revenus vs dépenses"));
     graphique->addSeries(serie);
 
     auto *axeX = new QBarCategoryAxis;
@@ -260,23 +320,89 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
 RapportsPage::RapportsPage(QWidget *parent)
     : QWidget(parent)
 {
-    auto *entete = new PageHeader(tr("Rapports"), QString(), this);
+    auto *entete = new PageHeader(
+        tr("Rapports & graphiques"), tr("Une vue d’ensemble de votre activité financière."), this);
+    m_boutonPdf = new QPushButton(tr("Exporter en PDF"), this);
+    m_boutonPdf->setProperty("variant", QStringLiteral("primary"));
+    Icon::setThemedButtonIcon(m_boutonPdf, QStringLiteral("arrow-down-to-line"));
+    entete->actionsLayout()->addWidget(m_boutonPdf);
 
-    m_periode = new QComboBox(this);
-    m_periode->addItem(tr("Mois en cours"));
-    m_periode->addItem(tr("3 derniers mois"));
-    m_periode->addItem(tr("Année en cours"));
+    m_libellePeriode = new QLabel(this);
+    m_libellePeriode->setProperty("role", QStringLiteral("muted"));
 
-    auto *boutonPdf = new QPushButton(tr("Exporter en PDF"), this);
+    auto *filtresPeriode = new QHBoxLayout();
+    filtresPeriode->setSpacing(10);
+    filtresPeriode->addWidget(m_libellePeriode, 1);
 
-    entete->actionsLayout()->addWidget(new QLabel(tr("Période :"), this));
-    entete->actionsLayout()->addWidget(m_periode);
-    entete->actionsLayout()->addWidget(boutonPdf);
+    auto *groupePeriodesFrame = new QFrame(this);
+    groupePeriodesFrame->setProperty("role", QStringLiteral("report-period-group"));
+    auto *groupePeriodesLayout = new QHBoxLayout(groupePeriodesFrame);
+    groupePeriodesLayout->setContentsMargins(3, 3, 3, 3);
+    groupePeriodesLayout->setSpacing(2);
+    m_groupePeriodes = new QButtonGroup(this);
+    const QStringList periodes = {
+        tr("Mois"), tr("Trimestre"), tr("6 mois"), tr("Année"), tr("Personnalisé")
+    };
+    for (int i = 0; i < periodes.size(); ++i) {
+        auto *bouton = new QPushButton(periodes.at(i), groupePeriodesFrame);
+        bouton->setCheckable(true);
+        bouton->setCursor(Qt::PointingHandCursor);
+        bouton->setProperty("role", QStringLiteral("report-period"));
+        m_groupePeriodes->addButton(bouton, i);
+        groupePeriodesLayout->addWidget(bouton);
+        if (i == m_periodeSelectionnee) {
+            bouton->setChecked(true);
+        }
+        connect(bouton, &QPushButton::clicked, this, [this, i]() {
+            m_periodeSelectionnee = i;
+            m_datesPersonnalisees->setVisible(i == 4);
+            recharger();
+        });
+    }
+    filtresPeriode->addWidget(groupePeriodesFrame);
+
+    m_datesPersonnalisees = new QWidget(this);
+    auto *datesPersonnaliseesLayout = new QHBoxLayout(m_datesPersonnalisees);
+    datesPersonnaliseesLayout->setContentsMargins(0, 0, 0, 0);
+    datesPersonnaliseesLayout->setSpacing(6);
+    const QDate aujourdhui = QDate::currentDate();
+    const QDate debutSixMois(QDate(aujourdhui.year(), aujourdhui.month(), 1).addMonths(-5));
+
+    datesPersonnaliseesLayout->addWidget(new QLabel(tr("Du"), m_datesPersonnalisees));
+    m_dateDebutPersonnalisee = new QDateEdit(m_datesPersonnalisees);
+    m_dateDebutPersonnalisee->setCalendarPopup(true);
+    m_dateDebutPersonnalisee->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
+    m_dateDebutPersonnalisee->setDateRange(QDate(1900, 1, 1), aujourdhui);
+    m_dateDebutPersonnalisee->setDate(debutSixMois);
+    datesPersonnaliseesLayout->addWidget(m_dateDebutPersonnalisee);
+
+    datesPersonnaliseesLayout->addWidget(new QLabel(tr("au"), m_datesPersonnalisees));
+    m_dateFinPersonnalisee = new QDateEdit(m_datesPersonnalisees);
+    m_dateFinPersonnalisee->setCalendarPopup(true);
+    m_dateFinPersonnalisee->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
+    m_dateFinPersonnalisee->setDateRange(debutSixMois, aujourdhui);
+    m_dateFinPersonnalisee->setDate(aujourdhui);
+    datesPersonnaliseesLayout->addWidget(m_dateFinPersonnalisee);
+    m_datesPersonnalisees->hide();
+    filtresPeriode->addWidget(m_datesPersonnalisees);
 
     m_erreur = new QLabel(this);
     m_erreur->setProperty("role", QStringLiteral("error-message"));
     m_erreur->setWordWrap(true);
     m_erreur->hide();
+
+    m_resumeContainer = new QWidget(this);
+    auto *resumeLayout = new QHBoxLayout(m_resumeContainer);
+    resumeLayout->setContentsMargins(0, 0, 0, 0);
+    resumeLayout->setSpacing(14);
+    resumeLayout->addWidget(construireCarteResume(
+        tr("Revenus"), m_revenusValeur, m_revenusSousTitre), 1);
+    resumeLayout->addWidget(construireCarteResume(
+        tr("Dépenses"), m_depensesValeur, m_depensesSousTitre), 1);
+    resumeLayout->addWidget(construireCarteResume(
+        tr("Taux d’épargne"), m_epargneValeur, m_epargneSousTitre), 1);
+    resumeLayout->addWidget(construireCarteResume(
+        tr("Catégorie n° 1"), m_categorieValeur, m_categorieSousTitre), 1);
 
     m_camembert = nouvelleVue(this);
     m_barres = nouvelleVue(this);
@@ -290,25 +416,100 @@ RapportsPage::RapportsPage(QWidget *parent)
     grille->addWidget(m_barres, 0, 1);
     grille->addWidget(m_courbe, 1, 0, 1, 2);
 
-    auto *defilement = new QScrollArea(this);
-    defilement->setWidgetResizable(true);
-    defilement->setFrameShape(QFrame::NoFrame);
-    defilement->setWidget(contenu);
+    m_defilement = new QScrollArea(this);
+    m_defilement->setWidgetResizable(true);
+    m_defilement->setFrameShape(QFrame::NoFrame);
+    m_defilement->setWidget(contenu);
 
     auto *principal = new QVBoxLayout(this);
     principal->setContentsMargins(24, 24, 24, 24);
     principal->setSpacing(16);
     principal->addWidget(entete);
+    principal->addLayout(filtresPeriode);
     principal->addWidget(m_erreur);
-    principal->addWidget(defilement, 1);
+    principal->addWidget(m_resumeContainer);
+    principal->addWidget(m_defilement, 1);
 
-    connect(m_periode, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
-            this, [this](int) { recharger(); });
-    connect(boutonPdf, &QPushButton::clicked, this, &RapportsPage::exporterPdf);
+    connect(m_dateDebutPersonnalisee, &QDateEdit::dateChanged,
+            this, [this, aujourdhui](const QDate &debut) {
+        QSignalBlocker blocker(m_dateFinPersonnalisee);
+        m_dateFinPersonnalisee->setDateRange(debut, aujourdhui);
+        if (m_dateFinPersonnalisee->date() < debut) {
+            m_dateFinPersonnalisee->setDate(debut);
+        }
+        if (m_periodeSelectionnee == 4) {
+            recharger();
+        }
+    });
+    connect(m_dateFinPersonnalisee, &QDateEdit::dateChanged,
+            this, [this](const QDate &fin) {
+        QSignalBlocker blocker(m_dateDebutPersonnalisee);
+        m_dateDebutPersonnalisee->setDateRange(QDate(1900, 1, 1), fin);
+        if (m_dateDebutPersonnalisee->date() > fin) {
+            m_dateDebutPersonnalisee->setDate(fin);
+        }
+        if (m_periodeSelectionnee == 4) {
+            recharger();
+        }
+    });
+
+    connect(m_boutonPdf, &QPushButton::clicked, this, &RapportsPage::exporterPdf);
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
             this, &RapportsPage::recharger);
 
     recharger();
+}
+
+QFrame *RapportsPage::construireCarteResume(const QString &titre,
+                                           QLabel *&valeur,
+                                           QLabel *&sousTitre)
+{
+    auto *carte = new QFrame(this);
+    carte->setObjectName(QStringLiteral("kpiCard"));
+    auto *layout = new QVBoxLayout(carte);
+    layout->setContentsMargins(16, 14, 16, 14);
+    layout->setSpacing(5);
+
+    auto *titreLabel = new QLabel(titre, carte);
+    titreLabel->setProperty("role", QStringLiteral("kpi-title"));
+    valeur = new QLabel(QStringLiteral("—"), carte);
+    valeur->setProperty("role", QStringLiteral("report-kpi-value"));
+    sousTitre = new QLabel(QString(), carte);
+    sousTitre->setProperty("role", QStringLiteral("kpi-subtitle"));
+    sousTitre->setWordWrap(true);
+
+    layout->addWidget(titreLabel);
+    layout->addWidget(valeur);
+    layout->addWidget(sousTitre);
+    return carte;
+}
+
+void RapportsPage::datesPeriodeSelectionnee(QDate &debut, QDate &fin) const
+{
+    const QDate aujourdHui = QDate::currentDate();
+    const QDate moisCourant(aujourdHui.year(), aujourdHui.month(), 1);
+    fin = aujourdHui;
+
+    switch (m_periodeSelectionnee) {
+    case 0:
+        debut = moisCourant;
+        break;
+    case 1: {
+        const int premierMoisTrimestre = ((aujourdHui.month() - 1) / 3) * 3 + 1;
+        debut = QDate(aujourdHui.year(), premierMoisTrimestre, 1);
+        break;
+    }
+    case 2:
+        debut = moisCourant.addMonths(-5);
+        break;
+    case 3:
+        debut = QDate(aujourdHui.year(), 1, 1);
+        break;
+    default:
+        debut = m_dateDebutPersonnalisee->date();
+        fin = m_dateFinPersonnalisee->date();
+        break;
+    }
 }
 
 void RapportsPage::showEvent(QShowEvent *event)
@@ -324,7 +525,15 @@ void RapportsPage::recharger()
 
     QDate debut;
     QDate fin;
-    bornesPeriode(m_periode->currentIndex(), debut, fin);
+    datesPeriodeSelectionnee(debut, fin);
+    if (!debut.isValid() || !fin.isValid() || debut > fin) {
+        m_erreur->setText(tr("La période sélectionnée est invalide."));
+        m_erreur->show();
+        m_resumeContainer->hide();
+        m_defilement->hide();
+        m_boutonPdf->setEnabled(false);
+        return;
+    }
 
     AccountRepository depotComptes;
     const QList<Compte> comptes = depotComptes.findAll(&erreur);
@@ -349,29 +558,94 @@ void RapportsPage::recharger()
     if (!erreur.isEmpty())
         erreurs << erreur;
 
+    if (!erreurs.isEmpty()) {
+        m_erreur->setText(tr("Lecture des données impossible : ")
+                          + erreurs.join(QStringLiteral(" ; ")));
+        m_erreur->show();
+        m_resumeContainer->hide();
+        m_defilement->hide();
+        m_boutonPdf->setEnabled(false);
+        return;
+    }
+
     QList<Transaction> periode;
     qint64 soldeDepart = soldeInitialTotal;
+    m_totalRevenus = 0;
+    m_totalDepenses = 0;
+    QMap<int, qint64> depensesParCategorie;
     for (const Transaction &t : toutes) {
         if (t.date() < debut)
             soldeDepart += t.montantDelta();
-        else if (t.date() <= fin)
+        else if (t.date() <= fin) {
             periode.append(t);
+            if (t.type() == Transaction::Type::Approvisionnement) {
+                m_totalRevenus += t.montant();
+            } else {
+                m_totalDepenses += t.montant();
+                depensesParCategorie[t.categoryId()] += t.montant();
+            }
+        }
     }
 
-    m_camembert->setChart(graphiqueCamembert(periode, categories));
+    const QDate premierMois(debut.year(), debut.month(), 1);
+    const QDate dernierMois(fin.year(), fin.month(), 1);
+    const int nombreMois = qMax(
+        1, (dernierMois.year() - premierMois.year()) * 12
+               + dernierMois.month() - premierMois.month() + 1);
+    m_libellePeriode->setText(
+        libellePeriode(debut, fin, m_periodeSelectionnee == 4));
+    m_revenusValeur->setText(Formatage::montant(m_totalRevenus));
+    m_revenusSousTitre->setText(
+        tr("Moyenne : %1 / mois").arg(Formatage::montant(m_totalRevenus / nombreMois)));
+    m_depensesValeur->setText(Formatage::montant(m_totalDepenses));
+    m_depensesSousTitre->setText(
+        tr("Moyenne : %1 / mois").arg(Formatage::montant(m_totalDepenses / nombreMois)));
+
+    if (m_totalRevenus > 0) {
+        const qint64 tauxEpargne = qRound64(
+            (double(m_totalRevenus - m_totalDepenses) / double(m_totalRevenus)) * 100.0);
+        m_epargneValeur->setText(tr("%1 %").arg(tauxEpargne));
+        m_epargneSousTitre->setText(tr("Part des revenus non dépensée"));
+    } else {
+        m_epargneValeur->setText(QStringLiteral("—"));
+        m_epargneSousTitre->setText(tr("Aucun revenu sur la période"));
+    }
+
+    int categoriePrincipaleId = 0;
+    qint64 montantCategoriePrincipale = 0;
+    for (auto it = depensesParCategorie.constBegin();
+         it != depensesParCategorie.constEnd(); ++it) {
+        if (it.value() > montantCategoriePrincipale) {
+            categoriePrincipaleId = it.key();
+            montantCategoriePrincipale = it.value();
+        }
+    }
+    if (montantCategoriePrincipale > 0) {
+        const QString nomCategorie = categories.value(categoriePrincipaleId).nom();
+        m_categorieValeur->setText(nomCategorie.isEmpty() ? tr("Sans catégorie") : nomCategorie);
+        const int part = qRound(double(montantCategoriePrincipale)
+                                * 100.0 / double(m_totalDepenses));
+        m_categorieSousTitre->setText(tr("%1 % des dépenses").arg(part));
+    } else {
+        m_categorieValeur->setText(tr("Aucune"));
+        m_categorieSousTitre->setText(tr("Aucune dépense sur la période"));
+    }
+
+    m_camembert->setChart(graphiqueCamembert(periode, categories, debut, fin));
     m_barres->setChart(graphiqueBarres(periode, debut, fin));
     m_courbe->setChart(graphiqueCourbe(periode, soldeDepart, debut, fin));
-
-    if (erreurs.isEmpty()) {
-        m_erreur->hide();
-    } else {
-        m_erreur->setText(tr("Lecture des données impossible : ") + erreurs.join(QStringLiteral(" ; ")));
-        m_erreur->show();
-    }
+    m_erreur->hide();
+    m_resumeContainer->show();
+    m_defilement->show();
+    m_boutonPdf->setEnabled(true);
 }
 
 void RapportsPage::exporterPdf()
 {
+    if (!m_boutonPdf->isEnabled()) {
+        return;
+    }
+
     const QString chemin = QFileDialog::getSaveFileName(
         this, tr("Exporter le rapport"), QStringLiteral("rapport.pdf"), tr("Fichiers PDF (*.pdf)"));
     if (chemin.isEmpty())
@@ -409,33 +683,21 @@ void RapportsPage::exporterPdf()
     peintre.setFont(police);
     peintre.drawText(QRect(0, 90, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
                      tr("Période : %1  -  généré le %2")
-                         .arg(m_periode->currentText(),
+                         .arg(m_libellePeriode->text(),
                               QDate::currentDate().toString(QStringLiteral("dd/MM/yyyy"))));
-    QDate debutPeriode;
-    QDate finPeriode;
-    bornesPeriode(m_periode->currentIndex(), debutPeriode, finPeriode);
-
-    qint64 totalRevenus = 0;
-    qint64 totalDepenses = 0;
-    TransactionRepository depotTransactions;
-    const QList<Transaction> toutes = depotTransactions.findAll();
-    for (const Transaction &t : toutes) {
-        if (t.date() < debutPeriode || t.date() > finPeriode)
-            continue;
-        if (t.type() == Transaction::Type::Approvisionnement)
-            totalRevenus += t.montant();
-        else
-            totalDepenses += t.montant();
-    }
 
     peintre.drawText(QRect(0, 150, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
-                     tr("Revenus : %1").arg(Formatage::montant(totalRevenus)));
+                     tr("Revenus : %1").arg(Formatage::montant(m_totalRevenus)));
     peintre.drawText(QRect(0, 210, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
-                     tr("Dépenses : %1").arg(Formatage::montant(totalDepenses)));
+                     tr("Dépenses : %1").arg(Formatage::montant(m_totalDepenses)));
     peintre.drawText(QRect(0, 270, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
-                     tr("Bilan : %1").arg(Formatage::montant(totalRevenus - totalDepenses)));
-    dessiner(m_camembert, 350, 580);
-    dessiner(m_barres, 950, 580);
+                     tr("Bilan : %1").arg(Formatage::montant(m_totalRevenus - m_totalDepenses)));
+    peintre.drawText(QRect(0, 330, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("Taux d’épargne : %1").arg(m_epargneValeur->text()));
+    peintre.drawText(QRect(0, 390, largeur, 60), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("Catégorie principale : %1").arg(m_categorieValeur->text()));
+    dessiner(m_camembert, 450, 580);
+    dessiner(m_barres, 1050, 580);
     pdf.newPage();
     dessiner(m_courbe, 0, 720);
     peintre.end();

@@ -302,6 +302,32 @@ QPushButton[variant="secondary"]:disabled {
     color: #9AA8A7;
 }
 
+QFrame[role="report-period-group"] {
+    background: #E8F1F0;
+    border: none;
+    border-radius: 8px;
+}
+
+QPushButton[role="report-period"] {
+    background: transparent;
+    color: #5B6B6A;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QPushButton[role="report-period"]:hover {
+    color: #0F766E;
+}
+
+QPushButton[role="report-period"]:checked {
+    background: #FFFFFF;
+    color: #13201F;
+    border-color: #D7E2E0;
+}
+
 /* Table classique (avec en-tête visible) et HeadlessTable (sans en-tête) */
 QTableWidget[role="table"] {
     background: transparent;
@@ -447,6 +473,12 @@ QLabel[role="kpi-title"] {
 QLabel[role="kpi-value"] {
     color: #111827;
     font-size: 20px;
+    font-weight: 700;
+}
+
+QLabel[role="report-kpi-value"] {
+    color: #111827;
+    font-size: 15px;
     font-weight: 700;
 }
 
