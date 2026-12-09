@@ -22,6 +22,7 @@ class RapportsPage : public QWidget
 
 public:
     explicit RapportsPage(QWidget *parent = nullptr);
+    bool exporterPdfVers(const QString &chemin, QString *erreur = nullptr);
 
 public slots:
     void recharger();
@@ -36,6 +37,9 @@ private:
                                   QLabel *&valeur,
                                   QLabel *&sousTitre);
 
+    bool m_donneesValides = false;
+    qint64 m_totalRevenus = 0;
+    qint64 m_totalDepenses = 0;
     int m_periodeSelectionnee = 2;
     QButtonGroup *m_groupePeriodes = nullptr;
     QWidget *m_datesPersonnalisees = nullptr;

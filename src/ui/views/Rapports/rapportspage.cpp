@@ -40,6 +40,8 @@
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
+#include <QSaveFile>
+#include <QtCharts/QLegend>
 #include <QPushButton>
 #include <QLocale>
 #include <QScrollArea>
@@ -113,6 +115,13 @@ QChart *nouveauGraphique(const QString &titre)
     return graphique;
 }
 
+void remplacerGraphique(QChartView *vue, QChart *graphique)
+{
+    QChart *ancien = vue->chart();
+    vue->setChart(graphique);
+    delete ancien; // setChart libère la propriété de l'ancien graphique.
+}
+
 QChartView *nouvelleVue(QWidget *parent)
 {
     auto *vue = new QChartView(parent);
@@ -165,6 +174,11 @@ QChart *graphiqueCamembert(const QList<Transaction> &periode,
                                              ? QObject::tr("Dépenses par catégorie : aucune dépense sur la période")
                                              : QObject::tr("Dépenses par catégorie"));
     graphique->addSeries(serie);
+    int index=0;
+    for (auto it=parCategorie.constBegin();it!=parCategorie.constEnd();++it,++index) {
+        const QColor couleur(categories.value(it.key()).couleur());
+        if (couleur.isValid()) serie->slices().at(index)->setColor(couleur);
+    }
     graphique->legend()->setAlignment(Qt::AlignRight);
     return graphique;
 }
@@ -226,6 +240,8 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
 
     QChart *graphique = nouveauGraphique(QObject::tr("Revenus vs dépenses"));
     graphique->addSeries(serie);
+    revenus->setColor(QColor("#0F766E"));
+    depenses->setColor(QColor("#B42318"));
 
     auto *axeX = new QBarCategoryAxis;
     axeX->append(mois);
@@ -248,7 +264,8 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
     std::sort(periode.begin(), periode.end(), [](const Transaction &a, const Transaction &b) {
         if (a.date() != b.date())
             return a.date() < b.date();
-        return a.time() < b.time();
+        if (a.time() != b.time()) return a.time() < b.time();
+        return a.id() < b.id();
     });
 
     auto enMs = [](const QDate &jour) {
@@ -294,6 +311,7 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
 
     QChart *graphique = nouveauGraphique(QObject::tr("Évolution du solde"));
     graphique->addSeries(courbe);
+    courbe->setColor(QColor("#0F766E"));
     graphique->legend()->hide();
 
     auto *axeX = new QDateTimeAxis;
@@ -412,6 +430,9 @@ RapportsPage::RapportsPage(QWidget *parent)
     m_camembert = nouvelleVue(this);
     m_barres = nouvelleVue(this);
     m_courbe = nouvelleVue(this);
+    m_camembert->setObjectName(QStringLiteral("rapportCamembert"));
+    m_barres->setObjectName(QStringLiteral("rapportBarres"));
+    m_courbe->setObjectName(QStringLiteral("rapportCourbe"));
 
     auto *contenu = new QWidget;
     auto *grille = new QGridLayout(contenu);
@@ -592,6 +613,17 @@ void RapportsPage::recharger()
         }
     }
 
+    m_totalRevenus = 0;
+    m_totalDepenses = 0;
+    for (const Transaction &t : periode) {
+        if (t.type() == Transaction::Type::Approvisionnement) {
+            m_totalRevenus += t.montant();
+        } else {
+            m_totalDepenses += t.montant();
+        }
+    }
+    m_donneesValides = erreurs.isEmpty();
+
     const QDate premierMois(debut.year(), debut.month(), 1);
     const QDate dernierMois(fin.year(), fin.month(), 1);
     const int nombreMois = qMax(
@@ -636,13 +668,20 @@ void RapportsPage::recharger()
         m_categorieSousTitre->setText(tr("Aucune dépense sur la période"));
     }
 
-    m_camembert->setChart(graphiqueCamembert(periode, categories, debut, fin));
-    m_barres->setChart(graphiqueBarres(periode, debut, fin));
-    m_courbe->setChart(graphiqueCourbe(periode, soldeDepart, debut, fin));
-    m_erreur->hide();
+    remplacerGraphique(m_camembert, graphiqueCamembert(periode, categories, debut, fin));
+    remplacerGraphique(m_barres, graphiqueBarres(periode, debut, fin));
+    remplacerGraphique(m_courbe, graphiqueCourbe(periode, soldeDepart, debut, fin));
+
+    if (erreurs.isEmpty()) {
+        m_erreur->hide();
+    } else {
+        m_erreur->setText(tr("Lecture des données impossible : ")
+                          + erreurs.join(QStringLiteral(" ; ")));
+        m_erreur->show();
+    }
     m_resumeContainer->show();
     m_defilement->show();
-    m_boutonPdf->setEnabled(true);
+    m_boutonPdf->setEnabled(m_donneesValides);
 }
 
 void RapportsPage::exporterPdf()
@@ -655,8 +694,9 @@ void RapportsPage::exporterPdf()
         this, tr("Exporter le rapport"),
         QStringLiteral("rapport-%1.pdf").arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"))),
         tr("Fichiers PDF (*.pdf)"));
-    if (chemin.isEmpty())
+    if (chemin.isEmpty()) {
         return;
+    }
 
     QFileInfo info(chemin);
     QString cheminPdf = chemin;
@@ -664,13 +704,36 @@ void RapportsPage::exporterPdf()
         cheminPdf = info.dir().filePath(info.completeBaseName() + QStringLiteral(".pdf"));
     }
 
-    QSaveFile fichier(cheminPdf);
-    if (!fichier.open(QIODevice::WriteOnly)) {
-        QMessageBox::warning(this, tr("Export PDF"),
-                             tr("Impossible d’écrire le fichier :\n%1").arg(fichier.errorString()));
+    QString erreur;
+    if (!exporterPdfVers(cheminPdf, &erreur)) {
+        QMessageBox::warning(this, tr("Export PDF"), erreur);
         return;
     }
+    QMessageBox::information(this, tr("Export PDF"),
+                             tr("Rapport exporté :\n%1").arg(cheminPdf));
+    }
+    QMessageBox::information(this,tr("Export PDF"),tr("Rapport exporté :\n%1").arg(chemin));
+}
 
+bool RapportsPage::exporterPdfVers(const QString &chemin, QString *erreur)
+{
+    if (erreur) {
+        erreur->clear();
+    }
+    auto echec = [erreur](const QString &message) {
+        if (erreur) {
+            *erreur = message;
+        }
+        return false;
+    };
+    recharger();
+    if (!m_donneesValides) {
+        return echec(m_erreur->text());
+    }
+    QSaveFile fichier(chemin);
+    if (!fichier.open(QIODevice::WriteOnly)) {
+        return echec(fichier.errorString());
+    }
     {
         QPdfWriter pdf(&fichier);
         pdf.setPageSize(QPageSize(QPageSize::A4));
@@ -680,9 +743,7 @@ void RapportsPage::exporterPdf()
 
         QPainter peintre;
         if (!peintre.begin(&pdf)) {
-            QMessageBox::warning(this, tr("Export PDF"),
-                                 tr("Impossible de générer le document PDF."));
-            return;
+            return echec(tr("Impossible de générer le document PDF."));
         }
 
         const int marge = qRound(pdf.resolution() * 0.55);
@@ -755,16 +816,39 @@ void RapportsPage::exporterPdf()
         peintre.drawText(QRect(marge, pdf.height() - marge - 24, largeur, 24),
                          Qt::AlignLeft | Qt::AlignVCenter,
                          tr("Généré par Ca$hfl00d"));
-        peintre.end();
-    }
 
+        if (!pdf.newPage()) {
+            return echec(tr("Impossible de créer la deuxième page."));
+        }
+        police.setPointSize(16);
+        police.setBold(true);
+        peintre.setFont(police);
+        peintre.setPen(texte);
+        peintre.drawText(QRect(marge, marge, largeur, 36), Qt::AlignLeft | Qt::AlignVCenter,
+                         tr("Graphiques du rapport"));
+        const int hauteurGraphique = (pdf.height() - 3 * marge - 60) / 3;
+        auto dessiner = [&](QChartView *vue, int positionY) {
+            const QPixmap image = vue->grab();
+            if (image.isNull() || hauteurGraphique <= 0) {
+                return false;
+            }
+            const QPixmap reduite = image.scaled(QSize(largeur, hauteurGraphique),
+                                                  Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            peintre.drawPixmap(marge + (largeur - reduite.width()) / 2, positionY, reduite);
+            return true;
+        };
+        const int debutGraphiques = marge + 46;
+        if (!dessiner(m_camembert, debutGraphiques)
+            || !dessiner(m_barres, debutGraphiques + hauteurGraphique)
+            || !dessiner(m_courbe, debutGraphiques + 2 * hauteurGraphique)) {
+            return echec(tr("Impossible de dessiner les graphiques du rapport."));
+        }
+        if (!peintre.end()) {
+            return echec(tr("Impossible de terminer le PDF."));
+        }
+    }
     if (!fichier.commit()) {
-        QMessageBox::warning(this, tr("Export PDF"),
-                             tr("Impossible d’enregistrer le fichier :\n%1")
-                                 .arg(fichier.errorString()));
-        return;
+        return echec(fichier.errorString());
     }
-
-    QMessageBox::information(this, tr("Export PDF"),
-                             tr("Rapport exporté :\n%1").arg(cheminPdf));
+    return true;
 }

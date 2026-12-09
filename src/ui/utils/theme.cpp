@@ -6,6 +6,16 @@
 #include <QFile>
 #include <QSettings>
 #include <QtCharts/QChartView>
+#include <QtCharts/QChart>
+#include <QtCharts/QLegend>
+#include <QtCharts/QPieSeries>
+#include <QtCharts/QPieSlice>
+#include <QtCharts/QBarSeries>
+#include <QtCharts/QBarSet>
+#include <QtCharts/QLineSeries>
+#include <QColor>
+#include <QList>
+#include <QPair>
 
 QT_CHARTS_USE_NAMESPACE
 
@@ -38,7 +48,24 @@ void Theme::appliquer(Mode mode)
     for (QWidget *widget : QApplication::allWidgets()) {
         auto *chartView = qobject_cast<QChartView *>(widget);
         if (chartView && chartView->chart()) {
-            chartView->chart()->setTheme(chartTheme);
+            QChart *chart=chartView->chart();
+            // Préserver les couleurs métier des rapports lors du changement de thème.
+            QList<QPair<QPieSlice*,QColor>> parts;
+            QList<QPair<QBarSet*,QColor>> barres;
+            QList<QPair<QLineSeries*,QColor>> courbes;
+            if (chartView->objectName().startsWith(QStringLiteral("rapport"))) {
+                for (QAbstractSeries *serie : chart->series()) {
+                    if (auto *pie=qobject_cast<QPieSeries*>(serie))
+                        for (QPieSlice *part : pie->slices()) parts.append(qMakePair(part,part->color()));
+                    if (auto *bar=qobject_cast<QBarSeries*>(serie))
+                        for (QBarSet *set : bar->barSets()) barres.append(qMakePair(set,set->color()));
+                    if (auto *line=qobject_cast<QLineSeries*>(serie)) courbes.append(qMakePair(line,line->color()));
+                }
+            }
+            chart->setTheme(chartTheme);
+            for (const auto &part : parts) part.first->setColor(part.second);
+            for (const auto &barre : barres) barre.first->setColor(barre.second);
+            for (const auto &courbe : courbes) courbe.first->setColor(courbe.second);
         }
     }
 
