@@ -11,7 +11,7 @@
 #include <QList>
 #include <QWidget>
 
-class QCheckBox;
+class QButtonGroup;
 class QComboBox;
 class QDateEdit;
 class QLabel;
@@ -33,13 +33,15 @@ private slots:
     void appliquerFiltres();
     void reinitialiserFiltres();
     void onAjouter();
-    void onModifier();
-    void onSupprimer();
+    void onModifier(int rowIndex);
 
 private:
     void buildUi();
     bool chargerReferences(QString *errorMessage = nullptr);
     QString formaterMontant(const Transaction &t) const;
+    QString formaterSomme(qint64 montant, const QString &signe) const;
+    void modifierTransaction(int transactionId);
+    void supprimerTransaction(int transactionId);
 
     AccountRepository m_comptesRepo;
     CategoryRepository m_categoriesRepo;
@@ -59,11 +61,16 @@ private:
     QHash<int, QString> m_couleursEtiquettes;
 
     bool m_chargementEnCours = false;
+    int m_typeFiltre = -1;
+    int m_pageCourante = 0;
 
     QComboBox *m_filtreCompte = nullptr;
     QComboBox *m_filtreCategorie = nullptr;
-    QComboBox *m_filtreType = nullptr;
-    QCheckBox *m_filtrePeriode = nullptr;
+    QComboBox *m_filtreEtiquette = nullptr;
+    QButtonGroup *m_groupeType = nullptr;
+    QPushButton *m_btnTypeTous = nullptr;
+    QPushButton *m_btnTypeRevenus = nullptr;
+    QPushButton *m_btnTypeDepenses = nullptr;
     QDateEdit *m_dateDebut = nullptr;
     QDateEdit *m_dateFin = nullptr;
     QSpinBox *m_montantMin = nullptr;
@@ -72,8 +79,13 @@ private:
 
     Table *m_table = nullptr;
     QLabel *m_info = nullptr;
-    QPushButton *m_btnModifier = nullptr;
-    QPushButton *m_btnSupprimer = nullptr;
+    QLabel *m_resumeCompte = nullptr;
+    QLabel *m_resumeRevenus = nullptr;
+    QLabel *m_resumeDepenses = nullptr;
+    QLabel *m_resumeSolde = nullptr;
+    QLabel *m_infoPagination = nullptr;
+    QPushButton *m_btnPrecedent = nullptr;
+    QPushButton *m_btnSuivant = nullptr;
 };
 
 #endif // TRANSACTIONSPAGE_H
