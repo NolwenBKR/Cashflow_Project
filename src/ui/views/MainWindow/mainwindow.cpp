@@ -19,6 +19,7 @@ constexpr int RouteNameRole = Qt::UserRole + 1;
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QPixmap>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QVBoxLayout>
@@ -45,6 +46,9 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->lblLogoIcon->setPixmap(
+        QPixmap(QStringLiteral(":/assets/logo.png"))
+            .scaled(ui->lblLogoIcon->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
     ui->centralwidget->layout()->setContentsMargins(0, 0, 0, 0);
     ui->centralwidget->layout()->setSpacing(0);
 

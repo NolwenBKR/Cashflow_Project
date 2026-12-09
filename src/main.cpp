@@ -10,6 +10,7 @@
 #include <QApplication>
 #include <QDebug>
 #include <QDir>
+#include <QIcon>
 #include <QMessageBox>
 #include <QStandardPaths>
 
@@ -19,6 +20,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName(QStringLiteral("Cashflood"));
 
     QApplication a(argc, argv);
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/assets/logo.png")));
 
     QString fontError;
     if (!FontHelper::loadApplicationFonts(&fontError)) {

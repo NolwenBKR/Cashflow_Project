@@ -29,14 +29,6 @@ QFrame#sidebar {
     background: #0E1C1B;
 }
 
-QLabel#lblLogoIcon {
-    background: #2DD4BF;
-    color: #0E1C1B;
-    border-radius: 8px;
-    font-family: "Space Grotesk";
-    font-weight: 700;
-}
-
 QLabel#lblAppName {
     color: #FFFFFF;
     font-family: "Space Grotesk";

@@ -4,6 +4,7 @@
         <file>fonts/Inter_24pt-SemiBold.ttf</file>
         <file>fonts/SpaceGrotesk-Bold.ttf</file>
         <file>fonts/SpaceGrotesk-SemiBold.ttf</file>
+        <file>assets/logo.png</file>
         <file>styles/light.qss</file>
         <file>styles/dark.qss</file>
         <file>icons/arrow-down-to-line.svg</file>
