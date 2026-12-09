@@ -12,12 +12,14 @@
 #include <QWidget>
 
 class QButtonGroup;
-class QComboBox;
+class QCheckBox;
 class QDateEdit;
 class QLabel;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QSpinBox;
+class QWidget;
 
 class TransactionsPage : public QWidget
 {
@@ -64,13 +66,20 @@ private:
     int m_typeFiltre = -1;
     int m_pageCourante = 0;
 
-    QComboBox *m_filtreCompte = nullptr;
-    QComboBox *m_filtreCategorie = nullptr;
-    QComboBox *m_filtreEtiquette = nullptr;
+    QPushButton *m_filtreCompte = nullptr;
+    QPushButton *m_filtreCategorie = nullptr;
+    QPushButton *m_filtreEtiquette = nullptr;
+    QPushButton *m_btnFiltresAvances = nullptr;
+    QWidget *m_filtresAvances = nullptr;
+    QMenu *m_menuCompte = nullptr;
+    QMenu *m_menuCategorie = nullptr;
+    QMenu *m_menuEtiquette = nullptr;
     QButtonGroup *m_groupeType = nullptr;
     QPushButton *m_btnTypeTous = nullptr;
     QPushButton *m_btnTypeRevenus = nullptr;
     QPushButton *m_btnTypeDepenses = nullptr;
+    QCheckBox *m_dateDebutActive = nullptr;
+    QCheckBox *m_dateFinActive = nullptr;
     QDateEdit *m_dateDebut = nullptr;
     QDateEdit *m_dateFin = nullptr;
     QSpinBox *m_montantMin = nullptr;

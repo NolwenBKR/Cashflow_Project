@@ -9,8 +9,9 @@
 #include "../../dialogs/TransactionDialog.h"
 #include "../../../core/services/DataNotifier.h"
 
+#include <QAction>
 #include <QButtonGroup>
-#include <QComboBox>
+#include <QCheckBox>
 #include <QDate>
 #include <QDateEdit>
 #include <QFrame>
@@ -21,11 +22,16 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPalette>
+#include <QPoint>
 #include <QPushButton>
+#include <QPair>
+#include <QSizePolicy>
 #include <QSpinBox>
 #include <QStyle>
+#include <QStringList>
 #include <QVBoxLayout>
 #include <algorithm>
 
@@ -44,6 +50,51 @@ QLabel *createFilterLabel(const QString &text, QWidget *parent)
     auto *label = new QLabel(text, parent);
     label->setProperty("role", QStringLiteral("muted"));
     return label;
+}
+
+QList<int> selectedFilterIds(const QMenu *menu)
+{
+    QList<int> ids;
+    for (QAction *action : menu->actions()) {
+        if (action->isCheckable() && action->isChecked()) {
+            ids.append(action->data().toInt());
+        }
+    }
+    return ids;
+}
+
+void populateFilterMenu(QMenu *menu, const QList<QPair<int, QString>> &options)
+{
+    const QList<int> selected = selectedFilterIds(menu);
+    menu->clear();
+    for (const QPair<int, QString> &option : options) {
+        QAction *action = menu->addAction(option.second);
+        action->setCheckable(true);
+        action->setData(option.first);
+        action->setChecked(selected.contains(option.first));
+    }
+}
+
+void updateFilterButton(QPushButton *button,
+                        const QMenu *menu,
+                        const QString &allText,
+                        const QString &selectedText)
+{
+    const QList<int> selected = selectedFilterIds(menu);
+    if (selected.isEmpty()) {
+        button->setText(allText);
+        button->setToolTip(allText);
+        return;
+    }
+
+    QStringList names;
+    for (QAction *action : menu->actions()) {
+        if (action->isCheckable() && action->isChecked()) {
+            names.append(action->text());
+        }
+    }
+    button->setText(QStringLiteral("%1 (%2)").arg(selectedText).arg(selected.size()));
+    button->setToolTip(names.join(QStringLiteral(", ")));
 }
 
 } // namespace
@@ -82,10 +133,9 @@ void TransactionsPage::buildUi()
 
     auto *filtres = new QFrame(this);
     filtres->setProperty("role", QStringLiteral("card"));
-    auto *filtresLayout = new QGridLayout(filtres);
+    auto *filtresLayout = new QVBoxLayout(filtres);
     filtresLayout->setContentsMargins(0, 0, 0, 0);
-    filtresLayout->setHorizontalSpacing(12);
-    filtresLayout->setVerticalSpacing(8);
+    filtresLayout->setSpacing(8);
 
     m_filtreTexte = new QLineEdit(filtres);
     m_filtreTexte->setPlaceholderText(tr("Rechercher une description..."));
@@ -94,37 +144,85 @@ void TransactionsPage::buildUi()
         Icon::createQIcon(QStringLiteral("search"), QColor(QStringLiteral("#9AA8A7")), QSize(16, 16)),
         QLineEdit::LeadingPosition);
 
-    const QDate premierJourMoisCourant = QDate::currentDate().addDays(1 - QDate::currentDate().day());
-    const QDate dernierJourMoisPrecedent = premierJourMoisCourant.addDays(-1);
-    const QDate premierJourMoisPrecedent(
-        dernierJourMoisPrecedent.year(), dernierJourMoisPrecedent.month(), 1);
-    m_dateDebut = new QDateEdit(premierJourMoisPrecedent, filtres);
-    m_dateFin = new QDateEdit(dernierJourMoisPrecedent, filtres);
+    m_dateDebutActive = new QCheckBox(tr("Du"), filtres);
+    m_dateFinActive = new QCheckBox(tr("Au"), filtres);
+    m_dateDebutActive->setToolTip(tr("Activer la date de début"));
+    m_dateFinActive->setToolTip(tr("Activer la date de fin"));
+    m_dateDebut = new QDateEdit(QDate::currentDate(), filtres);
+    m_dateFin = new QDateEdit(QDate::currentDate(), filtres);
     for (QDateEdit *d : {m_dateDebut, m_dateFin}) {
         d->setCalendarPopup(true);
         d->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
+        d->setEnabled(false);
     }
 
-    m_filtreCompte = new QComboBox(filtres);
-    m_filtreCategorie = new QComboBox(filtres);
-    m_filtreEtiquette = new QComboBox(filtres);
+    auto *dateDebut = new QWidget(filtres);
+    auto *dateDebutLayout = new QHBoxLayout(dateDebut);
+    dateDebutLayout->setContentsMargins(0, 0, 0, 0);
+    dateDebutLayout->setSpacing(6);
+    dateDebutLayout->addWidget(m_dateDebutActive);
+    dateDebutLayout->addWidget(m_dateDebut, 1);
 
-    filtresLayout->addWidget(createFilterLabel(tr("Recherche"), filtres), 0, 0);
-    filtresLayout->addWidget(createFilterLabel(tr("Du"), filtres), 0, 1);
-    filtresLayout->addWidget(createFilterLabel(tr("Au"), filtres), 0, 2);
-    filtresLayout->addWidget(createFilterLabel(tr("Compte"), filtres), 0, 3);
-    filtresLayout->addWidget(m_filtreTexte, 1, 0);
-    filtresLayout->addWidget(m_dateDebut, 1, 1);
-    filtresLayout->addWidget(m_dateFin, 1, 2);
-    filtresLayout->addWidget(m_filtreCompte, 1, 3);
+    auto *dateFin = new QWidget(filtres);
+    auto *dateFinLayout = new QHBoxLayout(dateFin);
+    dateFinLayout->setContentsMargins(0, 0, 0, 0);
+    dateFinLayout->setSpacing(6);
+    dateFinLayout->addWidget(m_dateFinActive);
+    dateFinLayout->addWidget(m_dateFin, 1);
 
-    filtresLayout->addWidget(createFilterLabel(tr("Catégorie"), filtres), 2, 0, 1, 4);
-    filtresLayout->addWidget(m_filtreCategorie, 3, 0, 1, 4);
+    auto *rechercheDates = new QGridLayout;
+    rechercheDates->setContentsMargins(0, 0, 0, 0);
+    rechercheDates->setHorizontalSpacing(12);
+    rechercheDates->addWidget(m_filtreTexte, 0, 0, 1, 2);
+    rechercheDates->addWidget(dateDebut, 0, 2);
+    rechercheDates->addWidget(dateFin, 0, 3);
+    for (int colonne = 0; colonne < 4; ++colonne) {
+        rechercheDates->setColumnStretch(colonne, 1);
+    }
+    filtresLayout->addLayout(rechercheDates);
+
+    auto *actionsFiltres = new QHBoxLayout;
+    m_btnFiltresAvances = new QPushButton(tr("Plus de filtres"), filtres);
+    m_btnFiltresAvances->setCheckable(true);
+    m_btnFiltresAvances->setProperty("variant", QStringLiteral("secondary"));
+    auto *btnResetFiltres = new QPushButton(tr("Effacer les filtres"), filtres);
+    btnResetFiltres->setProperty("variant", QStringLiteral("secondary"));
+    setButtonIcon(btnResetFiltres, QStringLiteral("rotate-ccw"));
+    actionsFiltres->addWidget(m_btnFiltresAvances);
+    actionsFiltres->addWidget(btnResetFiltres);
+    actionsFiltres->addStretch();
+    filtresLayout->addLayout(actionsFiltres);
+
+    m_filtresAvances = new QWidget(filtres);
+    auto *filtresAvancesLayout = new QVBoxLayout(m_filtresAvances);
+    filtresAvancesLayout->setContentsMargins(0, 0, 0, 0);
+    filtresAvancesLayout->setSpacing(8);
+
+    auto *boutonsSelection = new QGridLayout;
+    boutonsSelection->setContentsMargins(0, 0, 0, 0);
+    boutonsSelection->setHorizontalSpacing(12);
+    m_filtreCompte = new QPushButton(tr("Tous les comptes"), m_filtresAvances);
+    m_filtreCategorie = new QPushButton(tr("Toutes les catégories"), m_filtresAvances);
+    m_filtreEtiquette = new QPushButton(tr("Toutes les étiquettes"), m_filtresAvances);
+    m_menuCompte = new QMenu(m_filtreCompte);
+    m_menuCategorie = new QMenu(m_filtreCategorie);
+    m_menuEtiquette = new QMenu(m_filtreEtiquette);
+    for (QPushButton *button : {m_filtreCompte, m_filtreCategorie, m_filtreEtiquette}) {
+        button->setProperty("variant", QStringLiteral("secondary"));
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+    boutonsSelection->addWidget(m_filtreCompte, 0, 0);
+    boutonsSelection->addWidget(m_filtreCategorie, 0, 1);
+    boutonsSelection->addWidget(m_filtreEtiquette, 0, 2);
+    boutonsSelection->setColumnStretch(0, 1);
+    boutonsSelection->setColumnStretch(1, 1);
+    boutonsSelection->setColumnStretch(2, 1);
+    filtresAvancesLayout->addLayout(boutonsSelection);
 
     m_groupeType = new QButtonGroup(this);
     m_groupeType->setExclusive(true);
     auto creerBoutonType = [this](const QString &texte) {
-        auto *bouton = new QPushButton(texte);
+        auto *bouton = new QPushButton(texte, m_filtresAvances);
         bouton->setCheckable(true);
         bouton->setProperty("role", QStringLiteral("filter-pill"));
         m_groupeType->addButton(bouton);
@@ -137,40 +235,39 @@ void TransactionsPage::buildUi()
 
     auto *typeLayout = new QHBoxLayout;
     typeLayout->setContentsMargins(0, 0, 0, 0);
-    typeLayout->setSpacing(0);
+    typeLayout->setSpacing(6);
     typeLayout->addWidget(m_btnTypeTous);
     typeLayout->addWidget(m_btnTypeRevenus);
     typeLayout->addWidget(m_btnTypeDepenses);
 
-    m_montantMin = new QSpinBox(filtres);
+    m_montantMin = new QSpinBox(m_filtresAvances);
     m_montantMin->setRange(0, 2000000000);
     m_montantMin->setSpecialValueText(QStringLiteral("0"));
     m_montantMin->setSuffix(QStringLiteral(" FCFA"));
     m_montantMin->setGroupSeparatorShown(true);
 
-    m_montantMax = new QSpinBox(filtres);
+    m_montantMax = new QSpinBox(m_filtresAvances);
     m_montantMax->setRange(0, 2000000000);
     m_montantMax->setSpecialValueText(tr("Illimité"));
     m_montantMax->setSuffix(QStringLiteral(" FCFA"));
     m_montantMax->setGroupSeparatorShown(true);
 
-    filtresLayout->addWidget(createFilterLabel(tr("Type"), filtres), 4, 0);
-    filtresLayout->addWidget(createFilterLabel(tr("Montant min."), filtres), 4, 1);
-    filtresLayout->addWidget(createFilterLabel(tr("Montant max."), filtres), 4, 2);
-    filtresLayout->addWidget(createFilterLabel(tr("Étiquette"), filtres), 4, 3);
-    filtresLayout->addLayout(typeLayout, 5, 0);
-    filtresLayout->addWidget(m_montantMin, 5, 1);
-    filtresLayout->addWidget(m_montantMax, 5, 2);
-    filtresLayout->addWidget(m_filtreEtiquette, 5, 3);
-    filtresLayout->setColumnStretch(0, 3);
-    filtresLayout->setColumnStretch(1, 2);
-    filtresLayout->setColumnStretch(2, 2);
-    filtresLayout->setColumnStretch(3, 2);
-
-    auto *btnResetFiltres = new QPushButton(tr("Effacer les filtres"), filtres);
-    btnResetFiltres->setProperty("variant", QStringLiteral("secondary"));
-    setButtonIcon(btnResetFiltres, QStringLiteral("rotate-ccw"));
-    filtresLayout->addWidget(btnResetFiltres, 6, 0, 1, 4, Qt::AlignLeft);
+    auto *typesEtMontants = new QGridLayout;
+    typesEtMontants->setContentsMargins(0, 0, 0, 0);
+    typesEtMontants->setHorizontalSpacing(12);
+    typesEtMontants->setVerticalSpacing(6);
+    typesEtMontants->addWidget(createFilterLabel(tr("Type"), m_filtresAvances), 0, 0);
+    typesEtMontants->addWidget(createFilterLabel(tr("Montant min."), m_filtresAvances), 0, 1);
+    typesEtMontants->addWidget(createFilterLabel(tr("Montant max."), m_filtresAvances), 0, 2);
+    typesEtMontants->addLayout(typeLayout, 1, 0);
+    typesEtMontants->addWidget(m_montantMin, 1, 1);
+    typesEtMontants->addWidget(m_montantMax, 1, 2);
+    typesEtMontants->setColumnStretch(0, 1);
+    typesEtMontants->setColumnStretch(1, 1);
+    typesEtMontants->setColumnStretch(2, 1);
+    filtresAvancesLayout->addLayout(typesEtMontants);
+    m_filtresAvances->hide();
+    filtresLayout->addWidget(m_filtresAvances);
 
     m_resumeCompte = new QLabel(this);
     QFont resumeFont = m_resumeCompte->font();
@@ -376,6 +473,10 @@ void TransactionsPage::buildUi()
     });
     connect(btnResetFiltres, &QPushButton::clicked, this, &TransactionsPage::reinitialiserFiltres);
     connect(m_table, &Table::rowDoubleClicked, this, &TransactionsPage::onModifier);
+    connect(m_btnFiltresAvances, &QPushButton::toggled, this, [this](bool ouvert) {
+        m_filtresAvances->setVisible(ouvert);
+        m_btnFiltresAvances->setText(ouvert ? tr("Moins de filtres") : tr("Plus de filtres"));
+    });
     connect(m_btnPrecedent, &QPushButton::clicked, this, [this] {
         if (m_pageCourante > 0) {
             --m_pageCourante;
@@ -394,9 +495,36 @@ void TransactionsPage::buildUi()
         }
     };
 
-    connect(m_filtreCompte, QOverload<int>::of(&QComboBox::currentIndexChanged), this, surFiltre);
-    connect(m_filtreCategorie, QOverload<int>::of(&QComboBox::currentIndexChanged), this, surFiltre);
-    connect(m_filtreEtiquette, QOverload<int>::of(&QComboBox::currentIndexChanged), this, surFiltre);
+    auto ouvrirMenuFiltre = [](QPushButton *button, QMenu *menu) {
+        menu->exec(button->mapToGlobal(QPoint(0, button->height())));
+    };
+    connect(m_filtreCompte, &QPushButton::clicked, this, [this, ouvrirMenuFiltre] {
+        ouvrirMenuFiltre(m_filtreCompte, m_menuCompte);
+    });
+    connect(m_filtreCategorie, &QPushButton::clicked, this, [this, ouvrirMenuFiltre] {
+        ouvrirMenuFiltre(m_filtreCategorie, m_menuCategorie);
+    });
+    connect(m_filtreEtiquette, &QPushButton::clicked, this, [this, ouvrirMenuFiltre] {
+        ouvrirMenuFiltre(m_filtreEtiquette, m_menuEtiquette);
+    });
+
+    auto connecterMenuFiltre = [this](QMenu *menu,
+                                      QPushButton *button,
+                                      const QString &allText,
+                                      const QString &selectedText) {
+        connect(menu, &QMenu::triggered, this,
+                [this, menu, button, allText, selectedText](QAction *) {
+            updateFilterButton(button, menu, allText, selectedText);
+            if (!m_chargementEnCours) {
+                m_pageCourante = 0;
+                appliquerFiltres();
+            }
+        });
+    };
+    connecterMenuFiltre(m_menuCompte, m_filtreCompte, tr("Tous les comptes"), tr("Comptes"));
+    connecterMenuFiltre(m_menuCategorie, m_filtreCategorie, tr("Toutes les catégories"), tr("Catégories"));
+    connecterMenuFiltre(m_menuEtiquette, m_filtreEtiquette, tr("Toutes les étiquettes"), tr("Étiquettes"));
+
     connect(m_btnTypeTous, &QPushButton::clicked, this, [this] {
         m_typeFiltre = -1;
         if (!m_chargementEnCours) {
@@ -413,6 +541,20 @@ void TransactionsPage::buildUi()
     });
     connect(m_btnTypeDepenses, &QPushButton::clicked, this, [this] {
         m_typeFiltre = static_cast<int>(Transaction::Type::Depense);
+        if (!m_chargementEnCours) {
+            m_pageCourante = 0;
+            appliquerFiltres();
+        }
+    });
+    connect(m_dateDebutActive, &QCheckBox::toggled, this, [this](bool active) {
+        m_dateDebut->setEnabled(active);
+        if (!m_chargementEnCours) {
+            m_pageCourante = 0;
+            appliquerFiltres();
+        }
+    });
+    connect(m_dateFinActive, &QCheckBox::toggled, this, [this](bool active) {
+        m_dateFin->setEnabled(active);
         if (!m_chargementEnCours) {
             m_pageCourante = 0;
             appliquerFiltres();
@@ -452,36 +594,28 @@ bool TransactionsPage::chargerReferences(QString *errorMessage)
         m_couleursEtiquettes.insert(etiquette.id(), etiquette.couleur());
     }
 
-    const int compteCourant = m_filtreCompte->currentData().toInt();
-    const int categorieCourante = m_filtreCategorie->currentData().toInt();
-    const int etiquetteCourante = m_filtreEtiquette->currentData().toInt();
-
-    m_filtreCompte->blockSignals(true);
-    m_filtreCompte->clear();
-    m_filtreCompte->addItem(tr("Tous les comptes"), 0);
+    QList<QPair<int, QString>> optionsComptes;
     for (const Compte &c : m_comptes) {
-        m_filtreCompte->addItem(c.nom(), c.id());
+        optionsComptes.append(qMakePair(c.id(), c.nom()));
     }
-    m_filtreCompte->setCurrentIndex(qMax(0, m_filtreCompte->findData(compteCourant)));
-    m_filtreCompte->blockSignals(false);
+    populateFilterMenu(m_menuCompte, optionsComptes);
+    updateFilterButton(m_filtreCompte, m_menuCompte, tr("Tous les comptes"), tr("Comptes"));
 
-    m_filtreCategorie->blockSignals(true);
-    m_filtreCategorie->clear();
-    m_filtreCategorie->addItem(tr("Toutes les catégories"), 0);
+    QList<QPair<int, QString>> optionsCategories;
     for (const Category &c : m_categories) {
-        m_filtreCategorie->addItem(c.nom(), c.id());
+        optionsCategories.append(qMakePair(c.id(), c.nom()));
     }
-    m_filtreCategorie->setCurrentIndex(qMax(0, m_filtreCategorie->findData(categorieCourante)));
-    m_filtreCategorie->blockSignals(false);
+    populateFilterMenu(m_menuCategorie, optionsCategories);
+    updateFilterButton(m_filtreCategorie, m_menuCategorie,
+                       tr("Toutes les catégories"), tr("Catégories"));
 
-    m_filtreEtiquette->blockSignals(true);
-    m_filtreEtiquette->clear();
-    m_filtreEtiquette->addItem(tr("Toutes les étiquettes"), 0);
+    QList<QPair<int, QString>> optionsEtiquettes;
     for (const Etiquette &etiquette : m_etiquettes) {
-        m_filtreEtiquette->addItem(etiquette.nom(), etiquette.id());
+        optionsEtiquettes.append(qMakePair(etiquette.id(), etiquette.nom()));
     }
-    m_filtreEtiquette->setCurrentIndex(qMax(0, m_filtreEtiquette->findData(etiquetteCourante)));
-    m_filtreEtiquette->blockSignals(false);
+    populateFilterMenu(m_menuEtiquette, optionsEtiquettes);
+    updateFilterButton(m_filtreEtiquette, m_menuEtiquette,
+                       tr("Toutes les étiquettes"), tr("Étiquettes"));
     return true;
 }
 
@@ -507,15 +641,18 @@ void TransactionsPage::rafraichir()
 
 void TransactionsPage::appliquerFiltres()
 {
-    const int compteId = m_filtreCompte->currentData().toInt();
-    const int categorieId = m_filtreCategorie->currentData().toInt();
-    const int etiquetteId = m_filtreEtiquette->currentData().toInt();
+    const QList<int> comptesSelectionnes = selectedFilterIds(m_menuCompte);
+    const QList<int> categoriesSelectionnees = selectedFilterIds(m_menuCategorie);
+    const QList<int> etiquettesSelectionnees = selectedFilterIds(m_menuEtiquette);
+    const bool filtrerDateDebut = m_dateDebutActive->isChecked();
+    const bool filtrerDateFin = m_dateFinActive->isChecked();
     const QDate debut = m_dateDebut->date();
     const QDate fin = m_dateFin->date();
     const qint64 minUnites = static_cast<qint64>(m_montantMin->value()) * TransactionFormat::Diviseur;
     const qint64 maxUnites = static_cast<qint64>(m_montantMax->value()) * TransactionFormat::Diviseur;
     const QString texte = m_filtreTexte->text().trimmed();
-    const bool bornesInvalides = debut > fin || (maxUnites > 0 && minUnites > maxUnites);
+    const bool bornesInvalides = (filtrerDateDebut && filtrerDateFin && debut > fin)
+                                 || (maxUnites > 0 && minUnites > maxUnites);
 
     qint64 totalEntrees = 0;
     qint64 totalSorties = 0;
@@ -524,11 +661,22 @@ void TransactionsPage::appliquerFiltres()
     m_affichees.clear();
     if (!bornesInvalides) {
         for (const Transaction &t : m_toutes) {
-            if (compteId != 0 && t.accountId() != compteId) continue;
-            if (categorieId != 0 && t.categoryId() != categorieId) continue;
-            if (etiquetteId != 0 && !t.etiquetteIds().contains(etiquetteId)) continue;
+            if (!comptesSelectionnes.isEmpty() && !comptesSelectionnes.contains(t.accountId())) continue;
+            if (!categoriesSelectionnees.isEmpty()
+                && !categoriesSelectionnees.contains(t.categoryId())) continue;
+            if (!etiquettesSelectionnees.isEmpty()) {
+                bool correspond = false;
+                for (int id : t.etiquetteIds()) {
+                    if (etiquettesSelectionnees.contains(id)) {
+                        correspond = true;
+                        break;
+                    }
+                }
+                if (!correspond) continue;
+            }
             if (m_typeFiltre != -1 && static_cast<int>(t.type()) != m_typeFiltre) continue;
-            if (t.date() < debut || t.date() > fin) continue;
+            if (filtrerDateDebut && t.date() < debut) continue;
+            if (filtrerDateFin && t.date() > fin) continue;
             if (minUnites > 0 && t.montant() < minUnites) continue;
             if (maxUnites > 0 && t.montant() > maxUnites) continue;
             if (!texte.isEmpty()
@@ -610,24 +758,22 @@ void TransactionsPage::appliquerFiltres()
 void TransactionsPage::reinitialiserFiltres()
 {
     m_chargementEnCours = true;
-    m_filtreCompte->setCurrentIndex(0);
-    m_filtreCategorie->setCurrentIndex(0);
-    m_filtreEtiquette->setCurrentIndex(0);
-    m_typeFiltre = -1;
-    m_btnTypeTous->setChecked(true);
-
-    QDate dateDebut = QDate::currentDate();
-    QDate dateFin = QDate::currentDate();
-    if (!m_toutes.isEmpty()) {
-        dateDebut = m_toutes.first().date();
-        dateFin = dateDebut;
-        for (const Transaction &t : m_toutes) {
-            if (t.date() < dateDebut) dateDebut = t.date();
-            if (t.date() > dateFin) dateFin = t.date();
+    for (QMenu *menu : {m_menuCompte, m_menuCategorie, m_menuEtiquette}) {
+        for (QAction *action : menu->actions()) {
+            action->setChecked(false);
         }
     }
-    m_dateDebut->setDate(dateDebut);
-    m_dateFin->setDate(dateFin);
+    updateFilterButton(m_filtreCompte, m_menuCompte, tr("Tous les comptes"), tr("Comptes"));
+    updateFilterButton(m_filtreCategorie, m_menuCategorie,
+                       tr("Toutes les catégories"), tr("Catégories"));
+    updateFilterButton(m_filtreEtiquette, m_menuEtiquette,
+                       tr("Toutes les étiquettes"), tr("Étiquettes"));
+    m_typeFiltre = -1;
+    m_btnTypeTous->setChecked(true);
+    m_dateDebutActive->setChecked(false);
+    m_dateFinActive->setChecked(false);
+    m_dateDebut->setDate(QDate::currentDate());
+    m_dateFin->setDate(QDate::currentDate());
     m_montantMin->setValue(0);
     m_montantMax->setValue(0);
     m_filtreTexte->clear();
