@@ -876,7 +876,46 @@ void TransactionsPage::onAjouter()
                                  tr("Créez d’abord une catégorie dans la rubrique Catégories."));
         return;
     }
-    TransactionDialog dlg(m_comptes, m_categories, m_etiquettes, Transaction(), this);
+    Transaction nouvelleTransaction;
+    if (m_typeFiltre != -1) {
+        nouvelleTransaction.setType(static_cast<Transaction::Type>(m_typeFiltre));
+    }
+
+    const QList<int> comptesSelectionnes = selectedFilterIds(m_menuCompte);
+    if (comptesSelectionnes.size() == 1) {
+        nouvelleTransaction.setAccountId(comptesSelectionnes.first());
+    }
+
+    const QList<int> etiquettesSelectionnees = selectedFilterIds(m_menuEtiquette);
+    nouvelleTransaction.setEtiquetteIds(etiquettesSelectionnees);
+
+    const QList<int> categoriesSelectionnees = selectedFilterIds(m_menuCategorie);
+    if (categoriesSelectionnees.size() == 1) {
+        for (const Category &categorie : m_categories) {
+            if (categorie.id() != categoriesSelectionnees.first()) {
+                continue;
+            }
+
+            if (categorie.type() == QStringLiteral("depense")) {
+                if (m_typeFiltre == -1) {
+                    nouvelleTransaction.setType(Transaction::Type::Depense);
+                }
+                if (nouvelleTransaction.type() == Transaction::Type::Depense) {
+                    nouvelleTransaction.setCategoryId(categorie.id());
+                }
+            } else if (categorie.type() == QStringLiteral("approvisionnement")) {
+                if (m_typeFiltre == -1) {
+                    nouvelleTransaction.setType(Transaction::Type::Approvisionnement);
+                }
+                if (nouvelleTransaction.type() == Transaction::Type::Approvisionnement) {
+                    nouvelleTransaction.setCategoryId(categorie.id());
+                }
+            }
+            break;
+        }
+    }
+
+    TransactionDialog dlg(m_comptes, m_categories, m_etiquettes, nouvelleTransaction, this);
     if (dlg.exec() != QDialog::Accepted) {
         return;
     }
