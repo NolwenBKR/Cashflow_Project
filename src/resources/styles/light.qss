@@ -822,6 +822,13 @@ QPushButton[variant="danger"]:disabled {
     color: #FFFFFF;
 }
 
+/* Page Import / Export */
+QFrame#ieFileZone {
+    background: #F7FAF9;
+    border: 1px dashed #B8CBC7;
+    border-radius: 10px;
+}
+
 /* Page Bourse */
 QFrame#bourseAlertBanner {
     background-color: #FFF4EA;

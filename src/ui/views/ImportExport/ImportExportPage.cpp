@@ -1,6 +1,7 @@
 #include "ImportExportPage.h"
 
 #include "../../utils/Formatage.h"
+#include "../../components/Icon.h"
 #include "../../components/PageHeader.h"
 #include "../../../core/services/DataNotifier.h"
 
@@ -9,25 +10,57 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFormLayout>
-#include <QGroupBox>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSizePolicy>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
 ImportExportPage::ImportExportPage(QWidget *parent)
     : QWidget(parent)
 {
-    // ---------- Bloc Export ----------
-    auto *blocExport = new QGroupBox(tr("Exporter les transactions"), this);
+    auto *page = new QVBoxLayout(this);
+    page->setContentsMargins(24, 24, 24, 24);
+    page->setSpacing(18);
+
+    page->addWidget(new PageHeader(
+        tr("Import / Export"),
+        tr("Importez ou exportez des transactions au format CSV, JSON ou XML."), this));
+
+    auto *colonnes = new QHBoxLayout;
+    colonnes->setSpacing(16);
+
+    // ---------- Carte Export ----------
+    auto *blocExport = new QFrame(this);
+    blocExport->setProperty("role", QStringLiteral("card"));
+    blocExport->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    auto *dispositionExport = new QVBoxLayout(blocExport);
+    dispositionExport->setSpacing(14);
+
+    auto *titreExport = new QLabel(tr("Exporter"), blocExport);
+    titreExport->setProperty("role", QStringLiteral("section-title"));
+    dispositionExport->addWidget(titreExport);
+
+    auto *descriptionExport = new QLabel(
+        tr("Enregistrez les transactions d’une période dans un fichier."), blocExport);
+    descriptionExport->setProperty("role", QStringLiteral("muted-small"));
+    descriptionExport->setWordWrap(true);
+    dispositionExport->addWidget(descriptionExport);
+
+    auto *labelFormat = new QLabel(tr("Format"), blocExport);
+    labelFormat->setProperty("role", QStringLiteral("field-label"));
+    dispositionExport->addWidget(labelFormat);
+
     m_formatExport = new QComboBox(blocExport);
     m_formatExport->addItem(tr("CSV (tableur, Excel)"), static_cast<int>(ImportExportService::Format::Csv));
     m_formatExport->addItem(tr("JSON"), static_cast<int>(ImportExportService::Format::Json));
     m_formatExport->addItem(tr("XML"), static_cast<int>(ImportExportService::Format::Xml));
+
+    dispositionExport->addWidget(m_formatExport);
 
     const QDate aujourdhui = QDate::currentDate();
     m_debut = new QDateEdit(QDate(aujourdhui.year(), 1, 1), blocExport);
@@ -35,29 +68,112 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     for (QDateEdit *champ : {m_debut, m_fin}) {
         champ->setCalendarPopup(true);
         champ->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
+        champ->setMinimumHeight(36);
     }
 
+    auto *dates = new QHBoxLayout;
+    dates->setSpacing(10);
+    auto *champDebut = new QVBoxLayout;
+    auto *labelDebut = new QLabel(tr("Du"), blocExport);
+    labelDebut->setProperty("role", QStringLiteral("field-label"));
+    champDebut->addWidget(labelDebut);
+    champDebut->addWidget(m_debut);
+    auto *champFin = new QVBoxLayout;
+    auto *labelFin = new QLabel(tr("Au"), blocExport);
+    labelFin->setProperty("role", QStringLiteral("field-label"));
+    champFin->addWidget(labelFin);
+    champFin->addWidget(m_fin);
+    dates->addLayout(champDebut);
+    dates->addLayout(champFin);
+    dispositionExport->addLayout(dates);
+
     auto *boutonExporter = new QPushButton(tr("Exporter…"), blocExport);
+    boutonExporter->setProperty("variant", QStringLiteral("primary"));
+    boutonExporter->setMinimumHeight(40);
+    boutonExporter->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    Icon::setThemedButtonIcon(boutonExporter, QStringLiteral("arrow-down-to-line"),
+                              QSize(16, 16));
+    dispositionExport->addWidget(boutonExporter);
+    dispositionExport->addStretch();
 
-    auto *formulaireExport = new QFormLayout(blocExport);
-    formulaireExport->addRow(tr("Format"), m_formatExport);
-    formulaireExport->addRow(tr("Du"), m_debut);
-    formulaireExport->addRow(tr("Au"), m_fin);
-    formulaireExport->addRow(boutonExporter);
+    // ---------- Carte Import ----------
+    auto *blocImport = new QFrame(this);
+    blocImport->setProperty("role", QStringLiteral("card"));
+    blocImport->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    auto *dispositionImport = new QVBoxLayout(blocImport);
+    dispositionImport->setSpacing(8);
 
-    // ---------- Bloc Import ----------
-    auto *blocImport = new QGroupBox(tr("Importer un fichier"), this);
-    auto *boutonChoisir = new QPushButton(tr("Choisir un fichier…"), blocImport);
-    m_fichierChoisi = new QLabel(tr("Aucun fichier choisi (CSV, JSON ou XML)."), blocImport);
+    auto *titreImport = new QLabel(tr("Importer"), blocImport);
+    titreImport->setProperty("role", QStringLiteral("section-title"));
+    dispositionImport->addWidget(titreImport);
+
+    auto *descriptionImport = new QLabel(
+        tr("Prévisualisez et vérifiez les lignes avant de les ajouter."), blocImport);
+    descriptionImport->setProperty("role", QStringLiteral("muted-small"));
+    descriptionImport->setWordWrap(true);
+    dispositionImport->addWidget(descriptionImport);
+
+    auto *zoneFichier = new QFrame(blocImport);
+    zoneFichier->setObjectName(QStringLiteral("ieFileZone"));
+    auto *contenuZone = new QVBoxLayout(zoneFichier);
+    contenuZone->setContentsMargins(10, 10, 10, 10);
+    contenuZone->setSpacing(4);
+
+    auto *iconeImport = new Icon(QStringLiteral("database"), QSize(22, 22), zoneFichier);
+    iconeImport->setAccessibleName(tr("Importer des données"));
+    auto *texteZone = new QLabel(tr("Choisissez un fichier à prévisualiser"), zoneFichier);
+    texteZone->setAlignment(Qt::AlignCenter);
+    texteZone->setProperty("role", QStringLiteral("section-title"));
+    auto *formatsPrisEnCharge = new QLabel(tr("CSV, JSON ou XML"), zoneFichier);
+    formatsPrisEnCharge->setAlignment(Qt::AlignCenter);
+    formatsPrisEnCharge->setProperty("role", QStringLiteral("muted-small"));
+
+    auto *boutonChoisir = new QPushButton(tr("Choisir un fichier…"), zoneFichier);
+    boutonChoisir->setProperty("variant", QStringLiteral("secondary"));
+    boutonChoisir->setMinimumHeight(36);
+    contenuZone->addWidget(iconeImport, 0, Qt::AlignHCenter);
+    contenuZone->addWidget(texteZone);
+    contenuZone->addWidget(formatsPrisEnCharge);
+    contenuZone->addWidget(boutonChoisir, 0, Qt::AlignHCenter);
+    dispositionImport->addWidget(zoneFichier);
+
+    m_fichierChoisi = new QLabel(tr("Aucun fichier sélectionné"), blocImport);
     m_fichierChoisi->setWordWrap(true);
+    m_fichierChoisi->setProperty("role", QStringLiteral("muted-small"));
+    dispositionImport->addWidget(m_fichierChoisi);
+
+    auto *enteteApercu = new QHBoxLayout;
+    auto *titreApercu = new QLabel(tr("Aperçu des transactions"), blocImport);
+    titreApercu->setProperty("role", QStringLiteral("section-title"));
+    m_resumeApercu = new QLabel(tr("Choisissez un fichier pour commencer."), blocImport);
+    m_resumeApercu->setProperty("role", QStringLiteral("muted-small"));
+    m_resumeApercu->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    enteteApercu->addWidget(titreApercu);
+    enteteApercu->addStretch();
+    enteteApercu->addWidget(m_resumeApercu);
+    dispositionImport->addLayout(enteteApercu);
 
     m_apercu = new QTableWidget(0, 8, blocImport);
     m_apercu->setHorizontalHeaderLabels({tr("Statut"), tr("Ligne"), tr("Date"), tr("Nom"),
                                          tr("Montant"), tr("Type"), tr("Compte"), tr("Catégorie")});
-    m_apercu->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_apercu->horizontalHeader()->setStretchLastSection(true);
+    m_apercu->setProperty("role", QStringLiteral("card-table"));
+    m_apercu->setShowGrid(false);
+    m_apercu->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_apercu->setSelectionMode(QAbstractItemView::NoSelection);
+    m_apercu->setMinimumHeight(170);
+    m_apercu->setMaximumHeight(205);
+    m_apercu->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    m_apercu->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    m_apercu->horizontalHeader()->resizeSection(0, 150);
+    m_apercu->horizontalHeader()->resizeSection(1, 48);
+    m_apercu->horizontalHeader()->resizeSection(2, 88);
+    m_apercu->horizontalHeader()->resizeSection(4, 95);
+    m_apercu->horizontalHeader()->resizeSection(5, 85);
+    m_apercu->horizontalHeader()->resizeSection(6, 90);
+    m_apercu->horizontalHeader()->resizeSection(7, 100);
     m_apercu->verticalHeader()->setVisible(false);
     m_apercu->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    dispositionImport->addWidget(m_apercu, 1);
 
     m_choixCategorie = new QComboBox(blocImport);
     m_choixCategorie->addItem(tr("La créer automatiquement"),
@@ -68,36 +184,28 @@ ImportExportPage::ImportExportPage(QWidget *parent)
                               static_cast<int>(ImportExportService::CategorieInconnue::Ignorer));
 
     m_boutonImporter = new QPushButton(tr("Importer"), blocImport);
+    m_boutonImporter->setProperty("variant", QStringLiteral("primary"));
+    m_boutonImporter->setMinimumHeight(40);
     m_boutonImporter->setEnabled(false);
+    Icon::setThemedButtonIcon(m_boutonImporter, QStringLiteral("arrow-down-to-line"),
+                              QSize(16, 16));
 
-    auto *ligneChoix = new QHBoxLayout;
-    ligneChoix->addWidget(new QLabel(tr("Si une catégorie est inconnue :"), blocImport));
-    ligneChoix->addWidget(m_choixCategorie);
-    ligneChoix->addStretch();
-    ligneChoix->addWidget(m_boutonImporter);
+    auto *labelCategorie = new QLabel(tr("Si une catégorie est inconnue"), blocImport);
+    labelCategorie->setProperty("role", QStringLiteral("field-label"));
+    dispositionImport->addWidget(labelCategorie);
+    dispositionImport->addWidget(m_choixCategorie);
+    dispositionImport->addWidget(m_boutonImporter);
 
-    auto *dispositionImport = new QVBoxLayout(blocImport);
-    dispositionImport->addWidget(boutonChoisir, 0, Qt::AlignLeft);
-    dispositionImport->addWidget(m_fichierChoisi);
-    dispositionImport->addWidget(m_apercu);
-    dispositionImport->addLayout(ligneChoix);
-
-    // ---------- Page ----------
-    auto *colonnes = new QHBoxLayout;
-    colonnes->addWidget(blocExport, 1, Qt::AlignTop);
-    colonnes->addWidget(blocImport, 2);
-
-    auto *page = new QVBoxLayout(this);
-    page->setContentsMargins(24, 24, 24, 24);
-    page->setSpacing(16);
-    page->addWidget(new PageHeader(tr("Import / Export"), QString(), this));
-    page->addLayout(colonnes);
+    colonnes->addWidget(blocExport, 7);
+    colonnes->addWidget(blocImport, 10);
+    page->addLayout(colonnes, 1);
 
     connect(boutonExporter, &QPushButton::clicked, this, &ImportExportPage::exporter);
     connect(boutonChoisir, &QPushButton::clicked, this, &ImportExportPage::choisirFichierAImporter);
     connect(m_boutonImporter, &QPushButton::clicked, this, &ImportExportPage::importer);
     connect(m_choixCategorie, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &ImportExportPage::afficherApercu);
+    afficherApercu();
 }
 
 void ImportExportPage::exporter()
@@ -154,17 +262,38 @@ void ImportExportPage::choisirFichierAImporter()
 void ImportExportPage::afficherApercu()
 {
     const auto choix = choixCategorieInconnue();
+    m_apercu->clearSpans();
+
+    if (m_lignes.isEmpty()) {
+        m_apercu->setRowCount(1);
+        auto *vide = new QTableWidgetItem(tr("Aucune donnée à prévisualiser."));
+        vide->setTextAlignment(Qt::AlignCenter);
+        vide->setFlags(Qt::ItemIsEnabled);
+        m_apercu->setItem(0, 0, vide);
+        m_apercu->setSpan(0, 0, 1, m_apercu->columnCount());
+        m_apercu->setRowHeight(0, 130);
+        m_resumeApercu->setText(tr("Choisissez un fichier pour commencer."));
+        m_boutonImporter->setText(tr("Importer"));
+        m_boutonImporter->setEnabled(false);
+        return;
+    }
+
     m_apercu->setRowCount(m_lignes.size());
 
     int aImporter = 0;
+    int ignorees = 0;
+    int erreurs = 0;
     for (int i = 0; i < m_lignes.size(); ++i) {
+        m_apercu->setRowHeight(i, m_apercu->verticalHeader()->defaultSectionSize());
         const LigneImport &ligne = m_lignes.at(i);
 
         QString statut;
         if (!ligne.estValide()) {
             statut = tr("Erreur : %1").arg(ligne.erreur);
+            ++erreurs;
         } else if (ligne.categorieInconnue && choix == ImportExportService::CategorieInconnue::Ignorer) {
             statut = tr("Ignorée (catégorie inconnue)");
+            ++ignorees;
         } else if (ligne.categorieInconnue) {
             statut = choix == ImportExportService::CategorieInconnue::Creer
                          ? tr("OK (catégorie créée)") : tr("OK (catégorie « Autre »)");
@@ -179,12 +308,16 @@ void ImportExportPage::afficherApercu()
         m_apercu->setItem(i, 1, new QTableWidgetItem(QString::number(ligne.numero)));
         m_apercu->setItem(i, 2, new QTableWidgetItem(ligne.date.toString(QStringLiteral("dd/MM/yyyy"))));
         m_apercu->setItem(i, 3, new QTableWidgetItem(ligne.nom));
-        m_apercu->setItem(i, 4, new QTableWidgetItem(Formatage::montant(ligne.montant)));
+        auto *montant = new QTableWidgetItem(Formatage::montant(ligne.montant));
+        montant->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        m_apercu->setItem(i, 4, montant);
         m_apercu->setItem(i, 5, new QTableWidgetItem(ligne.type));
         m_apercu->setItem(i, 6, new QTableWidgetItem(ligne.compte));
         m_apercu->setItem(i, 7, new QTableWidgetItem(ligne.categorie));
     }
 
+    m_resumeApercu->setText(tr("%1 à importer · %2 ignorées · %3 erreurs")
+                                .arg(aImporter).arg(ignorees).arg(erreurs));
     m_boutonImporter->setText(tr("Importer jusqu’à %n transaction(s)", nullptr, aImporter));
     m_boutonImporter->setEnabled(aImporter > 0);
 }
@@ -206,7 +339,7 @@ void ImportExportPage::importer()
                                  .arg(nombre).arg(doublons));
 
     m_lignes.clear();
-    m_fichierChoisi->setText(tr("Aucun fichier choisi (CSV, JSON ou XML)."));
+    m_fichierChoisi->setText(tr("Aucun fichier sélectionné"));
     afficherApercu();
 }
 
