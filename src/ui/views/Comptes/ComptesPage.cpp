@@ -198,15 +198,20 @@ void ComptesPage::supprimerCompte()
     }
 
     // Attention : a cause du ON DELETE CASCADE, les transactions du compte partent avec lui
-    const Compte compte = m_comptes.findById(id);
-    const int nombreTransactions = m_transactions.findByAccountId(id).size();
+    QString erreurLecture;
+    const Compte compte = m_comptes.findById(id,&erreurLecture);
+    if (!erreurLecture.isEmpty() || compte.isNull()) {
+        QMessageBox::warning(this,tr("Erreur"),erreurLecture.isEmpty()?tr("Compte introuvable."):erreurLecture); return;
+    }
+    const int nombreTransactions = m_transactions.findByAccountId(id,&erreurLecture).size();
+    if (!erreurLecture.isEmpty()) { QMessageBox::warning(this,tr("Erreur"),erreurLecture); return; }
 
     QString message = tr("Supprimer le compte « %1 » ?").arg(compte.nom());
     if (nombreTransactions > 0) {
         message += QStringLiteral("\n\n")
         + tr("Ses %n transaction(s) seront aussi supprimées.", nullptr, nombreTransactions);
     }
-    message += QStringLiteral("\n") + tr("Cette action est irréversible.");
+    message += QStringLiteral("\n") + tr("Les récurrences liées à ce compte seront également supprimées.") + QStringLiteral("\n") + tr("Cette action est irréversible.");
 
     const auto reponse = QMessageBox::question(this, tr("Supprimer le compte"), message,
                                                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);

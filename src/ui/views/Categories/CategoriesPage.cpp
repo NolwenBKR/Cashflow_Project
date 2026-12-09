@@ -589,7 +589,7 @@ void CategoriesPage::supprimerCategorie(int categoryId)
 
     const QString message = tr("Supprimer la catégorie « %1 » ?").arg(category.nom())
         + QStringLiteral("\n\n")
-        + tr("Les récurrences qui l'utilisent peuvent empêcher sa suppression.")
+        + tr("Les récurrences ou budgets qui l'utilisent empêchent sa suppression.")
         + QStringLiteral("\n")
         + tr("Cette action est irréversible.");
     if (QMessageBox::question(this, tr("Supprimer la catégorie"), message,

@@ -4,6 +4,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
+#include <QObject>
 
 namespace {
 void setError(QString *errorMessage, const QString &message)
@@ -44,6 +45,16 @@ bool CategoryRepository::update(const Category &category, QString *errorMessage)
         return false;
     }
 
+    // Un changement de type ne doit pas invalider les transactions, modèles ou budgets.
+    QSqlQuery garde(DatabaseManager::instance().database());
+    garde.prepare("SELECT 1 FROM categories c WHERE c.id=? AND c.type<>? AND ("
+                  "EXISTS(SELECT 1 FROM transactions t WHERE t.category_id=c.id) OR "
+                  "EXISTS(SELECT 1 FROM recurrences r WHERE r.category_id=c.id) OR "
+                  "EXISTS(SELECT 1 FROM budget_categories bc WHERE bc.category_id=c.id));");
+    garde.addBindValue(category.id()); garde.addBindValue(category.type());
+    if (!garde.exec()) { setError(errorMessage,garde.lastError().text()); return false; }
+    if (garde.next()) { setError(errorMessage,QObject::tr("Impossible de changer le type d’une catégorie utilisée par des transactions, des récurrences ou des budgets.")); return false; }
+    garde.finish();
     QSqlQuery query(DatabaseManager::instance().database());
     query.prepare("UPDATE categories SET nom = :nom, couleur = :couleur, type = :type WHERE id = :id;");
     query.bindValue(":id", category.id());
@@ -72,6 +83,12 @@ bool CategoryRepository::remove(int id, QString *errorMessage)
         return false;
     }
 
+    QSqlQuery garde(DatabaseManager::instance().database());
+    garde.prepare("SELECT 1 FROM budget_categories WHERE category_id=? LIMIT 1;");
+    garde.addBindValue(id);
+    if (!garde.exec()) { setError(errorMessage,garde.lastError().text()); return false; }
+    if (garde.next()) { setError(errorMessage,QObject::tr("Cette catégorie est utilisée dans un budget. Retirez-la du budget avant de la supprimer.")); return false; }
+    garde.finish();
     QSqlQuery query(DatabaseManager::instance().database());
     query.prepare("DELETE FROM categories WHERE id = :id;");
     query.bindValue(":id", id);
