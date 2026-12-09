@@ -181,6 +181,11 @@ QChart *graphiqueCamembert(const QList<Transaction> &periode,
                                              ? QObject::tr("Dépenses par catégorie : aucune dépense sur la période")
                                              : QObject::tr("Dépenses par catégorie"));
     graphique->addSeries(serie);
+    int index=0;
+    for (auto it=parCategorie.constBegin(); it!=parCategorie.constEnd(); ++it,++index) {
+        const QColor couleur(categories.value(it.key()).couleur());
+        if (couleur.isValid()) serie->slices().at(index)->setColor(couleur);
+    }
     graphique->legend()->setAlignment(Qt::AlignRight);
     return graphique;
 }
@@ -211,7 +216,7 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
         *revenus << double(r);
         *depenses << double(d);
         maximum = qMax(maximum, qMax(r, d));
-        mois << QLocale(QLocale::French).toString(m, QStringLiteral("MMM"));
+        mois << QLocale(QLocale::French).toString(m, QStringLiteral("MMM yyyy"));
         debutsMois.append(m);
         m = m.addMonths(1);
     }
@@ -243,6 +248,8 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
 
     QChart *graphique = nouveauGraphique(QObject::tr("Revenus vs dépenses"));
     graphique->addSeries(serie);
+    revenus->setColor(QColor(QStringLiteral("#0F766E")));
+    depenses->setColor(QColor(QStringLiteral("#B42318")));
 
     auto *axeX = new QBarCategoryAxis;
     axeX->append(mois);
@@ -314,6 +321,7 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
 
     QChart *graphique = nouveauGraphique(QObject::tr("Évolution du solde"));
     graphique->addSeries(courbe);
+    courbe->setColor(QColor(QStringLiteral("#0F766E")));
     graphique->legend()->hide();
 
     auto *axeX = new QDateTimeAxis;
