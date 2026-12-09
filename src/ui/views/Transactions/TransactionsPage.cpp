@@ -26,7 +26,6 @@
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
-#include <QPalette>
 #include <QPoint>
 #include <QPushButton>
 #include <QPair>
@@ -44,8 +43,7 @@ constexpr int TransactionsPerPage = 10;
 
 void setButtonIcon(QPushButton *button, const QString &iconName, const QSize &size = QSize(16, 16))
 {
-    button->setIcon(Icon::createQIcon(iconName, button->palette().color(QPalette::ButtonText), size));
-    button->setIconSize(size);
+    Icon::setThemedButtonIcon(button, iconName, size);
 }
 
 QLabel *createFilterLabel(const QString &text, QWidget *parent)
@@ -81,6 +79,7 @@ void populateFilterMenu(QMenu *menu,
         action->setChecked(selected.contains(option.first));
 
         auto *row = new QWidget(menu);
+        row->setProperty("role", QStringLiteral("filter-menu-option"));
         auto *layout = new QHBoxLayout(row);
         layout->setContentsMargins(8, 4, 8, 4);
         layout->setSpacing(8);
@@ -161,19 +160,14 @@ void TransactionsPage::buildUi()
         tr("Suivez vos revenus et dépenses. Utilisez les filtres pour retrouver une opération."),
         this);
 
-    auto *btnImporter = new QPushButton(tr("Importer"), this);
-    auto *btnExporter = new QPushButton(tr("Exporter"), this);
+    auto *btnExporter = new QPushButton(tr("Importer / Exporter"), this);
     auto *btnAjouter = new QPushButton(tr("Nouvelle transaction"), this);
-    btnImporter->setProperty("variant", QStringLiteral("secondary"));
     btnExporter->setProperty("variant", QStringLiteral("secondary"));
     btnAjouter->setProperty("variant", QStringLiteral("primary"));
-    setButtonIcon(btnImporter, QStringLiteral("arrow-down-to-line"));
     setButtonIcon(btnExporter, QStringLiteral("download"));
     setButtonIcon(btnAjouter, QStringLiteral("plus"));
-    btnImporter->setCursor(Qt::PointingHandCursor);
     btnExporter->setCursor(Qt::PointingHandCursor);
     btnAjouter->setCursor(Qt::PointingHandCursor);
-    entete->actionsLayout()->addWidget(btnImporter);
     entete->actionsLayout()->addWidget(btnExporter);
     entete->actionsLayout()->addWidget(btnAjouter);
 
@@ -186,9 +180,10 @@ void TransactionsPage::buildUi()
     m_filtreTexte = new QLineEdit(filtres);
     m_filtreTexte->setPlaceholderText(tr("Rechercher une description..."));
     m_filtreTexte->setClearButtonEnabled(true);
-    m_filtreTexte->addAction(
-        Icon::createQIcon(QStringLiteral("search"), QColor(QStringLiteral("#9AA8A7")), QSize(16, 16)),
-        QLineEdit::LeadingPosition);
+    auto *iconeRecherche = new QAction(m_filtreTexte);
+    m_filtreTexte->addAction(iconeRecherche, QLineEdit::LeadingPosition);
+    Icon::setThemedActionIcon(iconeRecherche, m_filtreTexte,
+                              QStringLiteral("search"), QSize(16, 16), true);
 
     m_dateDebutActive = new QCheckBox(tr("Du"), filtres);
     m_dateFinActive = new QCheckBox(tr("Au"), filtres);
@@ -252,6 +247,9 @@ void TransactionsPage::buildUi()
     m_menuCompte = new QMenu(m_filtreCompte);
     m_menuCategorie = new QMenu(m_filtreCategorie);
     m_menuEtiquette = new QMenu(m_filtreEtiquette);
+    for (QMenu *menu : {m_menuCompte, m_menuCategorie, m_menuEtiquette}) {
+        menu->setProperty("role", QStringLiteral("filter-menu"));
+    }
     for (QPushButton *button : {m_filtreCompte, m_filtreCategorie, m_filtreEtiquette}) {
         button->setProperty("variant", QStringLiteral("secondary"));
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -344,7 +342,7 @@ void TransactionsPage::buildUi()
     TableColumn<Transaction> cDate;
     cDate.title = tr("DATE");
     cDate.resizeMode = QHeaderView::Fixed;
-    cDate.fixedWidth = 94;
+    cDate.fixedWidth = 118;
     cDate.textValue = [](const Transaction &t, int) {
         return t.date().toString(QStringLiteral("dd/MM/yyyy"));
     };
@@ -358,7 +356,7 @@ void TransactionsPage::buildUi()
     TableColumn<Transaction> cCat;
     cCat.title = tr("CATÉGORIE");
     cCat.resizeMode = QHeaderView::Fixed;
-    cCat.fixedWidth = 125;
+    cCat.fixedWidth = 175;
     cCat.renderCell = [this](const Transaction &t, int, QWidget *parent) -> QWidget * {
         auto *cell = new QWidget(parent);
         cell->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -512,9 +510,6 @@ void TransactionsPage::buildUi()
     layout->addWidget(carteTableau, 1);
 
     connect(btnAjouter, &QPushButton::clicked, this, &TransactionsPage::onAjouter);
-    connect(btnImporter, &QPushButton::clicked, this, [] {
-        AppRouter::instance().navigateTo(QStringLiteral("import_export"));
-    });
     connect(btnExporter, &QPushButton::clicked, this, [] {
         AppRouter::instance().navigateTo(QStringLiteral("import_export"));
     });
@@ -742,7 +737,8 @@ void TransactionsPage::appliquerFiltres()
               [](const Transaction &a, const Transaction &b) {
                   if (a.date() != b.date()) return a.date() > b.date();
                   if (a.time() != b.time()) return a.time() > b.time();
-                  return a.id() > b.id();
+                  // There is no created_at column; the auto-increment id tracks insertion order.
+                  // return a.id() > b.id();
               });
 
     const int nombrePages = qMax(1, (m_affichees.size() + TransactionsPerPage - 1) / TransactionsPerPage);

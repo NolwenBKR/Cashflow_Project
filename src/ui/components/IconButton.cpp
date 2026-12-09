@@ -4,8 +4,6 @@
 
 #include <QDebug>
 #include <QEvent>
-#include <QPalette>
-#include <QVariant>
 
 IconButton::IconButton(const QString &iconName,
                        const QString &accessibleName,
@@ -39,9 +37,19 @@ void IconButton::changeEvent(QEvent *event)
     }
 }
 
+void IconButton::enterEvent(QEvent *event)
+{
+    QPushButton::enterEvent(event);
+    refreshIcon();
+}
+
+void IconButton::leaveEvent(QEvent *event)
+{
+    QPushButton::leaveEvent(event);
+    refreshIcon();
+}
+
 void IconButton::refreshIcon()
 {
-    setIcon(Icon::createQIcon(m_iconName,
-                              palette().color(QPalette::ButtonText),
-                              m_iconSize));
+    Icon::setThemedButtonIcon(this, m_iconName, m_iconSize);
 }

@@ -1,15 +1,69 @@
 #include "Icon.h"
 
+#include "../utils/theme.h"
+
+#include <QAbstractButton>
+#include <QAction>
+#include <QApplication>
 #include <QDebug>
 #include <QFile>
 #include <QIcon>
 #include <QPainter>
 #include <QPaintEvent>
-#include <QPalette>
 #include <QPixmap>
+#include <QSet>
 #include <QSvgRenderer>
+#include <QVariant>
 
 namespace {
+
+const char *ThemedIconNameProperty = "_cashflowThemedIconName";
+const char *ThemedIconSizeProperty = "_cashflowThemedIconSize";
+const char *ThemedIconMutedProperty = "_cashflowThemedIconMuted";
+
+QColor themedIconColor(const QWidget *context, bool muted = false)
+{
+    const bool dark = Theme::courant() == Theme::Mode::Sombre;
+    if (muted) {
+        return dark ? QColor(QStringLiteral("#6B7B7A"))
+                    : QColor(QStringLiteral("#9AA8A7"));
+    }
+
+    for (const QWidget *widget = context; widget; widget = widget->parentWidget()) {
+        const QString role = widget->property("role").toString();
+        const QString variant = widget->property("variant").toString();
+
+        if (role == QLatin1String("icon-btn")) {
+            const auto *button = qobject_cast<const QAbstractButton *>(widget);
+            if (button && button->underMouse()) {
+                return dark ? QColor(QStringLiteral("#FFFFFF"))
+                            : QColor(QStringLiteral("#13201F"));
+            }
+            return dark ? QColor(QStringLiteral("#9FB0AE"))
+                        : QColor(QStringLiteral("#5B6B6A"));
+        }
+
+        if (variant == QLatin1String("primary")) {
+            if (!widget->isEnabled()) {
+                return dark ? QColor(QStringLiteral("#6B7B7A"))
+                            : QColor(QStringLiteral("#9AA8A7"));
+            }
+            return dark ? QColor(QStringLiteral("#0E1C1B"))
+                        : QColor(QStringLiteral("#FFFFFF"));
+        }
+
+        if (variant == QLatin1String("secondary")) {
+            if (!widget->isEnabled() && !dark) {
+                return QColor(QStringLiteral("#9AA8A7"));
+            }
+            return dark ? QColor(QStringLiteral("#E6EEED"))
+                        : QColor(QStringLiteral("#13201F"));
+        }
+    }
+
+    return dark ? QColor(QStringLiteral("#E6EEED"))
+                : QColor(QStringLiteral("#13201F"));
+}
 
 QByteArray svgData(const QString &name, const QColor &color)
 {
@@ -72,7 +126,7 @@ Icon::Icon(const QString &name, const QSize &size, QWidget *parent)
     : QWidget(parent)
     , m_name(name)
     , m_iconSize(size)
-    , m_color(palette().color(QPalette::WindowText))
+    , m_color(themedIconColor(this))
 {
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     if (!validSize(m_iconSize)) {
@@ -189,14 +243,74 @@ QIcon Icon::createQIcon(const QString &name,
     return icon;
 }
 
+void Icon::setThemedButtonIcon(QAbstractButton *button, const QString &name, const QSize &size)
+{
+    if (!button) {
+        qWarning() << "Cannot set a themed icon on a null button.";
+        return;
+    }
+
+    button->setProperty(ThemedIconNameProperty, name);
+    button->setProperty(ThemedIconSizeProperty, size);
+    button->setIconSize(size);
+    button->setIcon(createQIcon(name, themedIconColor(button), size));
+}
+
+void Icon::setThemedActionIcon(QAction *action,
+                               const QWidget *context,
+                               const QString &name,
+                               const QSize &size,
+                               bool muted)
+{
+    if (!action || !context) {
+        qWarning() << "Cannot set a themed action icon without an action and context.";
+        return;
+    }
+
+    action->setProperty(ThemedIconNameProperty, name);
+    action->setProperty(ThemedIconSizeProperty, size);
+    action->setProperty(ThemedIconMutedProperty, muted);
+    action->setIcon(createQIcon(name, themedIconColor(context, muted), size));
+}
+
+void Icon::refreshThemedIcons()
+{
+    QSet<QAction *> refreshedActions;
+    const QWidgetList widgets = QApplication::allWidgets();
+    for (QWidget *widget : widgets) {
+        if (auto *icon = dynamic_cast<Icon *>(widget)) {
+            icon->refreshColorFromTheme();
+        }
+
+        if (auto *button = qobject_cast<QAbstractButton *>(widget)) {
+            const QString name = button->property(ThemedIconNameProperty).toString();
+            if (!name.isEmpty()) {
+                setThemedButtonIcon(
+                    button, name, button->property(ThemedIconSizeProperty).toSize());
+            }
+        }
+
+        for (QAction *action : widget->actions()) {
+            if (refreshedActions.contains(action)) {
+                continue;
+            }
+            const QString name = action->property(ThemedIconNameProperty).toString();
+            if (!name.isEmpty()) {
+                setThemedActionIcon(action, widget, name,
+                                    action->property(ThemedIconSizeProperty).toSize(),
+                                    action->property(ThemedIconMutedProperty).toBool());
+                refreshedActions.insert(action);
+            }
+        }
+    }
+}
+
 void Icon::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
     if ((event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)
         && m_usePaletteColor) {
-        m_color = palette().color(QPalette::WindowText);
-        loadRenderer();
-        update();
+        refreshColorFromTheme();
     }
 }
 
@@ -225,4 +339,14 @@ bool Icon::loadRenderer()
         return false;
     }
     return true;
+}
+
+void Icon::refreshColorFromTheme()
+{
+    if (!m_usePaletteColor) {
+        return;
+    }
+    m_color = themedIconColor(this);
+    loadRenderer();
+    update();
 }

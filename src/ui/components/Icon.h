@@ -10,6 +10,8 @@
 
 class QIcon;
 class QPaintEvent;
+class QAction;
+class QAbstractButton;
 
 class Icon : public QWidget
 {
@@ -34,6 +36,15 @@ public:
                              const QColor &normalColor,
                              const QColor &selectedColor,
                              const QSize &size);
+    static void setThemedButtonIcon(QAbstractButton *button,
+                                    const QString &name,
+                                    const QSize &size = QSize(20, 20));
+    static void setThemedActionIcon(QAction *action,
+                                    const QWidget *context,
+                                    const QString &name,
+                                    const QSize &size = QSize(20, 20),
+                                    bool muted = false);
+    static void refreshThemedIcons();
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -41,6 +52,7 @@ protected:
 
 private:
     bool loadRenderer();
+    void refreshColorFromTheme();
 
     QString m_name;
     QSize m_iconSize;

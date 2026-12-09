@@ -13,6 +13,18 @@ QStackedWidget#stackedPages {
     background: #0F1A19;
 }
 
+QMenu[role="filter-menu"] {
+    background-color: #0F1A19;
+    color: #E6EEED;
+    border: 1px solid #2A3F3C;
+    border-radius: 8px;
+    padding: 4px;
+}
+
+QWidget[role="filter-menu-option"] {
+    background-color: #0F1A19;
+}
+
 QFrame#sidebar {
     background: #0A1312;
     border-right: 1px solid #1E3330;

@@ -17,6 +17,8 @@ public:
 
 protected:
     void changeEvent(QEvent *event) override;
+    void enterEvent(QEvent *event) override;
+    void leaveEvent(QEvent *event) override;
 
 private:
     void refreshIcon();
