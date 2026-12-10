@@ -13,6 +13,7 @@
 #include <QIcon>
 #include <QMessageBox>
 #include <QStandardPaths>
+#include <QTranslator>
 
 int main(int argc, char *argv[])
 {
@@ -32,6 +33,19 @@ int main(int argc, char *argv[])
     if (!OpenSslHelper::prepareRuntime(&openSslError)) {
         qWarning() << openSslError;
     }
+
+    // Traduction
+    QTranslator translator;
+    QString language = "en"; // Langue par défaut
+
+       if (language == "fr") {
+           translator.load(":/translations/cashflood_fr.qm");
+       } else {
+           translator.load(":/translations/cashflood_en.qm");
+       }
+
+       a.installTranslator(&translator);
+
 
     AppRouter::instance().init(buildAppRoutes());
 
