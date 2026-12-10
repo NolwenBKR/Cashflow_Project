@@ -164,6 +164,8 @@ TransactionsPage::TransactionsPage(const QVariantMap &initialFilters, QWidget *p
     }
 
     buildUi();
+    if (initialFilters.value(QStringLiteral("depensesSeulement")).toBool())
+        m_btnTypeDepenses->click();
     connect(&DataNotifier::instance(), &DataNotifier::donneesModifiees,
             this, &TransactionsPage::rafraichir);
     rafraichir();
@@ -208,6 +210,7 @@ void TransactionsPage::buildUi()
     filtresLayout->setSpacing(8);
 
     m_filtreTexte = new QLineEdit(filtres);
+    m_filtreTexte->setObjectName(QStringLiteral("txTexte"));
     m_filtreTexte->setPlaceholderText(tr("Rechercher une description..."));
     m_filtreTexte->setClearButtonEnabled(true);
     auto *iconeRecherche = new QAction(m_filtreTexte);
@@ -216,11 +219,15 @@ void TransactionsPage::buildUi()
                               QStringLiteral("search"), QSize(16, 16), true);
 
     m_dateDebutActive = new QCheckBox(tr("Du"), filtres);
+    m_dateDebutActive->setObjectName(QStringLiteral("txDebutActif"));
     m_dateFinActive = new QCheckBox(tr("Au"), filtres);
+    m_dateFinActive->setObjectName(QStringLiteral("txFinActive"));
     m_dateDebutActive->setToolTip(tr("Activer la date de début"));
     m_dateFinActive->setToolTip(tr("Activer la date de fin"));
     m_dateDebut = new QDateEdit(QDate::currentDate(), filtres);
+    m_dateDebut->setObjectName(QStringLiteral("txDebut"));
     m_dateFin = new QDateEdit(QDate::currentDate(), filtres);
+    m_dateFin->setObjectName(QStringLiteral("txFin"));
     for (QDateEdit *d : {m_dateDebut, m_dateFin}) {
         d->setCalendarPopup(true);
         d->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
@@ -275,8 +282,11 @@ void TransactionsPage::buildUi()
     m_filtreCategorie = new QPushButton(tr("Toutes les catégories"), m_filtresAvances);
     m_filtreEtiquette = new QPushButton(tr("Toutes les étiquettes"), m_filtresAvances);
     m_menuCompte = new QMenu(m_filtreCompte);
+    m_menuCompte->setObjectName(QStringLiteral("txComptes"));
     m_menuCategorie = new QMenu(m_filtreCategorie);
+    m_menuCategorie->setObjectName(QStringLiteral("txCategories"));
     m_menuEtiquette = new QMenu(m_filtreEtiquette);
+    m_menuEtiquette->setObjectName(QStringLiteral("txEtiquettes"));
     for (QMenu *menu : {m_menuCompte, m_menuCategorie, m_menuEtiquette}) {
         menu->setProperty("role", QStringLiteral("filter-menu"));
     }
@@ -305,6 +315,9 @@ void TransactionsPage::buildUi()
     m_btnTypeTous = creerBoutonType(tr("Tous"));
     m_btnTypeRevenus = creerBoutonType(tr("Revenus"));
     m_btnTypeDepenses = creerBoutonType(tr("Dépenses"));
+    m_btnTypeTous->setObjectName(QStringLiteral("txTous"));
+    m_btnTypeRevenus->setObjectName(QStringLiteral("txRevenus"));
+    m_btnTypeDepenses->setObjectName(QStringLiteral("txDepenses"));
     m_btnTypeTous->setChecked(true);
 
     auto *typeLayout = new QHBoxLayout;
@@ -315,12 +328,14 @@ void TransactionsPage::buildUi()
     typeLayout->addWidget(m_btnTypeDepenses);
 
     m_montantMin = new QSpinBox(m_filtresAvances);
+    m_montantMin->setObjectName(QStringLiteral("txMin"));
     m_montantMin->setRange(0, 2000000000);
     m_montantMin->setSpecialValueText(QStringLiteral("0"));
     m_montantMin->setSuffix(tr(" FCFA"));
     m_montantMin->setGroupSeparatorShown(true);
 
     m_montantMax = new QSpinBox(m_filtresAvances);
+    m_montantMax->setObjectName(QStringLiteral("txMax"));
     m_montantMax->setRange(0, 2000000000);
     m_montantMax->setSpecialValueText(tr("Illimité"));
     m_montantMax->setSuffix(tr(" FCFA"));
@@ -517,9 +532,12 @@ void TransactionsPage::buildUi()
 
     auto *pagination = new QHBoxLayout;
     m_infoPagination = new QLabel(this);
+    m_infoPagination->setObjectName(QStringLiteral("txPagination"));
     m_infoPagination->setProperty("role", QStringLiteral("muted"));
     m_btnPrecedent = new QPushButton(tr("Précédent"), this);
+    m_btnPrecedent->setObjectName(QStringLiteral("txPrecedent"));
     m_btnSuivant = new QPushButton(tr("Suivant"), this);
+    m_btnSuivant->setObjectName(QStringLiteral("txSuivant"));
     m_btnPrecedent->setProperty("variant", QStringLiteral("secondary"));
     m_btnSuivant->setProperty("variant", QStringLiteral("secondary"));
     setButtonIcon(m_btnPrecedent, QStringLiteral("chevron-left"));

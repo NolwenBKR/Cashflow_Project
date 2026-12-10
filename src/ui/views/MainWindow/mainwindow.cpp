@@ -26,20 +26,7 @@ constexpr int RouteNameRole = Qt::UserRole + 1;
 #include <QComboBox>
 #include <QSize>
 #include "../../utils/theme.h"
-/* namespace {
 
-// Page vide en attendant la vraie page du membre concerné
-QWidget *pageAVenir(const QString &titre, QWidget *parent)
-{
-    auto *page = new QWidget(parent);
-    auto *layout = new QVBoxLayout(page);
-    auto *label = new QLabel(titre + QStringLiteral("\nPage à venir"), page);
-    label->setAlignment(Qt::AlignCenter);
-    layout->addWidget(label);
-    return page;
-}
-
-} // namespace */
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)

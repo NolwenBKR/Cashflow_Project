@@ -28,8 +28,7 @@ int main(int argc, char *argv[])
 
     QString fontError;
     if (!FontHelper::loadApplicationFonts(&fontError)) {
-        QMessageBox::critical(nullptr, QObject::tr("Erreur"), fontError);
-        return 1;
+        qWarning() << fontError; // Les polices système restent utilisables.
     }
 
     QString openSslError;

@@ -98,6 +98,7 @@ void ouvrirTransactions(const QDate &debut, const QDate &fin, const QList<int> &
     QVariantMap params;
     if (!categoryIds.isEmpty()) {
         params.insert(QStringLiteral("categoryIds"), categories);
+        params.insert(QStringLiteral("depensesSeulement"), true);
     }
     params.insert(QStringLiteral("dateStart"), debut.toString(Qt::ISODate));
     params.insert(QStringLiteral("dateEnd"), fin.toString(Qt::ISODate));
@@ -180,6 +181,11 @@ QChart *graphiqueCamembert(const QList<Transaction> &periode,
                                              ? QObject::tr("Dépenses par catégorie : aucune dépense sur la période")
                                              : QObject::tr("Dépenses par catégorie"));
     graphique->addSeries(serie);
+    int index=0;
+    for (auto it=parCategorie.constBegin(); it!=parCategorie.constEnd(); ++it,++index) {
+        const QColor couleur(categories.value(it.key()).couleur());
+        if (couleur.isValid()) serie->slices().at(index)->setColor(couleur);
+    }
     graphique->legend()->setAlignment(Qt::AlignRight);
     return graphique;
 }
@@ -210,7 +216,7 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
         *revenus << double(r);
         *depenses << double(d);
         maximum = qMax(maximum, qMax(r, d));
-        mois << QLocale(QLocale::French).toString(m, QStringLiteral("MMM"));
+        mois << QLocale(QLocale::French).toString(m, QStringLiteral("MMM yyyy"));
         debutsMois.append(m);
         m = m.addMonths(1);
     }
@@ -242,6 +248,8 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
 
     QChart *graphique = nouveauGraphique(QObject::tr("Revenus vs dépenses"));
     graphique->addSeries(serie);
+    revenus->setColor(QColor(QStringLiteral("#0F766E")));
+    depenses->setColor(QColor(QStringLiteral("#B42318")));
 
     auto *axeX = new QBarCategoryAxis;
     axeX->append(mois);
@@ -313,6 +321,7 @@ QChart *graphiqueCourbe(QList<Transaction> periode, qint64 soldeDepart, const QD
 
     QChart *graphique = nouveauGraphique(QObject::tr("Évolution du solde"));
     graphique->addSeries(courbe);
+    courbe->setColor(QColor(QStringLiteral("#0F766E")));
     graphique->legend()->hide();
 
     auto *axeX = new QDateTimeAxis;
@@ -365,6 +374,7 @@ RapportsPage::RapportsPage(QWidget *parent)
     groupePeriodesLayout->setContentsMargins(3, 3, 3, 3);
     groupePeriodesLayout->setSpacing(2);
     m_groupePeriodes = new QButtonGroup(this);
+    m_groupePeriodes->setObjectName(QStringLiteral("rapportChoixPeriode"));
     const QStringList periodes = {
         tr("Mois"), tr("Trimestre"), tr("6 mois"), tr("Année"), tr("Personnalisé")
     };
@@ -395,6 +405,7 @@ RapportsPage::RapportsPage(QWidget *parent)
 
     datesPersonnaliseesLayout->addWidget(new QLabel(tr("Du"), m_datesPersonnalisees));
     m_dateDebutPersonnalisee = new QDateEdit(m_datesPersonnalisees);
+    m_dateDebutPersonnalisee->setObjectName(QStringLiteral("rapportDebut"));
     m_dateDebutPersonnalisee->setCalendarPopup(true);
     m_dateDebutPersonnalisee->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
     m_dateDebutPersonnalisee->setDateRange(QDate(1900, 1, 1), aujourdhui);
@@ -403,6 +414,7 @@ RapportsPage::RapportsPage(QWidget *parent)
 
     datesPersonnaliseesLayout->addWidget(new QLabel(tr("au"), m_datesPersonnalisees));
     m_dateFinPersonnalisee = new QDateEdit(m_datesPersonnalisees);
+    m_dateFinPersonnalisee->setObjectName(QStringLiteral("rapportFin"));
     m_dateFinPersonnalisee->setCalendarPopup(true);
     m_dateFinPersonnalisee->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
     m_dateFinPersonnalisee->setDateRange(debutSixMois, aujourdhui);

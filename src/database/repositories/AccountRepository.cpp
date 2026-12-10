@@ -4,6 +4,8 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
+#include <QSet>
+#include <QObject>
 
 namespace {
 void setError(QString *errorMessage, const QString &message)
@@ -192,6 +194,20 @@ bool AccountRepository::updateOrder(const QList<int> &idsDansLOrdre, QString *er
     if (!db.isOpen()) {
         setError(errorMessage, "La base de donnees n'est pas ouverte.");
         return false;
+    }
+
+    // Refuser une liste partielle, des identifiants inconnus ou répétés.
+    QSet<int> attendus;
+    QSqlQuery lecture(db.database());
+    if (!lecture.exec("SELECT id FROM accounts;")) {
+        setError(errorMessage,lecture.lastError().text()); return false;
+    }
+    while (lecture.next()) attendus.insert(lecture.value(0).toInt());
+    lecture.finish();
+    QSet<int> fournis;
+    for (int id : idsDansLOrdre) fournis.insert(id);
+    if (fournis != attendus || fournis.size()!=idsDansLOrdre.size()) {
+        setError(errorMessage,QObject::tr("L’ordre doit contenir chaque compte exactement une fois.")); return false;
     }
 
     // Tout l'ordre change, ou rien : on travaille dans une transaction SQL

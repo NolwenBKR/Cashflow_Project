@@ -379,6 +379,7 @@ void BudgetsPage::ouvrirTransactions(const QList<int> &categoryIds,
 
     QVariantMap params;
     params.insert(QStringLiteral("categoryIds"), categories);
+    params.insert(QStringLiteral("depensesSeulement"), true);
     if (dateDebut.isValid()) {
         params.insert(QStringLiteral("dateStart"), dateDebut.toString(Qt::ISODate));
     }

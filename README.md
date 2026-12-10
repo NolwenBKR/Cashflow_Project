@@ -5,7 +5,7 @@ Application de gestion financière personnelle en C++11, Qt Widgets et SQLite. P
 ## Environnement de référence
 
 - Qt **5.12.12** (version recommandée), kit Desktop 64 bits.
-- Modules Qt Core, GUI, Widgets, SQL avec pilote QSQLITE, Charts et Network.
+- Modules Qt Core, GUI, Widgets, SQL avec pilote QSQLITE, Charts, Network et SVG.
 - Qt Creator, qmake, compilateur C++ compatible avec C++11, make (Linux) ou outil correspondant au kit Windows.
 - Internet nécessaire uniquement pour le suivi boursier et l'installation des dépendances.
 
@@ -80,3 +80,11 @@ La page Paramètres permet également de saisir ou d'oublier la clé pour la ses
 ## Transactions et récurrences
 
 Les transactions sont filtrables par compte, catégorie, type, période, montants et texte (libellé ou description). Au démarrage, les échéances actives jusqu'à la date du jour sont générées automatiquement avec leur date prévue. Une transaction déjà liée à la même récurrence et à la même date n'est pas recréée. La génération et l'avancement du calendrier sont atomiques. Le jour choisi (dont le 31 et le 29 février) est conservé pour les mois et années suivants. La catégorie détermine le type revenu/dépense. La validation anticipée demande confirmation. Les échéances en pause ou après la date de fin ne sont pas générées. Le garde-fou de 10 000 occurrences interrompt et annule une génération excessive. Une ancienne récurrence conserve comme ancrage sa prochaine date existante lors de la migration.
+
+## Intégrité des données
+
+Une catégorie utilisée par une transaction, une récurrence ou un budget ne peut pas changer de type. Les catégories liées à un budget ne peuvent pas être supprimées avant retrait du lien. Les budgets nécessitent un plafond positif, une période valide et au moins une catégorie de dépenses. Les transactions nécessitent une date, un libellé et un montant strictement positif. La suppression d’un compte supprime également ses transactions et ses récurrences, après confirmation.
+
+## Interface améliorée (intégration PR #22)
+
+Qt SVG est nécessaire aux icônes. Les transactions affichent dix lignes par page et permettent de sélectionner plusieurs comptes, catégories ou étiquettes. Les rapports proposent des périodes supplémentaires et des liens vers les transactions. Les résultats de la recette de la version précédente ne constituent pas une validation de cette nouvelle interface.

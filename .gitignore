@@ -83,3 +83,31 @@ Thumbs.db
 /cashflow_correctifs.py
 /cashflow_edna_v2.py
 /cashflow_andre_fix.py
+
+# Données privées et secrets locaux (ne jamais versionner)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+__pycache__/
+.venv/
+# Compilations locales et scripts de recette externes
+/build-*/
+/CashflowProject
+/Cashflood
+/test_cashflow_global*.py
+/test_justine*.py
+/test_aurlane*.py
+/rapport_global.txt
+/rapport_integration.txt

@@ -4,6 +4,8 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
+#include <QObject>
+#include <QSet>
 
 namespace {
 void setError(QString *errorMessage, const QString &message)
@@ -11,6 +13,31 @@ void setError(QString *errorMessage, const QString &message)
     if (errorMessage) {
         *errorMessage = message;
     }
+}
+
+bool validerBudget(const Budget &budget, QString *errorMessage)
+{
+    if (budget.nom().trimmed().isEmpty() || budget.plafond()<=0 ||
+        !budget.dateDebut().isValid() || !budget.dateFin().isValid() ||
+        budget.dateDebut()>budget.dateFin() || budget.categoryIds().isEmpty() ||
+        budget.seuilAlerte()<0 || budget.seuilAlerte()>100) {
+        setError(errorMessage,QObject::tr("Budget invalide : vérifiez le nom, le plafond, les dates, le seuil et les catégories."));
+        return false;
+    }
+    QSet<int> ids;
+    QSqlQuery q(DatabaseManager::instance().database());
+    q.prepare("SELECT type FROM categories WHERE id=?;");
+    for (int id : budget.categoryIds()) {
+        if (ids.contains(id)) { setError(errorMessage,QObject::tr("Catégorie répétée dans le budget.")); return false; }
+        ids.insert(id);
+        q.bindValue(0,id);
+        if (!q.exec()) { setError(errorMessage,q.lastError().text()); return false; }
+        if (!q.next() || q.value(0).toString()!=QLatin1String("depense")) {
+            setError(errorMessage,QObject::tr("Un budget doit être associé à des catégories de dépenses existantes.")); return false;
+        }
+        q.finish();
+    }
+    return true;
 }
 
 const QString SELECT_BUDGETS = R"(
@@ -82,6 +109,8 @@ bool BudgetRepository::create(Budget &budget, QString *errorMessage)
         return false;
     }
 
+    if (!validerBudget(budget,errorMessage)) return false;
+
     // Le budget et ses categories sont enregistres ensemble, ou pas du tout
     if (!db.beginTransaction()) {
         setError(errorMessage, db.lastError());
@@ -130,6 +159,8 @@ bool BudgetRepository::update(const Budget &budget, QString *errorMessage)
         setError(errorMessage, "La base de donnees n'est pas ouverte.");
         return false;
     }
+
+    if (!validerBudget(budget,errorMessage)) return false;
 
     if (!db.beginTransaction()) {
         setError(errorMessage, db.lastError());

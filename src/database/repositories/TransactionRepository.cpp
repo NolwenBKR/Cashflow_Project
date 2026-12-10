@@ -7,6 +7,7 @@
 #include <QSet>
 #include <QHash>
 #include <QVariant>
+#include <QObject>
 
 namespace {
 void setError(QString *errorMessage, const QString &message)
@@ -14,6 +15,16 @@ void setError(QString *errorMessage, const QString &message)
     if (errorMessage) {
         *errorMessage = message;
     }
+}
+
+bool validerTransaction(const Transaction &t, QString *erreur)
+{
+    if (!t.date().isValid() || t.nom().trimmed().isEmpty() || t.montant()<=0 ||
+        t.accountId()<=0 || t.categoryId()<=0) {
+        setError(erreur,QObject::tr("Transaction invalide : vérifiez le libellé, la date, le montant, le compte et la catégorie."));
+        return false;
+    }
+    return true;
 }
 
 // Un SAVEPOINT fonctionne seul ou dans une transaction externe (import, recurrence).
@@ -146,6 +157,7 @@ bool TransactionRepository::create(Transaction &transaction, QString *errorMessa
         setError(errorMessage, "La base de donnees n'est pas ouverte.");
         return false;
     }
+    if (!validerTransaction(transaction,errorMessage)) return false;
     TransactionSavepoint savepoint(db.database());
     if (!savepoint.begin(errorMessage)) {
         return false;
@@ -195,6 +207,7 @@ bool TransactionRepository::update(const Transaction &transaction, QString *erro
         setError(errorMessage, "La base de donnees n'est pas ouverte.");
         return false;
     }
+    if (!validerTransaction(transaction,errorMessage)) return false;
     TransactionSavepoint savepoint(db.database());
     if (!savepoint.begin(errorMessage)) {
         return false;
