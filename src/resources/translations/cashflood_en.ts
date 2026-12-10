@@ -2713,6 +2713,41 @@ Balance: %2</translation>
         <source>Application de gestion financière personnelle · Version 1.0 · C++ / Qt / SQLite · Projet académique 2026-2027.</source>
         <translation>Personal finance management application · Version 1.0 · C++ / Qt / SQLite · Academic project 2026–2027.</translation>
     </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="145"/>
+        <source>Langue</source>
+        <translation>Language</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="146"/>
+        <source>La langue est appliquée immédiatement.</source>
+        <translation>The language is applied immediately.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="151"/>
+        <source>Français</source>
+        <translation>French</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="154"/>
+        <source>Anglais</source>
+        <translation>English</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="139"/>
+        <source>Redémarrage nécessaire</source>
+        <translation>Restart Required</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="140"/>
+        <source>L’application va devoir redémarrer pour appliquer la nouvelle langue. Voulez-vous redémarrer maintenant ?</source>
+        <translation>The application must restart to apply the new language. Restart now?</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="154"/>
+        <source>Impossible d’enregistrer la préférence de langue.</source>
+        <translation>Unable to save the language preference.</translation>
+    </message>
 </context>
 <context>
     <name>TableauDeBordPage</name>

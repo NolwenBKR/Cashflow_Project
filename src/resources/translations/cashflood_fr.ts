@@ -2675,6 +2675,41 @@ Solde : %2</source>
         <source>Application de gestion financière personnelle · Version 1.0 · C++ / Qt / SQLite · Projet académique 2026-2027.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="145"/>
+        <source>Langue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="146"/>
+        <source>La langue est appliquée immédiatement.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="151"/>
+        <source>Français</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="154"/>
+        <source>Anglais</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="139"/>
+        <source>Redémarrage nécessaire</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="140"/>
+        <source>L’application va devoir redémarrer pour appliquer la nouvelle langue. Voulez-vous redémarrer maintenant ?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/Settings/SettingsPage.cpp" line="154"/>
+        <source>Impossible d’enregistrer la préférence de langue.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>TableauDeBordPage</name>

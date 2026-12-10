@@ -12,7 +12,10 @@
 #include <QDir>
 #include <QIcon>
 #include <QMessageBox>
+#include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QTranslator>
 
 int main(int argc, char *argv[])
@@ -36,15 +39,17 @@ int main(int argc, char *argv[])
 
     // Traduction
     QTranslator translator;
-    QString language = "en"; // Langue par défaut
+    QSettings settings;
+    const QString language =
+        settings.value(QStringLiteral("language"), QStringLiteral("en")).toString();
 
-       if (language == "fr") {
-           translator.load(":/translations/cashflood_fr.qm");
-       } else {
-           translator.load(":/translations/cashflood_en.qm");
-       }
+    if (language == QLatin1String("fr")) {
+        translator.load(QStringLiteral(":/translations/cashflood_fr.qm"));
+    } else {
+        translator.load(QStringLiteral(":/translations/cashflood_en.qm"));
+    }
 
-       a.installTranslator(&translator);
+    a.installTranslator(&translator);
 
 
     AppRouter::instance().init(buildAppRoutes());
@@ -68,9 +73,25 @@ int main(int argc, char *argv[])
     }
 
     Theme::appliquer(Theme::courant());
-    MainWindow w;
-    w.show();
+    int exitCode = 0;
+    {
+        MainWindow w;
+        w.show();
+        exitCode = a.exec();
+    }
 
+    if (a.property("restartRequested").toBool()) {
+        QStringList arguments = QCoreApplication::arguments();
+        if (!arguments.isEmpty()) {
+            arguments.removeFirst();
+        }
+        DatabaseManager::instance().database().close();
+        if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+            QMessageBox::critical(nullptr, QObject::tr("Erreur"),
+                                  QObject::tr("Impossible de redémarrer l’application."));
+            return 1;
+        }
+    }
 
-    return a.exec();
+    return exitCode;
 }
