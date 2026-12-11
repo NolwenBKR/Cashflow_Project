@@ -1,11 +1,13 @@
 #include "SettingsPage.h"
 
 #include "../../dialogs/ResetDialog.h"
+#include "../../components/Icon.h"
 #include "../../components/PageHeader.h"
 #include "../../utils/theme.h"
 #include "../../../database/DatabaseManager.h"
 
 #include <QButtonGroup>
+#include <QColor>
 #include <QCoreApplication>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -104,11 +106,15 @@ SettingsPage::SettingsPage(QWidget *parent)
     auto *groupeLangues = new QButtonGroup(contenu);
     groupeLangues->setExclusive(true);
     auto *francais = new QPushButton(
-        QString::fromUtf8(u8"\U0001F1EB\U0001F1F7") + QStringLiteral(" ") + tr("Français"),
-        contenu);
+        tr("Français"), contenu);
     auto *anglais = new QPushButton(
-        QString::fromUtf8(u8"\U0001F1EC\U0001F1E7") + QStringLiteral(" ") + tr("Anglais"),
-        contenu);
+        tr("Anglais"), contenu);
+    const QSize tailleDrapeau(24, 18);
+    const QColor couleurIcone(QStringLiteral("#13201F"));
+    francais->setIcon(Icon::createQIcon(QStringLiteral("fr"), couleurIcone, tailleDrapeau));
+    anglais->setIcon(Icon::createQIcon(QStringLiteral("gb"), couleurIcone, tailleDrapeau));
+    francais->setIconSize(tailleDrapeau);
+    anglais->setIconSize(tailleDrapeau);
     francais->setCheckable(true);
     anglais->setCheckable(true);
     groupeLangues->addButton(francais);
