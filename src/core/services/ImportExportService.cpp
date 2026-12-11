@@ -103,6 +103,11 @@ void verifierLigne(LigneImport &ligne, const QString &dateTexte, const QString &
     bool montantOk = false;
     ligne.montant = montantTexte.trimmed().toLongLong(&montantOk);
     ligne.type = ligne.type.trimmed().toLower();
+    bool typeOk = false;
+    const Transaction::Type type = Transaction::typeFromString(ligne.type, &typeOk);
+    if (typeOk) {
+        ligne.type = Transaction::typeToString(type);
+    }
 
     if (!ligne.date.isValid()) {
         ligne.erreur = QObject::tr("Date invalide : « %1 » (format attendu AAAA-MM-JJ)").arg(dateTexte);
@@ -110,7 +115,7 @@ void verifierLigne(LigneImport &ligne, const QString &dateTexte, const QString &
         ligne.erreur = QObject::tr("Nom vide");
     } else if (!montantOk || ligne.montant <= 0) {
         ligne.erreur = QObject::tr("Montant invalide : « %1 »").arg(montantTexte);
-    } else if (ligne.type != QLatin1String("depense") && ligne.type != QLatin1String("approvisionnement")) {
+    } else if (!typeOk) {
         ligne.erreur = QObject::tr("Type invalide : « %1 »").arg(ligne.type);
     } else if (!comptes.contains(ligne.compte.trimmed().toLower())) {
         ligne.erreur = QObject::tr("Compte inconnu : « %1 » (créez-le d'abord)").arg(ligne.compte);

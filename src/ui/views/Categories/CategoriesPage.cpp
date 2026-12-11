@@ -67,7 +67,7 @@ void CategoriesPage::rafraichir()
     for (const Category &category : categories) {
         if (category.type() == QStringLiteral("depense")) {
             ++nombreDepenses;
-        } else if (category.type() == QStringLiteral("approvisionnement")) {
+        } else if (category.type() == QStringLiteral("revenu")) {
             ++nombreRevenus;
         }
     }
@@ -470,7 +470,7 @@ void CategoriesPage::onFilterExpensesClicked() {
 void CategoriesPage::onFilterIncomeClicked() {
     if (m_incomeTabBtn->isChecked()) {
         m_expensesTabBtn->setChecked(false);
-        m_typeFiltre = QStringLiteral("approvisionnement");
+        m_typeFiltre = QStringLiteral("revenu");
     } else {
         m_typeFiltre.clear();
     }
@@ -498,7 +498,7 @@ void CategoriesPage::enregistrerCreation(const CategoryTagDialog::Result &result
         }
 
         const QString type = result.kind == CategoryTagDialog::TransactionKind::Income
-            ? QStringLiteral("approvisionnement") : QStringLiteral("depense");
+            ? QStringLiteral("revenu") : QStringLiteral("depense");
         Category category(-1, result.name, result.colorHex, type);
         if (!m_categories.create(category, &erreur)) {
             QMessageBox::warning(this, tr("Erreur"), tr("Impossible de créer la catégorie :\n%1").arg(erreur));
@@ -555,7 +555,7 @@ void CategoriesPage::modifierCategorie(int categoryId)
     modifiee.setNom(result.name);
     modifiee.setCouleur(result.colorHex);
     modifiee.setType(result.kind == CategoryTagDialog::TransactionKind::Income
-                         ? QStringLiteral("approvisionnement") : QStringLiteral("depense"));
+                         ? QStringLiteral("revenu") : QStringLiteral("depense"));
     if (!m_categories.update(modifiee, &erreur)) {
         QMessageBox::warning(this, tr("Erreur"), tr("Impossible de modifier la catégorie :\n%1").arg(erreur));
         return;

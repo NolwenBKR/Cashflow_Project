@@ -2794,7 +2794,7 @@ Solde : %2</source>
     </message>
     <message>
         <location filename="../../ui/dialogs/TransactionDialog.cpp" line="34"/>
-        <source>Ex. Courses, Approvisionnement caisse...</source>
+        <source>Ex. Courses, salaire, autre revenu...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2814,7 +2814,7 @@ Solde : %2</source>
     </message>
     <message>
         <location filename="../../ui/dialogs/TransactionDialog.cpp" line="52"/>
-        <source>Approvisionnement</source>
+        <source>Revenu</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

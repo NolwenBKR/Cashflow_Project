@@ -153,7 +153,7 @@ void TableauDeBordPage::recharger()
     qint64 revenus = 0;
     qint64 depenses = 0;
     for (const Transaction &t : duMois) {
-        if (t.type() == Transaction::Type::Approvisionnement)
+        if (t.type() == Transaction::Type::Revenu)
             revenus += t.montant();
         else
             depenses += t.montant();

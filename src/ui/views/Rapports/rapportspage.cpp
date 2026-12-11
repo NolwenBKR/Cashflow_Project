@@ -206,7 +206,7 @@ QChart *graphiqueBarres(const QList<Transaction> &periode, const QDate &debut, c
         qint64 d = 0;
         for (const Transaction &t : periode) {
             if (t.date().year() == m.year() && t.date().month() == m.month()) {
-                if (t.type() == Transaction::Type::Approvisionnement) {
+                if (t.type() == Transaction::Type::Revenu) {
                     r += t.montant();
                 } else {
                     d += t.montant();
@@ -622,7 +622,7 @@ void RapportsPage::recharger()
             soldeDepart += t.montantDelta();
         } else if (t.date() <= fin) {
             periode.append(t);
-            if (t.type() == Transaction::Type::Approvisionnement) {
+            if (t.type() == Transaction::Type::Revenu) {
                 m_totalRevenus += t.montant();
             } else {
                 m_totalDepenses += t.montant();

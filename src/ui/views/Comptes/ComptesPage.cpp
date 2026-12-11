@@ -500,7 +500,7 @@ void ComptesPage::afficherDetail()
     qint64 sorties = 0;
     for (const Transaction &t : transactions) {
         if (t.date().year() == aujourdhui.year() && t.date().month() == aujourdhui.month()) {
-            if (t.type() == Transaction::Type::Approvisionnement) {
+            if (t.type() == Transaction::Type::Revenu) {
                 entrees += t.montant();
             } else {
                 sorties += t.montant();

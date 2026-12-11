@@ -509,7 +509,7 @@ void BudgetsPage::rafraichir()
         QString nomDerniere;
 
         for (const Transaction &t : transactions) {
-            if (t.type() == Transaction::Type::Approvisionnement) {
+            if (t.type() == Transaction::Type::Revenu) {
                 continue;
             }
             if (!b.categoryIds().contains(t.categoryId())) {

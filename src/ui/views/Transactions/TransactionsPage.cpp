@@ -607,7 +607,7 @@ void TransactionsPage::buildUi()
         }
     });
     connect(m_btnTypeRevenus, &QPushButton::clicked, this, [this] {
-        m_typeFiltre = static_cast<int>(Transaction::Type::Approvisionnement);
+        m_typeFiltre = static_cast<int>(Transaction::Type::Revenu);
         if (!m_chargementEnCours) {
             m_pageCourante = 0;
             appliquerFiltres();
@@ -815,7 +815,7 @@ void TransactionsPage::appliquerFiltres()
 
             m_affichees.append(t);
             soldeSelection += t.montantDelta();
-            if (t.type() == Transaction::Type::Approvisionnement) {
+            if (t.type() == Transaction::Type::Revenu) {
                 totalEntrees += t.montant();
             } else {
                 totalSorties += t.montant();
@@ -972,11 +972,11 @@ void TransactionsPage::onAjouter()
                 if (nouvelleTransaction.type() == Transaction::Type::Depense) {
                     nouvelleTransaction.setCategoryId(categorie.id());
                 }
-            } else if (categorie.type() == QStringLiteral("approvisionnement")) {
+            } else if (categorie.type() == QStringLiteral("revenu")) {
                 if (m_typeFiltre == -1) {
-                    nouvelleTransaction.setType(Transaction::Type::Approvisionnement);
+                    nouvelleTransaction.setType(Transaction::Type::Revenu);
                 }
-                if (nouvelleTransaction.type() == Transaction::Type::Approvisionnement) {
+                if (nouvelleTransaction.type() == Transaction::Type::Revenu) {
                     nouvelleTransaction.setCategoryId(categorie.id());
                 }
             }

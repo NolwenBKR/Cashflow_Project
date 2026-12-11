@@ -16,7 +16,7 @@ struct LigneImport
     QString nom;
     QString description;
     qint64 montant = 0;
-    QString type;                // "depense" ou "approvisionnement"
+    QString type;                // "depense" ou "revenu"
     QString compte;              // nom du compte
     QString categorie;           // nom de la categorie
     QString erreur;              // vide = ligne valide

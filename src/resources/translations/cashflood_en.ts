@@ -2832,8 +2832,8 @@ Balance: %2</translation>
     </message>
     <message>
         <location filename="../../ui/dialogs/TransactionDialog.cpp" line="34"/>
-        <source>Ex. Courses, Approvisionnement caisse...</source>
-        <translation>E.g. Groceries, Cash Deposit...</translation>
+        <source>Ex. Courses, salaire, autre revenu...</source>
+        <translation>E.g. groceries, salary, other income...</translation>
     </message>
     <message>
         <location filename="../../ui/dialogs/TransactionDialog.cpp" line="38"/>
@@ -2852,8 +2852,8 @@ Balance: %2</translation>
     </message>
     <message>
         <location filename="../../ui/dialogs/TransactionDialog.cpp" line="52"/>
-        <source>Approvisionnement</source>
-        <translation>Cash Deposit</translation>
+        <source>Revenu</source>
+        <translation>Income</translation>
     </message>
     <message>
         <location filename="../../ui/dialogs/TransactionDialog.cpp" line="83"/>

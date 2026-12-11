@@ -48,16 +48,36 @@ bool DatabaseManager::initDatabase(const QString &dbPath)
     }
     const int numeroVersion = version.value(0).toInt();
     version.finish();
-    if (numeroVersion > 1) {
+    constexpr int VersionSchema = 2;
+    if (numeroVersion > VersionSchema) {
         m_lastError = QStringLiteral("Base créée par une version plus récente de Cashflood.");
         return false;
     }
-    if (!beginTransaction()) return false;
-    if (!createTables() || !migrerSchema() || !insererDonneesParDefaut() ||
-        !executeQuery("PRAGMA user_version = 1;") || !commitTransaction()) {
+    const bool migrationNecessaire = numeroVersion < VersionSchema;
+    if (migrationNecessaire && !executeQuery("PRAGMA foreign_keys = OFF;")) {
+        return false;
+    }
+    if (!beginTransaction()) {
         const QString erreur = m_lastError;
-        rollbackTransaction();
+        if (migrationNecessaire && !executeQuery("PRAGMA foreign_keys = ON;")) {
+            return false;
+        }
         m_lastError = erreur;
+        return false;
+    }
+    if (!createTables() || !migrerSchema(numeroVersion) || !insererDonneesParDefaut() ||
+        !executeQuery("PRAGMA user_version = 2;") || !commitTransaction()) {
+        const QString erreur = m_lastError;
+        if (!rollbackTransaction()) {
+            return false;
+        }
+        if (migrationNecessaire && !executeQuery("PRAGMA foreign_keys = ON;")) {
+            return false;
+        }
+        m_lastError = erreur;
+        return false;
+    }
+    if (migrationNecessaire && !executeQuery("PRAGMA foreign_keys = ON;")) {
         return false;
     }
     return true;
@@ -77,7 +97,7 @@ bool DatabaseManager::possedeColonne(const QString &table, const QString &colonn
     return true;
 }
 
-bool DatabaseManager::migrerSchema()
+bool DatabaseManager::migrerSchema(int numeroVersion)
 {
     // Schéma historique de novembre : ajouts sans effacer les données.
     bool presente = false;
@@ -88,8 +108,8 @@ bool DatabaseManager::migrerSchema()
                       !executeQuery("UPDATE accounts SET ordre = id;"))) return false;
     if (!possedeColonne("categories", "type", presente)) return false;
     if (!presente) {
-        if (!executeQuery("ALTER TABLE categories ADD COLUMN type TEXT NOT NULL DEFAULT 'depense' CHECK (type IN ('depense', 'approvisionnement'));")) return false;
-        if (!executeQuery("UPDATE categories SET type = 'approvisionnement' WHERE EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id AND t.type = 'approvisionnement') AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id AND t.type = 'depense');")) return false;
+        if (!executeQuery("ALTER TABLE categories ADD COLUMN type TEXT NOT NULL DEFAULT 'depense' CHECK (type IN ('depense', 'revenu'));")) return false;
+        if (!executeQuery("UPDATE categories SET type = 'revenu' WHERE EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id AND t.type IN ('revenu', 'approvisionnement')) AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.category_id = categories.id AND t.type = 'depense');")) return false;
     }
     if (!possedeColonne("transactions", "recurrence_id", presente)) return false;
     if (!presente && !executeQuery("ALTER TABLE transactions ADD COLUMN recurrence_id INTEGER REFERENCES recurrences(id) ON DELETE SET NULL;")) return false;
@@ -124,6 +144,44 @@ bool DatabaseManager::migrerSchema()
             "DROP TABLE cashflood_liens_migration;"
         };
         for (const QString &requete : sql) if (!executeQuery(requete)) return false;
+    }
+    if (numeroVersion < 2) {
+        QSqlQuery types(m_db);
+        if (!types.exec(
+                "SELECT 1 FROM categories WHERE type NOT IN ('depense', 'revenu', 'approvisionnement') "
+                "UNION ALL SELECT 1 FROM recurrences WHERE type NOT IN ('depense', 'revenu', 'approvisionnement') "
+                "UNION ALL SELECT 1 FROM transactions WHERE type NOT IN ('depense', 'revenu', 'approvisionnement') "
+                "LIMIT 1;")) {
+            m_lastError = types.lastError().text();
+            return false;
+        }
+        if (types.next()) {
+            m_lastError = QStringLiteral(
+                "Migration refusée : la base contient un type de transaction non pris en charge.");
+            return false;
+        }
+
+        // Schema v2 persists income as "revenu" and preserves existing IDs and links.
+        const QStringList sql = {
+            "CREATE TABLE categories_revenu_migration (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, couleur TEXT, type TEXT NOT NULL DEFAULT 'depense' CHECK (type IN ('depense', 'revenu')));",
+            "INSERT INTO categories_revenu_migration (id, nom, couleur, type) SELECT id, nom, couleur, CASE WHEN type = 'approvisionnement' THEN 'revenu' ELSE type END FROM categories;",
+            "DROP TABLE categories;",
+            "ALTER TABLE categories_revenu_migration RENAME TO categories;",
+            "CREATE TABLE recurrences_revenu_migration (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, montant INTEGER NOT NULL, type TEXT NOT NULL CHECK (type IN ('depense', 'revenu')), account_id INTEGER NOT NULL, category_id INTEGER NOT NULL, frequence TEXT NOT NULL CHECK (frequence IN ('quotidienne', 'hebdomadaire', 'mensuelle', 'annuelle')), intervalle INTEGER NOT NULL DEFAULT 1, prochaine_date DATE NOT NULL, date_fin DATE, active INTEGER NOT NULL DEFAULT 1, jour_semaine INTEGER, jour_mois INTEGER, mois_annee INTEGER, FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE, FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT);",
+            "INSERT INTO recurrences_revenu_migration (id, nom, montant, type, account_id, category_id, frequence, intervalle, prochaine_date, date_fin, active, jour_semaine, jour_mois, mois_annee) SELECT id, nom, montant, CASE WHEN type = 'approvisionnement' THEN 'revenu' ELSE type END, account_id, category_id, frequence, intervalle, prochaine_date, date_fin, active, jour_semaine, jour_mois, mois_annee FROM recurrences;",
+            "DROP TABLE recurrences;",
+            "ALTER TABLE recurrences_revenu_migration RENAME TO recurrences;",
+            "CREATE TABLE transactions_revenu_migration (id INTEGER PRIMARY KEY AUTOINCREMENT, date DATE NOT NULL, time VARCHAR(5), nom VARCHAR(255) NOT NULL, description TEXT, montant INTEGER NOT NULL, category_id INTEGER NOT NULL, account_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL CHECK (type IN ('depense', 'revenu')), recurrence_id INTEGER, FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT, FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE, FOREIGN KEY (recurrence_id) REFERENCES recurrences(id) ON DELETE SET NULL);",
+            "INSERT INTO transactions_revenu_migration (id, date, time, nom, description, montant, category_id, account_id, type, recurrence_id) SELECT id, date, time, nom, description, montant, category_id, account_id, CASE WHEN type = 'approvisionnement' THEN 'revenu' ELSE type END, recurrence_id FROM transactions;",
+            "DROP TABLE transactions;",
+            "ALTER TABLE transactions_revenu_migration RENAME TO transactions;",
+            "CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);",
+            "CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions(account_id);",
+            "CREATE INDEX IF NOT EXISTS idx_transactions_recurrence_date ON transactions(recurrence_id, date);"
+        };
+        for (const QString &requete : sql) {
+            if (!executeQuery(requete)) return false;
+        }
     }
     QSqlQuery q(m_db);
     if (!q.exec("PRAGMA foreign_key_check;")) {
@@ -258,7 +316,7 @@ bool DatabaseManager::createTables()
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nom TEXT NOT NULL,
                 couleur TEXT,
-                type TEXT NOT NULL DEFAULT 'depense' CHECK (type in ('depense', 'approvisionnement'))
+                type TEXT NOT NULL DEFAULT 'depense' CHECK (type in ('depense', 'revenu'))
             );
         )",
         R"(
@@ -273,7 +331,7 @@ bool DatabaseManager::createTables()
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nom TEXT NOT NULL,
                 montant INTEGER NOT NULL,
-                type TEXT NOT NULL CHECK (type IN ('depense', 'approvisionnement')),
+                type TEXT NOT NULL CHECK (type IN ('depense', 'revenu')),
                 account_id INTEGER NOT NULL,
                 category_id INTEGER NOT NULL,
                 frequence TEXT NOT NULL CHECK (frequence IN ('quotidienne', 'hebdomadaire', 'mensuelle', 'annuelle')),
@@ -296,7 +354,7 @@ bool DatabaseManager::createTables()
                     montant INTEGER NOT NULL,
                     category_id INTEGER NOT NULL,
                     account_id INTEGER NOT NULL,
-                    type VARCHAR(20) NOT NULL CHECK (type IN ('depense', 'approvisionnement')),
+                    type VARCHAR(20) NOT NULL CHECK (type IN ('depense', 'revenu')),
                     recurrence_id INTEGER,
                     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
                     FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
@@ -413,9 +471,9 @@ bool DatabaseManager::insererDonneesParDefaut()
         { "Loisirs",       "depense",           "#65A30D" },
         { "Santé",         "depense",           "#DC2626" },
         { "Autre",         "depense",           "#5B6B6A" },
-        { "Salaire",       "approvisionnement", "#047857" },
-        { "Freelance",     "approvisionnement", "#0891B2" },
-        { "Cadeaux reçus", "approvisionnement", "#9333EA" }
+        { "Salaire",       "revenu",           "#047857" },
+        { "Freelance",     "revenu",           "#0891B2" },
+        { "Cadeaux reçus", "revenu",           "#9333EA" }
     };
 
     compte.finish();

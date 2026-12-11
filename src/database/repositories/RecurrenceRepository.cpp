@@ -191,7 +191,7 @@ bool RecurrenceRepository::genererEcheances(const QDate &limite, int *nombre, QS
             if (!q.exec()) { erreur=q.lastError().text(); return annuler(); }
             const bool existe=q.next(); q.finish();
             if (!existe) {
-                const auto type=r.type()==Recurrence::Type::Approvisionnement ? Transaction::Type::Approvisionnement : Transaction::Type::Depense;
+                const auto type=r.type()==Recurrence::Type::Revenu ? Transaction::Type::Revenu : Transaction::Type::Depense;
                 Transaction t(-1,date,QTime::currentTime(),r.nom(),QStringLiteral("Récurrence : %1").arg(r.nom()),r.montant(),r.categoryId(),r.accountId(),type,r.id());
                 if (!transactions.create(t,&erreur)) return annuler();
                 ++total;

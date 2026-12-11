@@ -39,7 +39,7 @@ void Recurrence::setMontant(qint64 montant) { m_montant = montant; }
 
 qint64 Recurrence::montantDelta() const
 {
-    return (m_type == Type::Approvisionnement) ? m_montant : -m_montant;
+    return (m_type == Type::Revenu) ? m_montant : -m_montant;
 }
 
 Recurrence::Type Recurrence::type() const { return m_type; }
@@ -109,17 +109,17 @@ void Recurrence::setActive(bool active) { m_active = active; }
 
 QString Recurrence::typeToString(Type type)
 {
-    return (type == Type::Approvisionnement)
-        ? QStringLiteral("approvisionnement")
+    return (type == Type::Revenu)
+        ? QStringLiteral("revenu")
         : QStringLiteral("depense");
 }
 
 Recurrence::Type Recurrence::typeFromString(const QString &value, bool *ok)
 {
     const QString norm = value.trimmed().toLower();
-    if (norm == QStringLiteral("approvisionnement")) {
+    if (norm == QStringLiteral("revenu")) {
         if (ok) *ok = true;
-        return Type::Approvisionnement;
+        return Type::Revenu;
     }
     if (norm == QStringLiteral("depense") || norm == QStringLiteral("dépense")) {
         if (ok) *ok = true;

@@ -296,7 +296,7 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
 
         auto *montantLbl = new QLabel(Formatage::montantSigne(r.montantDelta()), row);
         montantLbl->setProperty("role", QStringLiteral("recurrence-amount"));
-        montantLbl->setProperty("tone", r.type() == Recurrence::Type::Approvisionnement
+        montantLbl->setProperty("tone", r.type() == Recurrence::Type::Revenu
                                             ? QStringLiteral("positive")
                                             : QStringLiteral("negative"));
         montantLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -402,7 +402,7 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
         auto *montantLabel = new QLabel(Formatage::montantSigne(r.montantDelta()), m_table);
         montantLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         montantLabel->setProperty("role", QStringLiteral("recurrence-table-amount"));
-        montantLabel->setProperty("tone", r.type() == Recurrence::Type::Approvisionnement
+        montantLabel->setProperty("tone", r.type() == Recurrence::Type::Revenu
                                                ? QStringLiteral("positive")
                                                : QStringLiteral("negative"));
         m_table->setCellWidget(i, 1, montantLabel);

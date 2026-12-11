@@ -31,7 +31,7 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     setMinimumWidth(460);
 
     m_nom = new QLineEdit(this);
-    m_nom->setPlaceholderText(tr("Ex. Courses, Approvisionnement caisse..."));
+    m_nom->setPlaceholderText(tr("Ex. Courses, salaire, autre revenu..."));
 
     m_description = new QPlainTextEdit(this);
     m_description->setFixedHeight(68);
@@ -49,7 +49,7 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
 
     m_type = new QComboBox(this);
     m_type->addItem(tr("Dépense"), static_cast<int>(Transaction::Type::Depense));
-    m_type->addItem(tr("Approvisionnement"), static_cast<int>(Transaction::Type::Approvisionnement));
+    m_type->addItem(tr("Revenu"), static_cast<int>(Transaction::Type::Revenu));
 
     m_compte = new QComboBox(this);
     for (const Compte &c : comptes) {
@@ -156,7 +156,7 @@ void TransactionDialog::remplirCategories()
     const bool depense = m_type->currentData().toInt()
                          == static_cast<int>(Transaction::Type::Depense);
     const QString type = depense ? QStringLiteral("depense")
-                                 : QStringLiteral("approvisionnement");
+                                 : QStringLiteral("revenu");
 
     m_categorie->clear();
     for (const Category &c : m_categories) {

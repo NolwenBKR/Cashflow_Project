@@ -8,7 +8,7 @@ class Category : public BaseModel<Category>
 {
 public:
     Category() = default;
-    // type : "depense" ou "approvisionnement"
+    // type : "depense" ou "revenu"
     Category(int id,
              const QString &nom,
              const QString &couleur = QString(),

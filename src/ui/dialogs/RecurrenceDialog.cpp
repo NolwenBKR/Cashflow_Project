@@ -93,7 +93,7 @@ void RecurrenceDialog::buildUi(const QList<Compte> &comptes, const QList<Categor
     m_categorieCombo = new QComboBox(this);
     m_categorieCombo->setObjectName(QStringLiteral("categorieCombo"));
     for (const Category &cat : categories) {
-        m_categorieCombo->addItem(cat.nom()+ (cat.type()==QLatin1String("approvisionnement") ? tr(" (revenu)") : tr(" (dépense)")), cat.id());
+        m_categorieCombo->addItem(cat.nom()+ (cat.type()==QLatin1String("revenu") ? tr(" (revenu)") : tr(" (dépense)")), cat.id());
         m_categorieCombo->setItemData(m_categorieCombo->count()-1,cat.type(),Qt::UserRole+1);
     }
     catCol->addWidget(catLbl);
