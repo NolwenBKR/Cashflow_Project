@@ -1320,8 +1320,8 @@ This action cannot be undone.</translation>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="32"/>
-        <source>Importez ou exportez des transactions au format CSV, JSON ou XML.</source>
-        <translation>Import or export transactions in CSV, JSON, or XML format.</translation>
+        <source>Importez ou exportez des transactions et leurs étiquettes au format CSV, JSON ou XML.</source>
+        <translation>Import or export transactions and their tags in CSV, JSON, or XML format.</translation>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="44"/>
@@ -1330,8 +1330,8 @@ This action cannot be undone.</translation>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="49"/>
-        <source>Enregistrez les transactions d’une période dans un fichier.</source>
-        <translation>Save transactions from a selected period to a file.</translation>
+        <source>Enregistrez les transactions et leurs étiquettes dans un fichier.</source>
+        <translation>Save transactions and their tags to a file.</translation>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="54"/>
@@ -1377,8 +1377,8 @@ This action cannot be undone.</translation>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="111"/>
-        <source>Prévisualisez et vérifiez les lignes avant de les ajouter.</source>
-        <translation>Preview and review rows before adding them.</translation>
+        <source>Prévisualisez les lignes. Les étiquettes manquantes seront créées automatiquement. Pour un compte inconnu, choisissez de le créer en type « Autre » (solde initial 0 FCFA) ou d’ignorer la ligne.</source>
+        <translation>Preview the rows. Missing tags will be created automatically. For an unknown account, choose to create it as “Other” (opening balance 0 XOF) or skip the row.</translation>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="123"/>
@@ -1456,6 +1456,51 @@ This action cannot be undone.</translation>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="158"/>
         <source>Catégorie</source>
         <translation>Category</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="159"/>
+        <source>Étiquettes</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="303"/>
+        <source>compte à créer</source>
+        <translation>account to create</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="307"/>
+        <source>catégorie créée</source>
+        <translation>category created</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="307"/>
+        <source>catégorie « Autre »</source>
+        <translation>“Other” category</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="309"/>
+        <source>OK (%1)</source>
+        <translation>OK (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp"/>
+        <source>Si un compte est inconnu</source>
+        <translation>If an account is unknown</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp"/>
+        <source>Le créer automatiquement</source>
+        <translation>Create it automatically</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp"/>
+        <source>compte inconnu</source>
+        <translation>unknown account</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp"/>
+        <source>Ignorée (%1)</source>
+        <translation>Skipped (%1)</translation>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="179"/>
@@ -1631,6 +1676,11 @@ This action cannot be undone.</translation>
 <context>
     <name>QObject</name>
     <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Autre</source>
+        <translation>Other</translation>
+    </message>
+    <message>
         <location filename="../../core/services/ImportExportService.cpp" line="108"/>
         <source>Date invalide : « %1 » (format attendu AAAA-MM-JJ)</source>
         <translation>Invalid date: “%1” (expected format YYYY-MM-DD)</translation>
@@ -1661,6 +1711,11 @@ This action cannot be undone.</translation>
         <translation>Ambiguous account: “%1”</translation>
     </message>
     <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Compte vide</source>
+        <translation>Account is empty</translation>
+    </message>
+    <message>
         <location filename="../../core/services/ImportExportService.cpp" line="122"/>
         <source>Catégorie vide</source>
         <translation>Category is empty</translation>
@@ -1669,6 +1724,11 @@ This action cannot be undone.</translation>
         <location filename="../../core/services/ImportExportService.cpp" line="127"/>
         <source>Catégorie ambiguë : « %1 »</source>
         <translation>Ambiguous category: “%1”</translation>
+    </message>
+    <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Étiquettes invalides</source>
+        <translation>Invalid tags</translation>
     </message>
     <message>
         <location filename="../../core/services/ImportExportService.cpp" line="184"/>
@@ -1697,8 +1757,8 @@ This action cannot be undone.</translation>
     </message>
     <message>
         <location filename="../../core/services/ImportExportService.cpp" line="318"/>
-        <source>Ligne incomplète : %1 colonnes au lieu de 7</source>
-        <translation>Incomplete row: %1 columns instead of 7</translation>
+        <source>Ligne incomplète : %1 colonnes au lieu de %2</source>
+        <translation>Incomplete row: %1 columns instead of %2</translation>
     </message>
     <message>
         <location filename="../../core/services/ImportExportService.cpp" line="334"/>
@@ -1735,6 +1795,16 @@ This action cannot be undone.</translation>
         <location filename="../../core/services/ImportExportService.cpp" line="484"/>
         <source>Ligne %1 : catégorie ambiguë.</source>
         <translation>Row %1: ambiguous category.</translation>
+    </message>
+    <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Ligne %1 : compte ambigu « %2 ».</source>
+        <translation>Row %1: ambiguous account “%2”.</translation>
+    </message>
+    <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Ligne %1 : étiquette ambiguë « %2 ».</source>
+        <translation>Row %1: ambiguous tag “%2”.</translation>
     </message>
     <message>
         <location filename="../../main.cpp" line="27"/>

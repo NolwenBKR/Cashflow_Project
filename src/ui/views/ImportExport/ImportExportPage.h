@@ -29,6 +29,7 @@ private:
     void afficherApercu();
     void importer();
     ImportExportService::CategorieInconnue choixCategorieInconnue() const;
+    ImportExportService::CompteInconnu choixCompteInconnu() const;
 
     ImportExportService m_service;
     QList<LigneImport> m_lignes;   // lignes lues, en attente d'import
@@ -43,6 +44,7 @@ private:
     QLabel *m_resumeApercu = nullptr;
     QTableWidget *m_apercu = nullptr;
     QComboBox *m_choixCategorie = nullptr;
+    QComboBox *m_choixCompte = nullptr;
     QPushButton *m_boutonImporter = nullptr;
 };
 

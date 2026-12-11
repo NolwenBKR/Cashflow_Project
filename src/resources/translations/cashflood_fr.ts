@@ -1294,7 +1294,7 @@ Cette action est irréversible.</source>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="32"/>
-        <source>Importez ou exportez des transactions au format CSV, JSON ou XML.</source>
+        <source>Importez ou exportez des transactions et leurs étiquettes au format CSV, JSON ou XML.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1304,7 +1304,7 @@ Cette action est irréversible.</source>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="49"/>
-        <source>Enregistrez les transactions d’une période dans un fichier.</source>
+        <source>Enregistrez les transactions et leurs étiquettes dans un fichier.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1351,7 +1351,7 @@ Cette action est irréversible.</source>
     </message>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="111"/>
-        <source>Prévisualisez et vérifiez les lignes avant de les ajouter.</source>
+        <source>Prévisualisez les lignes. Les étiquettes manquantes seront créées automatiquement. Les comptes inconnus seront créés en type « Autre », avec un solde initial de 0 FCFA.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1429,6 +1429,31 @@ Cette action est irréversible.</source>
     <message>
         <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="158"/>
         <source>Catégorie</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="159"/>
+        <source>Étiquettes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="303"/>
+        <source>compte créé</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="307"/>
+        <source>catégorie créée</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="307"/>
+        <source>catégorie « Autre »</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/ImportExport/ImportExportPage.cpp" line="309"/>
+        <source>OK (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1601,6 +1626,11 @@ Cette action est irréversible.</source>
 <context>
     <name>QObject</name>
     <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Autre</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../core/services/ImportExportService.cpp" line="108"/>
         <source>Date invalide : « %1 » (format attendu AAAA-MM-JJ)</source>
         <translation type="unfinished"></translation>
@@ -1631,6 +1661,11 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Compte vide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../core/services/ImportExportService.cpp" line="122"/>
         <source>Catégorie vide</source>
         <translation type="unfinished"></translation>
@@ -1638,6 +1673,11 @@ Cette action est irréversible.</source>
     <message>
         <location filename="../../core/services/ImportExportService.cpp" line="127"/>
         <source>Catégorie ambiguë : « %1 »</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Étiquettes invalides</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1667,7 +1707,7 @@ Cette action est irréversible.</source>
     </message>
     <message>
         <location filename="../../core/services/ImportExportService.cpp" line="318"/>
-        <source>Ligne incomplète : %1 colonnes au lieu de 7</source>
+        <source>Ligne incomplète : %1 colonnes au lieu de %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1704,6 +1744,16 @@ Cette action est irréversible.</source>
     <message>
         <location filename="../../core/services/ImportExportService.cpp" line="484"/>
         <source>Ligne %1 : catégorie ambiguë.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Ligne %1 : compte ambigu « %2 ».</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../core/services/ImportExportService.cpp"/>
+        <source>Ligne %1 : étiquette ambiguë « %2 ».</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
