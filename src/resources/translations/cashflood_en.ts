@@ -2546,6 +2546,17 @@ Balance: %2</translation>
     </message>
 </context>
 <context>
+    <name>MessageBoxUtils</name>
+    <message>
+        <source>Oui</source>
+        <translation>Yes</translation>
+    </message>
+    <message>
+        <source>Non</source>
+        <translation>No</translation>
+    </message>
+</context>
+<context>
     <name>SettingsPage</name>
     <message>
         <location filename="../../ui/views/Settings/SettingsPage.cpp" line="69"/>
@@ -2720,8 +2731,8 @@ Balance: %2</translation>
     </message>
     <message>
         <location filename="../../ui/views/Settings/SettingsPage.cpp" line="146"/>
-        <source>La langue est appliquée immédiatement.</source>
-        <translation>The language is applied immediately.</translation>
+        <source>La nouvelle langue sera appliquée après le redémarrage de l’application.</source>
+        <translation>The new language will be applied after restarting the application.</translation>
     </message>
     <message>
         <location filename="../../ui/views/Settings/SettingsPage.cpp" line="151"/>

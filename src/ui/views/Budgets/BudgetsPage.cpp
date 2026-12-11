@@ -8,6 +8,7 @@
 #include "../../components/PageHeader.h"
 #include "../../dialogs/BudgetDialog.h"
 #include "../../utils/Formatage.h"
+#include "../../utils/MessageBoxUtils.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
@@ -655,7 +656,7 @@ void BudgetsPage::onSupprimerBudget(int budgetId)
 
     const QString msg = tr("Supprimer le budget « %1 » ?\n\nCette action est irréversible.")
                             .arg(existant.nom());
-    if (QMessageBox::question(this, tr("Supprimer le budget"), msg,
+    if (MessageBoxUtils::question(this, tr("Supprimer le budget"), msg,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }

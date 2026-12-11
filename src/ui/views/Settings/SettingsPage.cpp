@@ -4,6 +4,7 @@
 #include "../../components/Icon.h"
 #include "../../components/PageHeader.h"
 #include "../../utils/theme.h"
+#include "../../utils/MessageBoxUtils.h"
 #include "../../../database/DatabaseManager.h"
 
 #include <QButtonGroup>
@@ -101,7 +102,7 @@ SettingsPage::SettingsPage(QWidget *parent)
 
     auto *langue = ajouterSection(
         contenu, layout, tr("Langue"),
-        tr("La langue est appliquée immédiatement."));
+        tr("La nouvelle langue sera appliquée après le redémarrage de l’application."));
     auto *ligneLangue = new QHBoxLayout;
     auto *groupeLangues = new QButtonGroup(contenu);
     groupeLangues->setExclusive(true);
@@ -139,7 +140,7 @@ SettingsPage::SettingsPage(QWidget *parent)
             return;
         }
 
-        const QMessageBox::StandardButton confirmation = QMessageBox::question(
+        const QMessageBox::StandardButton confirmation = MessageBoxUtils::question(
             this, tr("Redémarrage nécessaire"),
             tr("L’application va devoir redémarrer pour appliquer la nouvelle langue. "
                "Voulez-vous redémarrer maintenant ?"),

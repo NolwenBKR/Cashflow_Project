@@ -5,6 +5,7 @@
 #include "../../components/IconButton.h"
 #include "../../components/PageHeader.h"
 #include "../../utils/Formatage.h"
+#include "../../utils/MessageBoxUtils.h"
 #include "../../../core/router/AppRouter.h"
 #include "../../../core/services/DataNotifier.h"
 
@@ -432,7 +433,7 @@ void ComptesPage::supprimerCompte()
     }
     message += QStringLiteral("\n") + tr("Les récurrences liées à ce compte seront également supprimées.") + QStringLiteral("\n") + tr("Cette action est irréversible.");
 
-    const auto reponse = QMessageBox::question(this, tr("Supprimer le compte"), message,
+    const auto reponse = MessageBoxUtils::question(this, tr("Supprimer le compte"), message,
                                                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (reponse != QMessageBox::Yes) {
         return;

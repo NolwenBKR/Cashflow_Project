@@ -7,6 +7,7 @@
 #include "../../components/PageHeader.h"
 #include "../../components/TagBadge.h"
 #include "../../dialogs/TransactionDialog.h"
+#include "../../utils/MessageBoxUtils.h"
 #include "../../../core/services/DataNotifier.h"
 
 #include <QAction>
@@ -1051,7 +1052,7 @@ void TransactionsPage::supprimerTransaction(int transactionId)
         return;
     }
 
-    if (QMessageBox::question(this, tr("Supprimer"),
+    if (MessageBoxUtils::question(this, tr("Supprimer"),
                               tr("Supprimer la transaction « %1 » ?").arg(transaction->nom()))
         != QMessageBox::Yes) {
         return;

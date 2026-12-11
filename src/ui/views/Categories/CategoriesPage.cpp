@@ -6,6 +6,7 @@
 #include "../../components/PageHeader.h"
 #include "../../components/TagBadge.h"
 #include "../../utils/Formatage.h"
+#include "../../utils/MessageBoxUtils.h"
 
 #include <QDate>
 #include <QFrame>
@@ -590,7 +591,7 @@ void CategoriesPage::supprimerCategorie(int categoryId)
         + tr("Les récurrences ou budgets qui l'utilisent empêchent sa suppression.")
         + QStringLiteral("\n")
         + tr("Cette action est irréversible.");
-    if (QMessageBox::question(this, tr("Supprimer la catégorie"), message,
+    if (MessageBoxUtils::question(this, tr("Supprimer la catégorie"), message,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
@@ -653,7 +654,7 @@ void CategoriesPage::supprimerEtiquette(int tagId)
                  nullptr, nombreTransactions);
     }
     message += QStringLiteral("\n") + tr("Cette action est irréversible.");
-    if (QMessageBox::question(this, tr("Supprimer l'étiquette"), message,
+    if (MessageBoxUtils::question(this, tr("Supprimer l'étiquette"), message,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }

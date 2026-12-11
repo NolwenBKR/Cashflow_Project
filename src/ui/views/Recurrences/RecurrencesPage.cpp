@@ -8,6 +8,7 @@
 #include "../../components/PageHeader.h"
 #include "../../dialogs/RecurrenceDialog.h"
 #include "../../utils/Formatage.h"
+#include "../../utils/MessageBoxUtils.h"
 
 #include <QFrame>
 #include <QGridLayout>
@@ -484,7 +485,12 @@ void RecurrencesPage::onValiderEcheance(int id)
         return;
     }
     if (r.prochaineDate()>QDate::currentDate() &&
-        QMessageBox::question(this,tr("Validation anticipée"),tr("Enregistrer cette transaction à sa date d’échéance future ?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
+        MessageBoxUtils::question(
+            this, tr("Validation anticipée"),
+            tr("Enregistrer cette transaction à sa date d’échéance future ?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
     int nombre=0;
     if (!m_recurrences.genererEcheances(r.prochaineDate(),&nombre,&erreur,id)) {
         QMessageBox::warning(this,tr("Erreur"),erreur); return;
@@ -544,7 +550,7 @@ void RecurrencesPage::onSupprimerRecurrence(int id)
     const Recurrence existante = m_recurrences.findById(id, &erreur);
     if (!erreur.isEmpty() || existante.isNull()) return;
 
-    if (QMessageBox::question(this, tr("Supprimer la récurrence"),
+    if (MessageBoxUtils::question(this, tr("Supprimer la récurrence"),
                               tr("Supprimer « %1 » ?").arg(existante.nom()),
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;

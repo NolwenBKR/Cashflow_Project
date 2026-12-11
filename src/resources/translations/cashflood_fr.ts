@@ -2508,6 +2508,17 @@ Solde : %2</source>
     </message>
 </context>
 <context>
+    <name>MessageBoxUtils</name>
+    <message>
+        <source>Oui</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Non</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SettingsPage</name>
     <message>
         <location filename="../../ui/views/Settings/SettingsPage.cpp" line="69"/>
@@ -2682,7 +2693,7 @@ Solde : %2</source>
     </message>
     <message>
         <location filename="../../ui/views/Settings/SettingsPage.cpp" line="146"/>
-        <source>La langue est appliquée immédiatement.</source>
+        <source>La nouvelle langue sera appliquée après le redémarrage de l’application.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
