@@ -63,7 +63,7 @@ void RecurrenceDialog::buildUi(const QList<Compte> &comptes, const QList<Categor
     m_montantSpin->setRange(1, 1999999999);
     m_montantSpin->setSingleStep(1000);
     m_montantSpin->setGroupSeparatorShown(true);
-    m_montantSpin->setSuffix(QStringLiteral(" FCFA"));
+    m_montantSpin->setSuffix(tr(" FCFA"));
     montantCol->addWidget(montantLbl);
     montantCol->addWidget(m_montantSpin);
 

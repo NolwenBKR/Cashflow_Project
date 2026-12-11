@@ -29,7 +29,7 @@ ResetDialog::ResetDialog(QWidget *parent)
 
     auto *consigne = new QLabel(tr("Pour confirmer, tapez RÉINITIALISER :"), this);
     m_confirmation = new QLineEdit(this);
-    m_confirmation->setPlaceholderText(QStringLiteral("RÉINITIALISER"));
+    m_confirmation->setPlaceholderText(tr("RÉINITIALISER"));
     consigne->setBuddy(m_confirmation);
 
     auto *boutons = new QDialogButtonBox(this);
@@ -60,7 +60,8 @@ void ResetDialog::mettreAJourBouton()
 {
     // On accepte aussi REINITIALISER sans accent, plus facile a taper au clavier
     const QString texte = m_confirmation->text();
-    m_boutonReinitialiser->setEnabled(texte == QStringLiteral("RÉINITIALISER")
+    m_boutonReinitialiser->setEnabled(texte == tr("RÉINITIALISER")
+                                      || texte == QStringLiteral("RÉINITIALISER")
                                       || texte == QStringLiteral("REINITIALISER"));
 }
 

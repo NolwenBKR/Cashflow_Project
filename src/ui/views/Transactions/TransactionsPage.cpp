@@ -331,14 +331,14 @@ void TransactionsPage::buildUi()
     m_montantMin->setObjectName(QStringLiteral("txMin"));
     m_montantMin->setRange(0, 2000000000);
     m_montantMin->setSpecialValueText(QStringLiteral("0"));
-    m_montantMin->setSuffix(QStringLiteral(" FCFA"));
+    m_montantMin->setSuffix(tr(" FCFA"));
     m_montantMin->setGroupSeparatorShown(true);
 
     m_montantMax = new QSpinBox(m_filtresAvances);
     m_montantMax->setObjectName(QStringLiteral("txMax"));
     m_montantMax->setRange(0, 2000000000);
     m_montantMax->setSpecialValueText(tr("Illimité"));
-    m_montantMax->setSuffix(QStringLiteral(" FCFA"));
+    m_montantMax->setSuffix(tr(" FCFA"));
     m_montantMax->setGroupSeparatorShown(true);
 
     auto *typesEtMontants = new QGridLayout;
@@ -923,7 +923,7 @@ QString TransactionsPage::formaterSomme(qint64 montant, const QString &signe) co
     const QString valeur = (TransactionFormat::Diviseur == 1)
                                ? QLocale(QLocale::French).toString(qRound64(montantAffichage))
                                : QLocale(QLocale::French).toString(montantAffichage, 'f', 2);
-    return signe + valeur + QStringLiteral(" FCFA");
+    return signe + valeur + tr(" FCFA");
 }
 
 void TransactionsPage::onAjouter()

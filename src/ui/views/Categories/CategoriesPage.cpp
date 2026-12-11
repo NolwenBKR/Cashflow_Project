@@ -157,26 +157,24 @@ QWidget *CategoriesPage::buildCategoriesCard() {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
 
-    QLabel *cardTitle = new QLabel(QStringLiteral("Catégories"), card);
+    QLabel *cardTitle = new QLabel(tr("Catégories"), card);
     cardTitle->setProperty("role", QStringLiteral("section-title"));
     layout->addWidget(cardTitle);
 
-    m_expensesTabBtn = new QPushButton(QStringLiteral("Dépenses"), card);
-    m_incomeTabBtn = new QPushButton(QStringLiteral("Revenus"), card);
+    m_expensesTabBtn = new QPushButton(tr("Dépenses"), card);
+    m_incomeTabBtn = new QPushButton(tr("Revenus"), card);
     m_expensesTabBtn->setCheckable(true);
     m_incomeTabBtn->setCheckable(true);
     m_expensesTabBtn->setCursor(Qt::PointingHandCursor);
     m_incomeTabBtn->setCursor(Qt::PointingHandCursor);
     m_expensesTabBtn->setProperty("role", QStringLiteral("filter-pill"));
     m_incomeTabBtn->setProperty("role", QStringLiteral("filter-pill"));
-    m_expensesTabBtn->setText(tr("Dépenses"));
-    m_incomeTabBtn->setText(tr("Revenus"));
     m_expensesTabBtn->setChecked(true);
     m_typeFiltre = QStringLiteral("depense");
 
     m_searchEdit = new QLineEdit(card);
     m_searchEdit->setClearButtonEnabled(true);
-    m_searchEdit->setPlaceholderText(QStringLiteral("Rechercher une catégorie..."));
+    m_searchEdit->setPlaceholderText(tr("Rechercher une catégorie..."));
 
     QHBoxLayout *tabs = new QHBoxLayout();
     tabs->setSpacing(8);
@@ -221,10 +219,10 @@ void CategoriesPage::configureCategoriesColumns() {
 
     m_categoriesTable->setColumnCount(5);
     m_categoriesTable->setHorizontalHeaderLabels({
-        QStringLiteral("CATÉGORIE"),
-        QStringLiteral("COULEUR"),
-        QStringLiteral("TRANSACTIONS"),
-        QStringLiteral("TOTAL DU MOIS"),
+        tr("CATÉGORIE"),
+        tr("COULEUR"),
+        tr("TRANSACTIONS"),
+        tr("TOTAL DU MOIS"),
         QString()
     });
 
@@ -348,12 +346,12 @@ QWidget *CategoriesPage::buildTagsCard() {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(12);
 
-    QLabel *cardTitle = new QLabel(QStringLiteral("Étiquettes"), card);
+    QLabel *cardTitle = new QLabel(tr("Étiquettes"), card);
     cardTitle->setProperty("role", QStringLiteral("section-title"));
     layout->addWidget(cardTitle);
 
     QLabel *description = new QLabel(
-        QStringLiteral("Une transaction peut porter plusieurs étiquettes. Cliquez sur une étiquette pour voir ses transactions."),
+        tr("Une transaction peut porter plusieurs étiquettes. Cliquez sur une étiquette pour voir ses transactions."),
         card);
     description->setWordWrap(true);
     description->setProperty("role", QStringLiteral("muted"));

@@ -153,7 +153,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
     m_plafondSpin->setRange(100, 1999999999);
     m_plafondSpin->setSingleStep(5000);
     m_plafondSpin->setGroupSeparatorShown(true);
-    m_plafondSpin->setSuffix(QStringLiteral(" FCFA"));
+    m_plafondSpin->setSuffix(tr(" FCFA"));
     plafondCol->addWidget(plafondLabel);
     plafondCol->addWidget(m_plafondSpin);
 

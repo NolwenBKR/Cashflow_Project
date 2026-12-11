@@ -1,10 +1,14 @@
 #include "SettingsPage.h"
 
 #include "../../dialogs/ResetDialog.h"
+#include "../../components/Icon.h"
 #include "../../components/PageHeader.h"
 #include "../../utils/theme.h"
 #include "../../../database/DatabaseManager.h"
 
+#include <QButtonGroup>
+#include <QColor>
+#include <QCoreApplication>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
@@ -15,6 +19,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
+#include <QSettings>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVBoxLayout>
@@ -93,6 +98,80 @@ SettingsPage::SettingsPage(QWidget *parent)
     }
     ligneTheme->addStretch();
     apparence->addLayout(ligneTheme);
+
+    auto *langue = ajouterSection(
+        contenu, layout, tr("Langue"),
+        tr("La langue est appliquée immédiatement."));
+    auto *ligneLangue = new QHBoxLayout;
+    auto *groupeLangues = new QButtonGroup(contenu);
+    groupeLangues->setExclusive(true);
+    auto *francais = new QPushButton(
+        tr("Français"), contenu);
+    auto *anglais = new QPushButton(
+        tr("Anglais"), contenu);
+    const QSize tailleDrapeau(24, 18);
+    const QColor couleurIcone(QStringLiteral("#13201F"));
+    francais->setIcon(Icon::createQIcon(QStringLiteral("fr"), couleurIcone, tailleDrapeau));
+    anglais->setIcon(Icon::createQIcon(QStringLiteral("gb"), couleurIcone, tailleDrapeau));
+    francais->setIconSize(tailleDrapeau);
+    anglais->setIconSize(tailleDrapeau);
+    francais->setCheckable(true);
+    anglais->setCheckable(true);
+    groupeLangues->addButton(francais);
+    groupeLangues->addButton(anglais);
+
+    QSettings reglages;
+    const QString langueCourante =
+        reglages.value(QStringLiteral("language"), QStringLiteral("en")).toString();
+    const bool francaisSelectionne = langueCourante == QLatin1String("fr");
+    francais->setChecked(francaisSelectionne);
+    anglais->setChecked(!francaisSelectionne);
+    francais->setProperty("variant",
+                          francaisSelectionne ? QStringLiteral("primary")
+                                              : QStringLiteral("secondary"));
+    anglais->setProperty("variant",
+                         francaisSelectionne ? QStringLiteral("secondary")
+                                             : QStringLiteral("primary"));
+
+    const auto changerLangue = [this, francais, anglais, langueCourante](QPushButton *choix) {
+        const QString langue = choix == francais ? QStringLiteral("fr") : QStringLiteral("en");
+        if (langue == langueCourante) {
+            return;
+        }
+
+        const QMessageBox::StandardButton confirmation = QMessageBox::question(
+            this, tr("Redémarrage nécessaire"),
+            tr("L’application va devoir redémarrer pour appliquer la nouvelle langue. "
+               "Voulez-vous redémarrer maintenant ?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (confirmation != QMessageBox::Yes) {
+            francais->setChecked(langueCourante == QLatin1String("fr"));
+            anglais->setChecked(langueCourante != QLatin1String("fr"));
+            return;
+        }
+
+        QSettings reglages;
+        reglages.setValue(QStringLiteral("language"), langue);
+        reglages.sync();
+        if (reglages.status() != QSettings::NoError) {
+            QMessageBox::warning(this, tr("Erreur"),
+                                 tr("Impossible d’enregistrer la préférence de langue."));
+            francais->setChecked(langueCourante == QLatin1String("fr"));
+            anglais->setChecked(langueCourante != QLatin1String("fr"));
+            return;
+        }
+
+        QCoreApplication::instance()->setProperty("restartRequested", true);
+        QCoreApplication::quit();
+    };
+    connect(francais, &QPushButton::clicked, this,
+            [changerLangue, francais] { changerLangue(francais); });
+    connect(anglais, &QPushButton::clicked, this,
+            [changerLangue, anglais] { changerLangue(anglais); });
+    ligneLangue->addWidget(francais);
+    ligneLangue->addWidget(anglais);
+    ligneLangue->addStretch();
+    langue->addLayout(ligneLangue);
 
     auto *bourse = ajouterSection(
         contenu, layout, tr("Suivi boursier"),
@@ -199,5 +278,6 @@ SettingsPage::SettingsPage(QWidget *parent)
     ajouterSection(contenu, layout, tr("À propos de Ca$hfl00d"),
                    tr("Application de gestion financière personnelle · Version 1.0 · "
                       "C++ / Qt / SQLite · Projet académique 2026-2027."));
+
     layout->addStretch();
 }

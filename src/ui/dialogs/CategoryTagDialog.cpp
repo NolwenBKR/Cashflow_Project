@@ -40,8 +40,8 @@ CategoryTagDialog::CategoryTagDialog(const Category &category, QWidget *parent)
     if (!category.couleur().isEmpty()) {
         applyColorSelection(category.couleur());
     }
-    setWindowTitle(QStringLiteral("Modifier la catégorie"));
-    m_submitBtn->setText(QStringLiteral("Enregistrer"));
+    setWindowTitle(tr("Modifier la catégorie"));
+    m_submitBtn->setText(tr("Enregistrer"));
 }
 
 CategoryTagDialog::CategoryTagDialog(const Etiquette &etiquette, QWidget *parent)
@@ -54,8 +54,8 @@ CategoryTagDialog::CategoryTagDialog(const Etiquette &etiquette, QWidget *parent
     if (!etiquette.couleur().isEmpty()) {
         applyColorSelection(etiquette.couleur());
     }
-    setWindowTitle(QStringLiteral("Modifier l'étiquette"));
-    m_submitBtn->setText(QStringLiteral("Enregistrer"));
+    setWindowTitle(tr("Modifier l'étiquette"));
+    m_submitBtn->setText(tr("Enregistrer"));
 }
 
 void CategoryTagDialog::buildUi() {
@@ -68,8 +68,8 @@ void CategoryTagDialog::buildUi() {
     m_modeGroup = new QButtonGroup(this);
     m_modeGroup->setExclusive(true);
 
-    m_tabCategoryBtn = new QPushButton(QStringLiteral("Catégorie"), this);
-    m_tabTagBtn = new QPushButton(QStringLiteral("Étiquette"), this);
+    m_tabCategoryBtn = new QPushButton(tr("Catégorie"), this);
+    m_tabTagBtn = new QPushButton(tr("Étiquette"), this);
     m_tabCategoryBtn->setCheckable(true);
     m_tabTagBtn->setCheckable(true);
     m_tabCategoryBtn->setCursor(Qt::PointingHandCursor);
@@ -92,11 +92,11 @@ void CategoryTagDialog::buildUi() {
             this, &CategoryTagDialog::onModeChanged);
 
     // 2. Champ Nom
-    QLabel *nameLabel = new QLabel(QStringLiteral("Nom"), this);
+    QLabel *nameLabel = new QLabel(tr("Nom"), this);
     rootLayout->addWidget(nameLabel);
 
     m_nameEdit = new QLineEdit(this);
-    m_nameEdit->setPlaceholderText(QStringLiteral("Ex. Santé, Alimentation..."));
+    m_nameEdit->setPlaceholderText(tr("Ex. Santé, Alimentation..."));
     rootLayout->addWidget(m_nameEdit);
 
     // 3. Bloc spécifique Catégorie (Type + Couleur)
@@ -109,14 +109,14 @@ void CategoryTagDialog::buildUi() {
     QVBoxLayout *kindContainerLayout = new QVBoxLayout(m_kindContainer);
     kindContainerLayout->setContentsMargins(0, 0, 0, 0);
     kindContainerLayout->setSpacing(8);
-    QLabel *typeLabel = new QLabel(QStringLiteral("Type"), m_kindContainer);
+    QLabel *typeLabel = new QLabel(tr("Type"), m_kindContainer);
     kindContainerLayout->addWidget(typeLabel);
 
     m_kindGroup = new QButtonGroup(m_categoryFieldsContainer);
     m_kindGroup->setExclusive(true);
 
-    m_expenseBtn = new QPushButton(QStringLiteral("Dépense"), m_kindContainer);
-    m_incomeBtn = new QPushButton(QStringLiteral("Revenu"), m_kindContainer);
+    m_expenseBtn = new QPushButton(tr("Dépense"), m_kindContainer);
+    m_incomeBtn = new QPushButton(tr("Revenu"), m_kindContainer);
     m_expenseBtn->setCheckable(true);
     m_incomeBtn->setCheckable(true);
     m_expenseBtn->setChecked(true);
@@ -139,7 +139,7 @@ void CategoryTagDialog::buildUi() {
     connect(m_kindGroup, QOverload<int>::of(&QButtonGroup::buttonClicked),
             this, &CategoryTagDialog::onKindChanged);
 
-    QLabel *colorLabel = new QLabel(QStringLiteral("Couleur"), m_categoryFieldsContainer);
+    QLabel *colorLabel = new QLabel(tr("Couleur"), m_categoryFieldsContainer);
     catLayout->addWidget(colorLabel);
 
     m_swatchesContainer = new QWidget(m_categoryFieldsContainer);
@@ -161,7 +161,7 @@ void CategoryTagDialog::buildUi() {
     swatchLayout->addStretch();
     catLayout->addWidget(m_swatchesContainer);
 
-    QPushButton *customColorBtn = new QPushButton(QStringLiteral("Personnaliser..."), m_categoryFieldsContainer);
+    QPushButton *customColorBtn = new QPushButton(tr("Personnaliser..."), m_categoryFieldsContainer);
     customColorBtn->setProperty("variant", QStringLiteral("secondary"));
     customColorBtn->setCursor(Qt::PointingHandCursor);
     connect(customColorBtn, &QPushButton::clicked, this, &CategoryTagDialog::onCustomColorClicked);
@@ -189,12 +189,12 @@ void CategoryTagDialog::buildUi() {
     footerLayout->setSpacing(8);
     footerLayout->addStretch();
 
-    auto *cancelBtn = new QPushButton(QStringLiteral("Annuler"), this);
+    auto *cancelBtn = new QPushButton(tr("Annuler"), this);
     cancelBtn->setProperty("variant", QStringLiteral("secondary"));
     cancelBtn->setCursor(Qt::PointingHandCursor);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
 
-    m_submitBtn = new QPushButton(QStringLiteral("Créer"), this);
+    m_submitBtn = new QPushButton(tr("Créer"), this);
     m_submitBtn->setProperty("variant", QStringLiteral("primary"));
     m_submitBtn->setDefault(true);
     m_submitBtn->setCursor(Qt::PointingHandCursor);
@@ -216,13 +216,13 @@ void CategoryTagDialog::setMode(Mode mode) {
     m_kindContainer->setVisible(isCategory);
 
     if (isCategory) {
-        setWindowTitle(m_isEditing ? QStringLiteral("Modifier la catégorie")
-                                   : QStringLiteral("Nouvelle catégorie"));
-        m_nameEdit->setPlaceholderText(QStringLiteral("Ex. Santé, Alimentation..."));
+        setWindowTitle(m_isEditing ? tr("Modifier la catégorie")
+                                   : tr("Nouvelle catégorie"));
+        m_nameEdit->setPlaceholderText(tr("Ex. Santé, Alimentation..."));
     } else {
-        setWindowTitle(m_isEditing ? QStringLiteral("Modifier l'étiquette")
-                                   : QStringLiteral("Nouvelle étiquette"));
-        m_nameEdit->setPlaceholderText(QStringLiteral("Ex. courses, pro, urgent..."));
+        setWindowTitle(m_isEditing ? tr("Modifier l'étiquette")
+                                   : tr("Nouvelle étiquette"));
+        m_nameEdit->setPlaceholderText(tr("Ex. courses, pro, urgent..."));
     }
 
     updateWindowSizeToContent();
@@ -256,7 +256,7 @@ void CategoryTagDialog::onSwatchClicked() {
 
 void CategoryTagDialog::onCustomColorClicked() {
     const QColor chosen = QColorDialog::getColor(QColor(m_selectedColor), this,
-        QStringLiteral("Choisir une couleur"));
+        tr("Choisir une couleur"));
     if (chosen.isValid()) {
         applyColorSelection(chosen.name(QColor::HexRgb).toUpper());
     }

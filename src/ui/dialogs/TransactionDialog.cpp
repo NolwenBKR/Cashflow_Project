@@ -40,7 +40,7 @@ TransactionDialog::TransactionDialog(const QList<Compte> &comptes,
     m_montant = new QDoubleSpinBox(this);
     m_montant->setRange(0.0, 2000000000.0);
     m_montant->setDecimals(TransactionFormat::Diviseur == 1 ? 0 : 2);
-    m_montant->setSuffix(QStringLiteral(" FCFA"));
+    m_montant->setSuffix(tr(" FCFA"));
     m_montant->setGroupSeparatorShown(true);
 
     m_date = new QDateEdit(QDate::currentDate(), this);

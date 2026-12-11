@@ -12,7 +12,11 @@
 #include <QDir>
 #include <QIcon>
 #include <QMessageBox>
+#include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
+#include <QStringList>
+#include <QTranslator>
 
 int main(int argc, char *argv[])
 {
@@ -32,6 +36,21 @@ int main(int argc, char *argv[])
         qWarning() << openSslError;
     }
 
+    // Traduction
+    QTranslator translator;
+    QSettings settings;
+    const QString language =
+        settings.value(QStringLiteral("language"), QStringLiteral("en")).toString();
+
+    if (language == QLatin1String("fr")) {
+        translator.load(QStringLiteral(":/translations/cashflood_fr.qm"));
+    } else {
+        translator.load(QStringLiteral(":/translations/cashflood_en.qm"));
+    }
+
+    a.installTranslator(&translator);
+
+
     AppRouter::instance().init(buildAppRoutes());
 
     const QString dossier = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -39,9 +58,9 @@ int main(int argc, char *argv[])
     const QString chemin = dossier + "/cashflood.db";
 
     if (!DatabaseManager::instance().initDatabase(chemin)) {
-        QMessageBox::critical(nullptr, "Erreur",
-                              "Impossible d'ouvrir la base de données :\n"
-                              + DatabaseManager::instance().lastError());
+        QMessageBox::critical(nullptr, QObject::tr("Erreur"),
+                              QObject::tr("Impossible d'ouvrir la base de données :\n%1")
+                                  .arg(DatabaseManager::instance().lastError()));
         return 1;
     }
 
@@ -53,9 +72,25 @@ int main(int argc, char *argv[])
     }
 
     Theme::appliquer(Theme::courant());
-    MainWindow w;
-    w.show();
+    int exitCode = 0;
+    {
+        MainWindow w;
+        w.show();
+        exitCode = a.exec();
+    }
 
+    if (a.property("restartRequested").toBool()) {
+        QStringList arguments = QCoreApplication::arguments();
+        if (!arguments.isEmpty()) {
+            arguments.removeFirst();
+        }
+        DatabaseManager::instance().database().close();
+        if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+            QMessageBox::critical(nullptr, QObject::tr("Erreur"),
+                                  QObject::tr("Impossible de redémarrer l’application."));
+            return 1;
+        }
+    }
 
-    return a.exec();
+    return exitCode;
 }
