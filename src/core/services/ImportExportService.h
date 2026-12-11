@@ -4,6 +4,7 @@
 #include <QDate>
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <QtGlobal>
 
 /**
@@ -16,10 +17,12 @@ struct LigneImport
     QString nom;
     QString description;
     qint64 montant = 0;
-    QString type;                // "depense" ou "approvisionnement"
+    QString type;                // "depense" ou "revenu"
     QString compte;              // nom du compte
     QString categorie;           // nom de la categorie
+    QStringList etiquettes;      // noms des etiquettes associees
     QString erreur;              // vide = ligne valide
+    bool compteInconnu = false;
     bool categorieInconnue = false;
 
     bool estValide() const { return erreur.isEmpty(); }
@@ -29,13 +32,15 @@ struct LigneImport
  * @brief Lecture et ecriture des transactions en CSV, JSON ou XML.
  *
  * Aucun widget ici : la page ImportExportPage ne fait qu'appeler ce service.
- * Les comptes et categories sont ecrits par leur NOM (un id n'a pas de sens dans une autre base).
+ * Les comptes, categories et etiquettes sont ecrits par leur NOM
+ * (un id n'a pas de sens dans une autre base).
  */
 class ImportExportService
 {
 public:
     enum class Format { Csv, Json, Xml };
     enum class CategorieInconnue { Creer, UtiliserAutre, Ignorer };
+    enum class CompteInconnu { Creer, Ignorer };
 
     // Devine le format a partir de l'extension du fichier (.csv, .json, .xml)
     static Format formatDepuisChemin(const QString &chemin);
@@ -50,8 +55,8 @@ public:
 
     // Insere les lignes valides dans une seule transaction SQL (tout ou rien).
     // Retourne le nombre importe, ou -1 en cas d'erreur.
-    int importer(const QList<LigneImport> &lignes, CategorieInconnue choix, QString *erreur,
-                 int *doublons = nullptr) const;
+    int importer(const QList<LigneImport> &lignes, CategorieInconnue choixCategorie,
+                 CompteInconnu choixCompte, QString *erreur, int *doublons = nullptr) const;
 };
 
 #endif // IMPORTEXPORTSERVICE_H

@@ -19,7 +19,7 @@ void setError(QString *errorMessage, const QString &message)
 // LEFT JOIN garde les comptes sans transaction, COALESCE remplace une somme vide par 0.
 const QString SELECT_COMPTES = R"(
     SELECT a.id, a.nom, a.type_de_compte, a.solde_initial, a.couleur, a.ordre,
-           a.solde_initial + COALESCE(SUM(CASE WHEN t.type = 'approvisionnement'
+           a.solde_initial + COALESCE(SUM(CASE WHEN t.type = 'revenu'
                                                THEN t.montant ELSE -t.montant END), 0) AS solde
     FROM accounts a
     LEFT JOIN transactions t ON t.account_id = a.id

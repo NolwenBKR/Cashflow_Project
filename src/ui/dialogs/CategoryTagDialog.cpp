@@ -31,7 +31,7 @@ CategoryTagDialog::CategoryTagDialog(const Category &category, QWidget *parent)
     m_isEditing = true;
     m_id = category.id();
     m_nameEdit->setText(category.nom());
-    m_kind = category.type() == QStringLiteral("approvisionnement")
+    m_kind = category.type() == QStringLiteral("revenu")
         ? TransactionKind::Income : TransactionKind::Expense;
     m_expenseBtn->setChecked(m_kind == TransactionKind::Expense);
     m_incomeBtn->setChecked(m_kind == TransactionKind::Income);

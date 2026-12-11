@@ -14,7 +14,7 @@ class Transaction : public BaseModel<Transaction>
 public:
     enum class Type {
         Depense,
-        Approvisionnement
+        Revenu
     };
 
     Transaction() = default;
@@ -44,7 +44,7 @@ public:
 
     qint64 montant() const;
     void setMontant(qint64 montant);
-    // retourne +montant pour un approvisionnement et -montant pour une depense
+    // retourne +montant pour un revenu et -montant pour une depense
     qint64 montantDelta() const;
 
     int categoryId() const;

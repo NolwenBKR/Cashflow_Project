@@ -92,7 +92,7 @@ private:
      * @return true si toutes les requêtes de création réussissent, false sinon.
      */
     bool createTables();
-    bool migrerSchema();
+    bool migrerSchema(int numeroVersion);
     bool possedeColonne(const QString &table, const QString &colonne, bool &presente);
     bool insererDonneesParDefaut();
 

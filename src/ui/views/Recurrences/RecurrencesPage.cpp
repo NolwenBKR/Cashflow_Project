@@ -8,6 +8,7 @@
 #include "../../components/PageHeader.h"
 #include "../../dialogs/RecurrenceDialog.h"
 #include "../../utils/Formatage.h"
+#include "../../utils/MessageBoxUtils.h"
 
 #include <QFrame>
 #include <QGridLayout>
@@ -295,7 +296,7 @@ void RecurrencesPage::rafraichirEcheancesProches(const QList<Recurrence> &items)
 
         auto *montantLbl = new QLabel(Formatage::montantSigne(r.montantDelta()), row);
         montantLbl->setProperty("role", QStringLiteral("recurrence-amount"));
-        montantLbl->setProperty("tone", r.type() == Recurrence::Type::Approvisionnement
+        montantLbl->setProperty("tone", r.type() == Recurrence::Type::Revenu
                                             ? QStringLiteral("positive")
                                             : QStringLiteral("negative"));
         montantLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -401,7 +402,7 @@ void RecurrencesPage::rafraichirTableau(const QList<Recurrence> &items)
         auto *montantLabel = new QLabel(Formatage::montantSigne(r.montantDelta()), m_table);
         montantLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         montantLabel->setProperty("role", QStringLiteral("recurrence-table-amount"));
-        montantLabel->setProperty("tone", r.type() == Recurrence::Type::Approvisionnement
+        montantLabel->setProperty("tone", r.type() == Recurrence::Type::Revenu
                                                ? QStringLiteral("positive")
                                                : QStringLiteral("negative"));
         m_table->setCellWidget(i, 1, montantLabel);
@@ -484,7 +485,12 @@ void RecurrencesPage::onValiderEcheance(int id)
         return;
     }
     if (r.prochaineDate()>QDate::currentDate() &&
-        QMessageBox::question(this,tr("Validation anticipée"),tr("Enregistrer cette transaction à sa date d’échéance future ?"),QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
+        MessageBoxUtils::question(
+            this, tr("Validation anticipée"),
+            tr("Enregistrer cette transaction à sa date d’échéance future ?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
     int nombre=0;
     if (!m_recurrences.genererEcheances(r.prochaineDate(),&nombre,&erreur,id)) {
         QMessageBox::warning(this,tr("Erreur"),erreur); return;
@@ -544,7 +550,7 @@ void RecurrencesPage::onSupprimerRecurrence(int id)
     const Recurrence existante = m_recurrences.findById(id, &erreur);
     if (!erreur.isEmpty() || existante.isNull()) return;
 
-    if (QMessageBox::question(this, tr("Supprimer la récurrence"),
+    if (MessageBoxUtils::question(this, tr("Supprimer la récurrence"),
                               tr("Supprimer « %1 » ?").arg(existante.nom()),
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;

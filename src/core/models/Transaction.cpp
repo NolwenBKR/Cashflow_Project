@@ -42,7 +42,7 @@ void Transaction::setMontant(qint64 montant) { m_montant = montant; }
 
 qint64 Transaction::montantDelta() const
 {
-    return (m_type == Type::Approvisionnement) ? m_montant : -m_montant;
+    return (m_type == Type::Revenu) ? m_montant : -m_montant;
 }
 
 int Transaction::categoryId() const { return m_categoryId; }
@@ -63,8 +63,8 @@ void Transaction::setEtiquetteIds(const QList<int> &etiquetteIds) { m_etiquetteI
 QString Transaction::typeToString(Type type)
 {
     switch (type) {
-    case Type::Approvisionnement:
-        return QStringLiteral("approvisionnement");
+    case Type::Revenu:
+        return QStringLiteral("revenu");
     case Type::Depense:
     default:
         return QStringLiteral("depense");
@@ -74,9 +74,9 @@ QString Transaction::typeToString(Type type)
 Transaction::Type Transaction::typeFromString(const QString &value, bool *ok)
 {
     const QString normalized = value.trimmed().toLower();
-    if (normalized == QStringLiteral("approvisionnement")) {
+    if (normalized == QStringLiteral("revenu")) {
         if (ok) *ok = true;
-        return Type::Approvisionnement;
+        return Type::Revenu;
     }
     if (normalized == QStringLiteral("depense") || normalized == QStringLiteral("dépense")) {
         if (ok) *ok = true;

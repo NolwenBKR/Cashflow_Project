@@ -17,6 +17,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSizePolicy>
+#include <QStringList>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -29,7 +30,7 @@ ImportExportPage::ImportExportPage(QWidget *parent)
 
     page->addWidget(new PageHeader(
         tr("Import / Export"),
-        tr("Importez ou exportez des transactions au format CSV, JSON ou XML."), this));
+        tr("Importez ou exportez des transactions et leurs étiquettes au format CSV, JSON ou XML."), this));
 
     auto *colonnes = new QHBoxLayout;
     colonnes->setSpacing(16);
@@ -46,7 +47,7 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     dispositionExport->addWidget(titreExport);
 
     auto *descriptionExport = new QLabel(
-        tr("Enregistrez les transactions d’une période dans un fichier."), blocExport);
+        tr("Enregistrez les transactions et leurs étiquettes dans un fichier."), blocExport);
     descriptionExport->setProperty("role", QStringLiteral("muted-small"));
     descriptionExport->setWordWrap(true);
     dispositionExport->addWidget(descriptionExport);
@@ -108,7 +109,10 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     dispositionImport->addWidget(titreImport);
 
     auto *descriptionImport = new QLabel(
-        tr("Prévisualisez et vérifiez les lignes avant de les ajouter."), blocImport);
+        tr("Prévisualisez les lignes. Les étiquettes manquantes seront créées automatiquement. "
+           "Pour un compte inconnu, choisissez de le créer en type « Autre » (solde initial 0 FCFA) "
+           "ou d’ignorer la ligne."),
+        blocImport);
     descriptionImport->setProperty("role", QStringLiteral("muted-small"));
     descriptionImport->setWordWrap(true);
     dispositionImport->addWidget(descriptionImport);
@@ -153,9 +157,10 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     enteteApercu->addWidget(m_resumeApercu);
     dispositionImport->addLayout(enteteApercu);
 
-    m_apercu = new QTableWidget(0, 8, blocImport);
+    m_apercu = new QTableWidget(0, 9, blocImport);
     m_apercu->setHorizontalHeaderLabels({tr("Statut"), tr("Ligne"), tr("Date"), tr("Nom"),
-                                         tr("Montant"), tr("Type"), tr("Compte"), tr("Catégorie")});
+                                         tr("Montant"), tr("Type"), tr("Compte"), tr("Catégorie"),
+                                         tr("Étiquettes")});
     m_apercu->setProperty("role", QStringLiteral("card-table"));
     m_apercu->setShowGrid(false);
     m_apercu->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -171,9 +176,16 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     m_apercu->horizontalHeader()->resizeSection(5, 85);
     m_apercu->horizontalHeader()->resizeSection(6, 90);
     m_apercu->horizontalHeader()->resizeSection(7, 100);
+    m_apercu->horizontalHeader()->resizeSection(8, 120);
     m_apercu->verticalHeader()->setVisible(false);
     m_apercu->setEditTriggers(QAbstractItemView::NoEditTriggers);
     dispositionImport->addWidget(m_apercu, 1);
+
+    m_choixCompte = new QComboBox(blocImport);
+    m_choixCompte->addItem(tr("Le créer automatiquement"),
+                           static_cast<int>(ImportExportService::CompteInconnu::Creer));
+    m_choixCompte->addItem(tr("Ignorer la ligne"),
+                           static_cast<int>(ImportExportService::CompteInconnu::Ignorer));
 
     m_choixCategorie = new QComboBox(blocImport);
     m_choixCategorie->addItem(tr("La créer automatiquement"),
@@ -190,6 +202,11 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     Icon::setThemedButtonIcon(m_boutonImporter, QStringLiteral("arrow-down-to-line"),
                               QSize(16, 16));
 
+    auto *labelCompte = new QLabel(tr("Si un compte est inconnu"), blocImport);
+    labelCompte->setProperty("role", QStringLiteral("field-label"));
+    dispositionImport->addWidget(labelCompte);
+    dispositionImport->addWidget(m_choixCompte);
+
     auto *labelCategorie = new QLabel(tr("Si une catégorie est inconnue"), blocImport);
     labelCategorie->setProperty("role", QStringLiteral("field-label"));
     dispositionImport->addWidget(labelCategorie);
@@ -204,6 +221,8 @@ ImportExportPage::ImportExportPage(QWidget *parent)
     connect(boutonChoisir, &QPushButton::clicked, this, &ImportExportPage::choisirFichierAImporter);
     connect(m_boutonImporter, &QPushButton::clicked, this, &ImportExportPage::importer);
     connect(m_choixCategorie, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, &ImportExportPage::afficherApercu);
+    connect(m_choixCompte, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &ImportExportPage::afficherApercu);
     afficherApercu();
 }
@@ -261,7 +280,8 @@ void ImportExportPage::choisirFichierAImporter()
 
 void ImportExportPage::afficherApercu()
 {
-    const auto choix = choixCategorieInconnue();
+    const auto choixCategorie = choixCategorieInconnue();
+    const auto choixCompte = choixCompteInconnu();
     m_apercu->clearSpans();
 
     if (m_lignes.isEmpty()) {
@@ -291,12 +311,29 @@ void ImportExportPage::afficherApercu()
         if (!ligne.estValide()) {
             statut = tr("Erreur : %1").arg(ligne.erreur);
             ++erreurs;
-        } else if (ligne.categorieInconnue && choix == ImportExportService::CategorieInconnue::Ignorer) {
-            statut = tr("Ignorée (catégorie inconnue)");
+        } else if ((ligne.compteInconnu && choixCompte == ImportExportService::CompteInconnu::Ignorer)
+                   || (ligne.categorieInconnue
+                       && choixCategorie == ImportExportService::CategorieInconnue::Ignorer)) {
+            QStringList raisons;
+            if (ligne.compteInconnu && choixCompte == ImportExportService::CompteInconnu::Ignorer) {
+                raisons.append(tr("compte inconnu"));
+            }
+            if (ligne.categorieInconnue
+                && choixCategorie == ImportExportService::CategorieInconnue::Ignorer) {
+                raisons.append(tr("catégorie inconnue"));
+            }
+            statut = tr("Ignorée (%1)").arg(raisons.join(tr(", ")));
             ++ignorees;
-        } else if (ligne.categorieInconnue) {
-            statut = choix == ImportExportService::CategorieInconnue::Creer
-                         ? tr("OK (catégorie créée)") : tr("OK (catégorie « Autre »)");
+        } else if (ligne.compteInconnu || ligne.categorieInconnue) {
+            QStringList actions;
+            if (ligne.compteInconnu) {
+                actions.append(tr("compte à créer"));
+            }
+            if (ligne.categorieInconnue) {
+                actions.append(choixCategorie == ImportExportService::CategorieInconnue::Creer
+                                   ? tr("catégorie créée") : tr("catégorie « Autre »"));
+            }
+            statut = tr("OK (%1)").arg(actions.join(tr(", ")));
             ++aImporter;
         } else {
             statut = tr("OK");
@@ -314,6 +351,7 @@ void ImportExportPage::afficherApercu()
         m_apercu->setItem(i, 5, new QTableWidgetItem(ligne.type));
         m_apercu->setItem(i, 6, new QTableWidgetItem(ligne.compte));
         m_apercu->setItem(i, 7, new QTableWidgetItem(ligne.categorie));
+        m_apercu->setItem(i, 8, new QTableWidgetItem(ligne.etiquettes.join(QStringLiteral(", "))));
     }
 
     m_resumeApercu->setText(tr("%1 à importer · %2 ignorées · %3 erreurs")
@@ -326,7 +364,8 @@ void ImportExportPage::importer()
 {
     QString erreur;
     int doublons = 0;
-    const int nombre = m_service.importer(m_lignes, choixCategorieInconnue(), &erreur, &doublons);
+    const int nombre = m_service.importer(m_lignes, choixCategorieInconnue(),
+                                          choixCompteInconnu(), &erreur, &doublons);
     if (nombre < 0) {
         QMessageBox::critical(this, tr("Import annulé"),
                               tr("Rien n'a été importé.\n%1").arg(erreur));
@@ -346,4 +385,9 @@ void ImportExportPage::importer()
 ImportExportService::CategorieInconnue ImportExportPage::choixCategorieInconnue() const
 {
     return static_cast<ImportExportService::CategorieInconnue>(m_choixCategorie->currentData().toInt());
+}
+
+ImportExportService::CompteInconnu ImportExportPage::choixCompteInconnu() const
+{
+    return static_cast<ImportExportService::CompteInconnu>(m_choixCompte->currentData().toInt());
 }

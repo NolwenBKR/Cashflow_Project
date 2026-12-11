@@ -12,7 +12,7 @@ class Recurrence : public BaseModel<Recurrence>
 public:
     enum class Type {
         Depense,
-        Approvisionnement
+        Revenu
     };
 
     Recurrence() = default;

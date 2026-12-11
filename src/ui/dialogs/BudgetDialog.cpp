@@ -99,7 +99,7 @@ void BudgetDialog::buildUi(const QList<Category> &categories)
 
     int index = 0;
     for (const Category &cat : categories) {
-        if (cat.type() == QStringLiteral("approvisionnement")) {
+        if (cat.type() == QStringLiteral("revenu")) {
             continue;
         }
 

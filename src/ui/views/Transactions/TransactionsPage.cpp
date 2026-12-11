@@ -7,6 +7,7 @@
 #include "../../components/PageHeader.h"
 #include "../../components/TagBadge.h"
 #include "../../dialogs/TransactionDialog.h"
+#include "../../utils/MessageBoxUtils.h"
 #include "../../../core/services/DataNotifier.h"
 
 #include <QAction>
@@ -606,7 +607,7 @@ void TransactionsPage::buildUi()
         }
     });
     connect(m_btnTypeRevenus, &QPushButton::clicked, this, [this] {
-        m_typeFiltre = static_cast<int>(Transaction::Type::Approvisionnement);
+        m_typeFiltre = static_cast<int>(Transaction::Type::Revenu);
         if (!m_chargementEnCours) {
             m_pageCourante = 0;
             appliquerFiltres();
@@ -814,7 +815,7 @@ void TransactionsPage::appliquerFiltres()
 
             m_affichees.append(t);
             soldeSelection += t.montantDelta();
-            if (t.type() == Transaction::Type::Approvisionnement) {
+            if (t.type() == Transaction::Type::Revenu) {
                 totalEntrees += t.montant();
             } else {
                 totalSorties += t.montant();
@@ -935,8 +936,12 @@ void TransactionsPage::onAjouter()
         return;
     }
     if (m_comptes.isEmpty()) {
-        QMessageBox::information(this, tr("Aucun compte"),
-                                 tr("Créez d’abord un compte dans la rubrique Comptes."));
+        const QMessageBox::StandardButton reponse = MessageBoxUtils::question(
+            this, tr("Aucun compte"),
+            tr("Aucun compte n'est disponible. Voulez-vous ouvrir la rubrique Comptes pour en créer un ?"));
+        if (reponse == QMessageBox::Yes) {
+            AppRouter::instance().navigateTo(QStringLiteral("accounts"));
+        }
         return;
     }
     if (m_categories.isEmpty()) {
@@ -971,11 +976,11 @@ void TransactionsPage::onAjouter()
                 if (nouvelleTransaction.type() == Transaction::Type::Depense) {
                     nouvelleTransaction.setCategoryId(categorie.id());
                 }
-            } else if (categorie.type() == QStringLiteral("approvisionnement")) {
+            } else if (categorie.type() == QStringLiteral("revenu")) {
                 if (m_typeFiltre == -1) {
-                    nouvelleTransaction.setType(Transaction::Type::Approvisionnement);
+                    nouvelleTransaction.setType(Transaction::Type::Revenu);
                 }
-                if (nouvelleTransaction.type() == Transaction::Type::Approvisionnement) {
+                if (nouvelleTransaction.type() == Transaction::Type::Revenu) {
                     nouvelleTransaction.setCategoryId(categorie.id());
                 }
             }
@@ -1051,7 +1056,7 @@ void TransactionsPage::supprimerTransaction(int transactionId)
         return;
     }
 
-    if (QMessageBox::question(this, tr("Supprimer"),
+    if (MessageBoxUtils::question(this, tr("Supprimer"),
                               tr("Supprimer la transaction « %1 » ?").arg(transaction->nom()))
         != QMessageBox::Yes) {
         return;

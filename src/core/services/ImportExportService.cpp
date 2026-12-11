@@ -3,6 +3,7 @@
 #include "../../database/DatabaseManager.h"
 #include "../../database/repositories/AccountRepository.h"
 #include "../../database/repositories/CategoryRepository.h"
+#include "../../database/repositories/EtiquetteRepository.h"
 #include "../../database/repositories/TransactionRepository.h"
 
 #include <QFile>
@@ -70,10 +71,57 @@ QStringList decouperLigneCsv(const QString &ligne)
     return champs;
 }
 
-// Identité logique commune aux trois formats. Le CSV V1 aplatit les retours ligne.
+// Identité logique commune aux trois formats. Le CSV aplatit les retours ligne.
 QString texteDescription(QString texte)
 {
     return texte.replace(QLatin1Char('\n'), QLatin1Char(' ')).replace(QLatin1Char('\r'), QLatin1Char(' '));
+}
+
+QJsonArray etiquettesJson(const Transaction &transaction, const QHash<int, QString> &noms)
+{
+    QJsonArray etiquettes;
+    for (int id : transaction.etiquetteIds()) {
+        const auto nom = noms.constFind(id);
+        if (nom != noms.cend()) {
+            etiquettes.append(nom.value());
+        }
+    }
+    return etiquettes;
+}
+
+bool lireEtiquettesJson(const QJsonValue &valeur, QStringList *etiquettes)
+{
+    etiquettes->clear();
+    if (valeur.isUndefined() || valeur.isNull()) {
+        return true;
+    }
+    if (!valeur.isArray()) {
+        return false;
+    }
+    for (const QJsonValue &element : valeur.toArray()) {
+        if (!element.isString()) {
+            return false;
+        }
+        const QString nom = element.toString().trimmed();
+        if (!nom.isEmpty()) {
+            etiquettes->append(nom);
+        }
+    }
+    return true;
+}
+
+bool lireEtiquettesCsv(const QString &texte, QStringList *etiquettes)
+{
+    etiquettes->clear();
+    if (texte.trimmed().isEmpty()) {
+        return true;
+    }
+    QJsonParseError erreurJson;
+    const QJsonDocument document = QJsonDocument::fromJson(texte.toUtf8(), &erreurJson);
+    if (erreurJson.error != QJsonParseError::NoError || !document.isArray()) {
+        return false;
+    }
+    return lireEtiquettesJson(QJsonValue(document.array()), etiquettes);
 }
 
 QString cleCategorie(const QString &nom, const QString &type)
@@ -103,6 +151,11 @@ void verifierLigne(LigneImport &ligne, const QString &dateTexte, const QString &
     bool montantOk = false;
     ligne.montant = montantTexte.trimmed().toLongLong(&montantOk);
     ligne.type = ligne.type.trimmed().toLower();
+    bool typeOk = false;
+    const Transaction::Type type = Transaction::typeFromString(ligne.type, &typeOk);
+    if (typeOk) {
+        ligne.type = Transaction::typeToString(type);
+    }
 
     if (!ligne.date.isValid()) {
         ligne.erreur = QObject::tr("Date invalide : « %1 » (format attendu AAAA-MM-JJ)").arg(dateTexte);
@@ -110,12 +163,14 @@ void verifierLigne(LigneImport &ligne, const QString &dateTexte, const QString &
         ligne.erreur = QObject::tr("Nom vide");
     } else if (!montantOk || ligne.montant <= 0) {
         ligne.erreur = QObject::tr("Montant invalide : « %1 »").arg(montantTexte);
-    } else if (ligne.type != QLatin1String("depense") && ligne.type != QLatin1String("approvisionnement")) {
+    } else if (!typeOk) {
         ligne.erreur = QObject::tr("Type invalide : « %1 »").arg(ligne.type);
-    } else if (!comptes.contains(ligne.compte.trimmed().toLower())) {
-        ligne.erreur = QObject::tr("Compte inconnu : « %1 » (créez-le d'abord)").arg(ligne.compte);
+    } else if (ligne.compte.trimmed().isEmpty()) {
+        ligne.erreur = QObject::tr("Compte vide");
     }
-    if (ligne.erreur.isEmpty() && comptes.value(ligne.compte.trimmed().toLower()) <= 0) {
+    const QString cleCompte = ligne.compte.trimmed().toLower();
+    ligne.compteInconnu = !cleCompte.isEmpty() && !comptes.contains(cleCompte);
+    if (ligne.erreur.isEmpty() && comptes.contains(cleCompte) && comptes.value(cleCompte) <= 0) {
         ligne.erreur = QObject::tr("Compte ambigu : « %1 »").arg(ligne.compte);
     }
     if (ligne.erreur.isEmpty() && ligne.categorie.trimmed().isEmpty()) {
@@ -156,7 +211,7 @@ int ImportExportService::exporterTransactions(const QString &chemin, Format form
                                               const QDate &debut, const QDate &fin,
                                               QString *erreur) const
 {
-    // 1. Lire les donnees : transactions de la periode, et les noms des comptes et categories
+    // 1. Lire les transactions et les noms des comptes, categories et etiquettes
     QString erreurBase;
     TransactionRepository transactions;
     const QList<Transaction> liste = transactions.findByDateRange(debut, fin, &erreurBase);
@@ -177,6 +232,12 @@ int ImportExportService::exporterTransactions(const QString &chemin, Format form
     for (const Category &c : categoriesExport) {
         nomsCategories.insert(c.id(), c.nom());
     }
+    QHash<int, QString> nomsEtiquettes;
+    const auto etiquettesExport = EtiquetteRepository().findAll(&erreurBase);
+    if (!erreurBase.isEmpty()) { definirErreur(erreur, erreurBase); return -1; }
+    for (const Etiquette &etiquette : etiquettesExport) {
+        nomsEtiquettes.insert(etiquette.id(), etiquette.nom());
+    }
 
     // 2. Ouvrir le fichier
     QSaveFile fichier(chemin);
@@ -190,7 +251,7 @@ int ImportExportService::exporterTransactions(const QString &chemin, Format form
         QTextStream flux(&fichier);
         flux.setCodec("UTF-8");                  // sinon les accents sont abimes (Qt 5)
         flux.setGenerateByteOrderMark(true);     // pour qu'Excel reconnaisse l'UTF-8
-        flux << "date;nom;description;montant;type;compte;categorie\n";
+        flux << "date;nom;description;montant;type;compte;categorie;etiquettes\n";
         for (const Transaction &t : liste) {
             flux << t.date().toString(Qt::ISODate) << ';'
                  << champCsv(t.nom()) << ';'
@@ -198,7 +259,10 @@ int ImportExportService::exporterTransactions(const QString &chemin, Format form
                  << t.montant() << ';'
                  << Transaction::typeToString(t.type()) << ';'
                  << champCsv(nomsComptes.value(t.accountId())) << ';'
-                 << champCsv(nomsCategories.value(t.categoryId())) << '\n';
+                 << champCsv(nomsCategories.value(t.categoryId())) << ';'
+                 << champCsv(QString::fromUtf8(
+                        QJsonDocument(etiquettesJson(t, nomsEtiquettes))
+                            .toJson(QJsonDocument::Compact))) << '\n';
         }
         flux.flush();
         if (flux.status() != QTextStream::Ok) {
@@ -220,6 +284,7 @@ int ImportExportService::exporterTransactions(const QString &chemin, Format form
             objet.insert(QStringLiteral("type"), Transaction::typeToString(t.type()));
             objet.insert(QStringLiteral("compte"), nomsComptes.value(t.accountId()));
             objet.insert(QStringLiteral("categorie"), nomsCategories.value(t.categoryId()));
+            objet.insert(QStringLiteral("etiquettes"), etiquettesJson(t, nomsEtiquettes));
             tableau.append(objet);
         }
         QJsonObject racine;
@@ -245,6 +310,11 @@ int ImportExportService::exporterTransactions(const QString &chemin, Format form
             xml.writeTextElement(QStringLiteral("description"), t.description());
             xml.writeTextElement(QStringLiteral("compte"), nomsComptes.value(t.accountId()));
             xml.writeTextElement(QStringLiteral("categorie"), nomsCategories.value(t.categoryId()));
+            xml.writeStartElement(QStringLiteral("etiquettes"));
+            for (const QJsonValue &nom : etiquettesJson(t, nomsEtiquettes)) {
+                xml.writeTextElement(QStringLiteral("etiquette"), nom.toString());
+            }
+            xml.writeEndElement();
             xml.writeEndElement();
         }
         xml.writeEndElement();
@@ -297,15 +367,21 @@ QList<LigneImport> ImportExportService::lireFichier(const QString &chemin, QStri
         flux.setCodec("UTF-8");
         int numero = 0;
         bool premiereLigne = true;
+        bool csvAvecEtiquettes = false;
         while (!flux.atEnd()) {
             const QString texte = flux.readLine();
             ++numero;
             if (premiereLigne) {           // la ligne d'en-tete
                 premiereLigne = false;
-                if (texte.trimmed() != QStringLiteral("date;nom;description;montant;type;compte;categorie")) {
+                const QString enteteSansEtiquettes =
+                    QStringLiteral("date;nom;description;montant;type;compte;categorie");
+                const QString enteteAvecEtiquettes = enteteSansEtiquettes + QStringLiteral(";etiquettes");
+                if (texte.trimmed() != enteteSansEtiquettes
+                    && texte.trimmed() != enteteAvecEtiquettes) {
                     definirErreur(erreur, QObject::tr("En-tête CSV invalide (séparateur : point-virgule)."));
                     return QList<LigneImport>();
                 }
+                csvAvecEtiquettes = texte.trimmed() == enteteAvecEtiquettes;
                 continue;
             }
             if (texte.trimmed().isEmpty()) {
@@ -314,8 +390,10 @@ QList<LigneImport> ImportExportService::lireFichier(const QString &chemin, QStri
             const QStringList champs = decouperLigneCsv(texte);
             LigneImport ligne;
             ligne.numero = numero;
-            if (champs.size() != 7) {
-                ligne.erreur = QObject::tr("Ligne incomplète : %1 colonnes au lieu de 7").arg(champs.size());
+            const int nombreColonnes = csvAvecEtiquettes ? 8 : 7;
+            if (champs.size() != nombreColonnes) {
+                ligne.erreur = QObject::tr("Ligne incomplète : %1 colonnes au lieu de %2")
+                                   .arg(champs.size()).arg(nombreColonnes);
                 lignes << ligne;
                 continue;
             }
@@ -324,7 +402,14 @@ QList<LigneImport> ImportExportService::lireFichier(const QString &chemin, QStri
             ligne.type = champs.at(4);
             ligne.compte = champs.at(5);
             ligne.categorie = champs.at(6);
+            bool etiquettesValides = true;
+            if (csvAvecEtiquettes) {
+                etiquettesValides = lireEtiquettesCsv(champs.at(7), &ligne.etiquettes);
+            }
             verifierLigne(ligne, champs.at(0), champs.at(3), comptes, categories);
+            if (!etiquettesValides && ligne.erreur.isEmpty()) {
+                ligne.erreur = QObject::tr("Étiquettes invalides");
+            }
             lignes << ligne;
         }
     } else if (format == Format::Json) {
@@ -349,6 +434,8 @@ QList<LigneImport> ImportExportService::lireFichier(const QString &chemin, QStri
             ligne.type = objet.value(QStringLiteral("type")).toString();
             ligne.compte = objet.value(QStringLiteral("compte")).toString();
             ligne.categorie = objet.value(QStringLiteral("categorie")).toString();
+            const bool etiquettesValides =
+                lireEtiquettesJson(objet.value(QStringLiteral("etiquettes")), &ligne.etiquettes);
             const QJsonValue montant = objet.value(QStringLiteral("montant"));
             QString montantTexte = montant.toString();
             if (montant.isDouble()) {
@@ -358,6 +445,9 @@ QList<LigneImport> ImportExportService::lireFichier(const QString &chemin, QStri
             }
             verifierLigne(ligne, objet.value(QStringLiteral("date")).toString(), montantTexte,
                           comptes, categories);
+            if (!etiquettesValides && ligne.erreur.isEmpty()) {
+                ligne.erreur = QObject::tr("Étiquettes invalides");
+            }
             lignes << ligne;
         }
     } else {
@@ -380,11 +470,24 @@ QList<LigneImport> ImportExportService::lireFichier(const QString &chemin, QStri
             // Lire les sous-elements jusqu'a </transaction>
             while (xml.readNextStartElement()) {
                 const QString balise = xml.name().toString();
-                const QString valeur = xml.readElementText();
-                if (balise == QLatin1String("nom")) ligne.nom = valeur;
-                else if (balise == QLatin1String("description")) ligne.description = valeur;
-                else if (balise == QLatin1String("compte")) ligne.compte = valeur;
-                else if (balise == QLatin1String("categorie")) ligne.categorie = valeur;
+                if (balise == QLatin1String("etiquettes")) {
+                    while (xml.readNextStartElement()) {
+                        if (xml.name() == QLatin1String("etiquette")) {
+                            const QString nom = xml.readElementText().trimmed();
+                            if (!nom.isEmpty()) {
+                                ligne.etiquettes.append(nom);
+                            }
+                        } else {
+                            xml.skipCurrentElement();
+                        }
+                    }
+                } else {
+                    const QString valeur = xml.readElementText();
+                    if (balise == QLatin1String("nom")) ligne.nom = valeur;
+                    else if (balise == QLatin1String("description")) ligne.description = valeur;
+                    else if (balise == QLatin1String("compte")) ligne.compte = valeur;
+                    else if (balise == QLatin1String("categorie")) ligne.categorie = valeur;
+                }
             }
             verifierLigne(ligne, dateTexte, montantTexte, comptes, categories);
             lignes << ligne;
@@ -400,12 +503,15 @@ QList<LigneImport> ImportExportService::lireFichier(const QString &chemin, QStri
     return lignes;
 }
 
-int ImportExportService::importer(const QList<LigneImport> &lignes, CategorieInconnue choix,
-                                  QString *erreur, int *doublons) const
+int ImportExportService::importer(const QList<LigneImport> &lignes,
+                                  CategorieInconnue choixCategorie,
+                                  CompteInconnu choixCompte, QString *erreur,
+                                  int *doublons) const
 {
     if (doublons) *doublons = 0;
     AccountRepository comptesRepo;
     CategoryRepository categoriesRepo;
+    EtiquetteRepository etiquettesRepo;
     TransactionRepository transactionsRepo;
 
     DatabaseManager &base = DatabaseManager::instance();
@@ -433,6 +539,13 @@ int ImportExportService::importer(const QList<LigneImport> &lignes, CategorieInc
         const QString cle = cleCategorie(c.nom(), c.type());
         categories.insert(cle, categories.contains(cle) ? -1 : c.id());
     }
+    QHash<QString, int> etiquettes;
+    const auto etiquettesLues = etiquettesRepo.findAll(&erreurBase);
+    if (!erreurBase.isEmpty()) return annuler(erreurBase);
+    for (const Etiquette &etiquette : etiquettesLues) {
+        const QString cle = etiquette.nom().trimmed().toLower();
+        etiquettes.insert(cle, etiquettes.contains(cle) ? -1 : etiquette.id());
+    }
     // Multiensemble : ne pas dédupliquer entre elles deux opérations du même fichier.
     QHash<QByteArray, int> dejaPresentes;
     const auto existantes = transactionsRepo.findAll(&erreurBase);
@@ -446,21 +559,29 @@ int ImportExportService::importer(const QList<LigneImport> &lignes, CategorieInc
             continue;
         }
 
-        const int compteId = comptes.value(ligne.compte.trimmed().toLower());
+        const QString nomCompte = ligne.compte.trimmed();
+        const QString cleCompte = nomCompte.toLower();
         bool typeOk = false;
         const auto type = Transaction::typeFromString(ligne.type, &typeOk);
-        if (compteId <= 0 || !typeOk || !ligne.date.isValid() || ligne.montant <= 0 ||
+        if (nomCompte.isEmpty() || !typeOk || !ligne.date.isValid() || ligne.montant <= 0 ||
             ligne.nom.trimmed().isEmpty() || ligne.categorie.trimmed().isEmpty()) {
             return annuler(QObject::tr("Ligne %1 : données ou compte devenus invalides.").arg(ligne.numero));
+        }
+        if (comptes.contains(cleCompte) && comptes.value(cleCompte) <= 0) {
+            return annuler(QObject::tr("Ligne %1 : compte ambigu « %2 ».")
+                               .arg(ligne.numero).arg(nomCompte));
+        }
+        if (!comptes.contains(cleCompte) && choixCompte == CompteInconnu::Ignorer) {
+            continue;
         }
         // Catégorie identifiée par son nom ET son type.
         QString cle = cleCategorie(ligne.categorie, ligne.type);
         if (!categories.contains(cle)) {
-            if (choix == CategorieInconnue::Ignorer) {
+            if (choixCategorie == CategorieInconnue::Ignorer) {
                 continue;
             }
             Category nouvelle;
-            if (choix == CategorieInconnue::UtiliserAutre) {
+            if (choixCategorie == CategorieInconnue::UtiliserAutre) {
                 const QString nomAutre = ligne.type == QStringLiteral("depense")
                     ? QStringLiteral("Autre") : QStringLiteral("Autres revenus");
                 cle = cleCategorie(nomAutre, ligne.type);
@@ -482,6 +603,19 @@ int ImportExportService::importer(const QList<LigneImport> &lignes, CategorieInc
         const int categorieId = categories.value(cle);
         if (categorieId <= 0)
             return annuler(QObject::tr("Ligne %1 : catégorie ambiguë.").arg(ligne.numero));
+
+        int compteId = comptes.value(cleCompte, 0);
+        if (compteId <= 0) {
+            Compte nouveauCompte(0, nomCompte, QObject::tr("Autre"), 0,
+                                 QStringLiteral("#D97706"));
+            QString erreurCompte;
+            if (!comptesRepo.create(nouveauCompte, &erreurCompte)) {
+                return annuler(QObject::tr("Ligne %1 : %2").arg(ligne.numero).arg(erreurCompte));
+            }
+            compteId = nouveauCompte.id();
+            comptes.insert(cleCompte, compteId);
+        }
+
         Transaction transaction(0, ligne.date, QTime(), ligne.nom.trimmed(), ligne.description,
                                 ligne.montant, categorieId, compteId, type);
         const QByteArray identite = empreinte(transaction);
@@ -490,6 +624,34 @@ int ImportExportService::importer(const QList<LigneImport> &lignes, CategorieInc
             ++nbDoublons;
             continue;
         }
+
+        QList<int> idsEtiquettes;
+        for (const QString &nomEtiquette : ligne.etiquettes) {
+            const QString nom = nomEtiquette.trimmed();
+            const QString cleEtiquette = nom.toLower();
+            if (nom.isEmpty()) {
+                continue;
+            }
+            if (etiquettes.contains(cleEtiquette) && etiquettes.value(cleEtiquette) <= 0) {
+                return annuler(QObject::tr("Ligne %1 : étiquette ambiguë « %2 ».")
+                                   .arg(ligne.numero).arg(nom));
+            }
+            int etiquetteId = etiquettes.value(cleEtiquette, 0);
+            if (etiquetteId <= 0) {
+                Etiquette nouvelleEtiquette(0, nom, QStringLiteral("#0F766E"));
+                QString erreurEtiquette;
+                if (!etiquettesRepo.create(nouvelleEtiquette, &erreurEtiquette)) {
+                    return annuler(QObject::tr("Ligne %1 : %2")
+                                       .arg(ligne.numero).arg(erreurEtiquette));
+                }
+                etiquetteId = nouvelleEtiquette.id();
+                etiquettes.insert(cleEtiquette, etiquetteId);
+            }
+            if (!idsEtiquettes.contains(etiquetteId)) {
+                idsEtiquettes.append(etiquetteId);
+            }
+        }
+        transaction.setEtiquetteIds(idsEtiquettes);
 
         QString erreurTransaction;
         if (!transactionsRepo.create(transaction, &erreurTransaction)) {
