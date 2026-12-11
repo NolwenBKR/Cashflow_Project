@@ -3204,14 +3204,14 @@ Balance: %2</translation>
         <translation>Showing %1–%2 of %3 · page %4 of %5</translation>
     </message>
     <message>
-        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="920"/>
+        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="940"/>
         <source>Aucun compte</source>
         <translation>No Accounts</translation>
     </message>
     <message>
-        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="921"/>
-        <source>Créez d’abord un compte dans la rubrique Comptes.</source>
-        <translation>Create an account first in the Accounts section.</translation>
+        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="941"/>
+        <source>Aucun compte n&apos;est disponible. Voulez-vous ouvrir la rubrique Comptes pour en créer un ?</source>
+        <translation>No account is available. Would you like to open the Accounts section to create one?</translation>
     </message>
     <message>
         <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="925"/>

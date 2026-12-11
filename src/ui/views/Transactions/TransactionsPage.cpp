@@ -936,8 +936,12 @@ void TransactionsPage::onAjouter()
         return;
     }
     if (m_comptes.isEmpty()) {
-        QMessageBox::information(this, tr("Aucun compte"),
-                                 tr("Créez d’abord un compte dans la rubrique Comptes."));
+        const QMessageBox::StandardButton reponse = MessageBoxUtils::question(
+            this, tr("Aucun compte"),
+            tr("Aucun compte n'est disponible. Voulez-vous ouvrir la rubrique Comptes pour en créer un ?"));
+        if (reponse == QMessageBox::Yes) {
+            AppRouter::instance().navigateTo(QStringLiteral("accounts"));
+        }
         return;
     }
     if (m_categories.isEmpty()) {

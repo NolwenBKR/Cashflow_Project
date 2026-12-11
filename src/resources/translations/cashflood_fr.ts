@@ -3165,13 +3165,13 @@ Solde : %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="920"/>
+        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="940"/>
         <source>Aucun compte</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="921"/>
-        <source>Créez d’abord un compte dans la rubrique Comptes.</source>
+        <location filename="../../ui/views/Transactions/TransactionsPage.cpp" line="941"/>
+        <source>Aucun compte n&apos;est disponible. Voulez-vous ouvrir la rubrique Comptes pour en créer un ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
