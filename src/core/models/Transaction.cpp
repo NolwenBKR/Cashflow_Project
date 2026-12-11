@@ -74,7 +74,8 @@ QString Transaction::typeToString(Type type)
 Transaction::Type Transaction::typeFromString(const QString &value, bool *ok)
 {
     const QString normalized = value.trimmed().toLower();
-    if (normalized == QStringLiteral("revenu")) {
+    if (normalized == QStringLiteral("revenu") ||
+        normalized == QStringLiteral("approvisionnement")) {
         if (ok) *ok = true;
         return Type::Revenu;
     }
