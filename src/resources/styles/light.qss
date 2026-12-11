@@ -355,6 +355,11 @@ QTableWidget[role="table"]::item {
     background: transparent;
 }
 
+QTableWidget[role="table"]::item:selected {
+    background-color: #E8F1F0;
+    color: #13201F;
+}
+
 /* Boutons segmentés / filtres */
 QPushButton[role="filter-pill"] {
     padding: 6px 14px;
